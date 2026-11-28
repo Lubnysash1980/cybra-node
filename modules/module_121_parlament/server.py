@@ -196,6 +196,13 @@ class H(http.server.SimpleHTTPRequestHandler):
 
         s.send_error(404)
 
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("127.0.0.1", PORT), H) as x:
-    x.serve_forever()
+def main():
+    socketserver.TCPServer.allow_reuse_address = True
+    with socketserver.ThreadingTCPServer(("127.0.0.1", PORT), H) as server:
+        server.daemon_threads = True
+        print(f"CYBRA_PARLIAMENT_READY=http://127.0.0.1:{PORT}/", flush=True)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
