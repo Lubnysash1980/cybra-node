@@ -98,7 +98,7 @@ def _git_commit(msg):
     staged = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--quiet"],
                             capture_output=True, text=True, check=False, shell=False)
     if staged.returncode == 0:
-        return False, "немає заздалегідь staged файлів; git add -A заборонено"
+        return False, "немає заздалегідь staged файлів; масове автоматичне додавання заборонено"
     if staged.returncode != 1:
         return False, "не вдалося перевірити staged diff"
     rc, out = _run(["git", "-C", str(repo), "commit", "-m", f"parliament: {title}"], 30)
