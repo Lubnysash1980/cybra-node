@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Генерує і оновлює roadmap: config/roadmap.json + docs/ROADMAP.md"""
-import json, time, sys
+import json, time, sys, os
 from pathlib import Path
 
 D = Path(__file__).resolve().parent
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 CFG = H / "config" / "roadmap.json"
 MD = H / "docs" / "ROADMAP.md"
-CFG.parent.mkdir(parents=True, exist_ok=True)
-MD.parent.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(D))
 
@@ -19,6 +17,7 @@ def _load_prev():
     return {"items": {}, "generated": None}
 
 def _save(cfg):
+    CFG.parent.mkdir(parents=True, exist_ok=True)
     cfg["generated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     tmp = str(CFG)+".tmp"
     Path(tmp).write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
@@ -59,6 +58,7 @@ def refresh():
     return cfg
 
 def _write_md(cfg):
+    MD.parent.mkdir(parents=True, exist_ok=True)
     items = cfg["items"]
     by_status = {"planned": [], "wip": [], "done": [], "blocked": []}
     for i in items.values():
