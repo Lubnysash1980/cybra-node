@@ -503,11 +503,14 @@
             "All 50 requested points inventoried",
             "Each point invokes a real function",
             "Each subpoint has validation and output",
-            "No placeholders or success without evidence"
+            "No placeholders or success without evidence",
+            "Every dispatched menu item has a statically present function or script target; end-to-end behavior is separately tested before full completion"
           ],
           "evidence": [
             "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending",
-            "Menu inventory now distinguishes 91 statically defined action functions, 48 existing script targets, and 6 missing handlers; static presence is not end-to-end function proof"
+            "Menu inventory now distinguishes 91 statically defined action functions, 48 existing script targets, and 6 missing handlers; static presence is not end-to-end function proof",
+            "Handler audit now reports 145/145 dispatch targets present: 95 shell functions and 50 script entrypoints; static presence is not runtime proof",
+            "Missing menu actions 74/75/77/78 implemented; modules 151 ad-draft and 152 read-only rollback planner added"
           ]
         },
         {
@@ -526,7 +529,8 @@
           ],
           "evidence": [
             "Historical inventory: 163 legacy entries; 500 target requested; current catalogue requires reconciliation",
-            "Legacy mapping audit: 140/163 map to current menu items; 23 have no current menu entry; 134 mapped items have static handler presence and 6 are missing handlers"
+            "Legacy mapping audit: 140/163 map to current menu items; 23 have no current menu entry; 134 mapped items have static handler presence and 6 are missing handlers",
+            "Legacy handler reconciliation now maps 140/163 records to current menu entries with 140/140 static handler targets present; 23 remain catalog-only without current menu entries"
           ]
         },
         {
