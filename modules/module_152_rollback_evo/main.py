@@ -15,25 +15,26 @@ MAX_UNPACKED_BYTES = 2 * 1024**3
 
 def audit_archive(path: Path) -> dict:
     try:
-        with tarfile.open(path, "r:*") as archive:
-            members = archive.getmembers()
-            if len(members) > MAX_MEMBERS:
-                return {"path": str(path), "safe": False, "reason": "member_limit_exceeded"}
-            total = 0
-            unsafe = []
-            for member in members:
+        count = 0
+        total = 0
+        unsafe = []
+        with tarfile.open(path, "r|*") as archive:
+            for member in archive:
+                count += 1
+                if count > MAX_MEMBERS:
+                    return {"path": str(path), "safe": False, "reason": "member_limit_exceeded"}
                 name = PurePosixPath(member.name)
                 if name.is_absolute() or ".." in name.parts or member.issym() or member.islnk() or member.isdev():
                     unsafe.append(member.name)
                 if member.isfile():
                     total += max(0, member.size)
-            if total > MAX_UNPACKED_BYTES:
-                return {"path": str(path), "safe": False, "reason": "unpacked_size_limit_exceeded",
-                        "members": len(members), "unpacked_bytes": total}
-            return {"path": str(path), "safe": not unsafe,
-                    "reason": "unsafe_member_paths_or_links" if unsafe else "archive_readable",
-                    "members": len(members), "unpacked_bytes": total,
-                    "unsafe_members": unsafe[:20]}
+                    if total > MAX_UNPACKED_BYTES:
+                        return {"path": str(path), "safe": False, "reason": "unpacked_size_limit_exceeded",
+                                "members": count, "unpacked_bytes": total}
+        return {"path": str(path), "safe": not unsafe,
+                "reason": "unsafe_member_paths_or_links" if unsafe else "archive_readable",
+                "members": count, "unpacked_bytes": total,
+                "unsafe_members": unsafe[:20]}
     except (OSError, tarfile.TarError) as exc:
         return {"path": str(path), "safe": False, "reason": type(exc).__name__}
 
