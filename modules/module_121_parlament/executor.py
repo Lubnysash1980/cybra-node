@@ -38,10 +38,9 @@ def auto_execute(items, verbose=True):
     return done, failed
 
 def propose_actions(items, author=None):
-    """Створює пропозиції для vote/veto дій. Якщо solo — підписує одразу."""
+    """Create vote/veto proposals; never auto-approve, including solo mode."""
     author = author or founder_addr()
     if not author: return []
-    solo = is_solo()
     created = []
     for it in items:
         if it["level"] not in ("vote", "veto"): continue
@@ -57,8 +56,7 @@ def propose_actions(items, author=None):
             continue
         # Even a one-member Parliament must not self-approve or self-execute.
         # The proposal remains open for an explicit, separately recorded decision.
-        if verbose:
-            print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid} (очікує явного голосування)")
+        print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid} (очікує явного голосування)")
         created.append({"pid": pid, "action": it["action"], "name": it["action_name"]})
     return created
 
