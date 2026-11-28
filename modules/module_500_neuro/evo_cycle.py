@@ -261,10 +261,17 @@ def run_task_engine(limit: int) -> dict[str, Any]:
     script = module / "engine.py"
     if not script.is_file():
         return {"ok": False, "error": "Task Engine missing"}
+    started_at = time.time()
     execution = _run([sys.executable, str(script), "cycle", str(max(1, min(limit, 50)))], timeout=240)
     if not execution.get("ok"):
         return {"ok": False, "error": execution.get("stderr") or execution.get("stdout"), "execution": execution}
-    stats = _read_json(module / "data" / "stats.json")
+    stats_path = module / "data" / "stats.json"
+    stats = _read_json(stats_path)
+    try:
+        if stats_path.stat().st_mtime < started_at - 1:
+            return {"ok": False, "error": "Task Engine stats report is stale"}
+    except OSError:
+        return {"ok": False, "error": "Task Engine stats report is missing"}
     if not stats or not isinstance(stats.get("results"), dict):
         return {"ok": False, "error": "Task Engine did not write a valid stats report"}
     results = stats["results"]
