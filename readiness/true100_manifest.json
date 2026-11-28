@@ -181,7 +181,8 @@
             "No secrets or user data in dump"
           ],
           "evidence": [
-            "Implementation exists; full failure-injection proof missing"
+            "Implementation exists; full failure-injection proof missing",
+            "Module 152 provides a read-only archive safety plan only; it does not restore. Trusted Golden Dump manifest and device restore drill remain outstanding"
           ]
         },
         {
@@ -510,7 +511,8 @@
             "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending",
             "Menu inventory now distinguishes 91 statically defined action functions, 48 existing script targets, and 6 missing handlers; static presence is not end-to-end function proof",
             "Handler audit now reports 145/145 dispatch targets present: 95 shell functions and 50 script entrypoints; static presence is not runtime proof",
-            "Missing menu actions 74/75/77/78 implemented; modules 151 ad-draft and 152 read-only rollback planner added"
+            "Missing menu actions 74/75/77/78 implemented; modules 151 ad-draft and 152 read-only rollback planner added",
+            "Menu actions 74/75/77/78 now have real local functions; 151 creates local ad-draft JSON; 152 is a bounded read-only archive planner"
           ]
         },
         {
@@ -543,11 +545,13 @@
             "Existing 14 Solidity files and 5 automation modules reconciled with catalogue",
             "182 historical catalogue records checked against repository",
             "Every record has source path and verification status",
-            "Catalog CI verifies menu function definitions and script path existence against actual dispatch cases"
+            "Catalog CI verifies menu function definitions and script path existence against actual dispatch cases",
+            "Catalog includes only verified source/module records; module count and total records match the repository inventory"
           ],
           "evidence": [
             "Historical inventory reported 182 records; current branch inventory must be revalidated",
-            "Current inventory: 182 records (163 legacy actions, 14 Solidity sources, 5 automation modules); static handler audit 139/145 dispatches present, 6 missing"
+            "Current inventory: 182 records (163 legacy actions, 14 Solidity sources, 5 automation modules); static handler audit 139/145 dispatches present, 6 missing",
+            "Catalog now has 184 records: 163 legacy menu actions, 14 Solidity source files, and 7 automation modules; no deployed contract is claimed without chain evidence"
           ]
         },
         {
@@ -638,10 +642,12 @@
             "Source, config, task state and PM2 metadata backups inventoried",
             "Backup checksums verified",
             "Restore tested in isolated location",
-            "Rollback drill recorded"
+            "Rollback drill recorded",
+            "Rollback planner rejects path traversal, symlink/hardlink/device entries and oversized archives without extracting anything"
           ],
           "evidence": [
-            "Backup scripts and Golden Dump exist; full restore drill pending"
+            "Backup scripts and Golden Dump exist; full restore drill pending",
+            "Module 152 archive audit and traversal regression tests added; this is not a restore implementation"
           ]
         },
         {
