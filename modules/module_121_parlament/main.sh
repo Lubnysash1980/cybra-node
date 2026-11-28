@@ -8,7 +8,7 @@ P="$H/public/sign"; CFG="$H/config/metamask.env"
 mkdir -p "$P"; [ -f "$CFG" ] && . "$CFG"
 MY_ADDR="${BUYER_ADDR:-0x29fA26FC5768Fe1E62160E021Fd3f88d92257A1F}"
 PORT_PRL="${PRL_PORT:-8770}"
-G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 
 PY="$D/parliament.py"
 
@@ -382,7 +382,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -1103,7 +1103,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -1824,7 +1824,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -2545,7 +2545,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -3266,7 +3266,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -3987,7 +3987,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -4708,7 +4708,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -5429,7 +5429,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
@@ -6150,7 +6150,7 @@ import json, os
 p = os.path.expanduser('~/CYBRA/config/deployed.json')
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
-G='\033[32m'; B='\033[36m'; D='\033[2m'; N='\033[0m'
+G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
 for name, rec in d.items():
     print(f\"\\n  {B}{name}{N}\")
     for k in ('address','tx','network','chain_id','deployer','deployed_at'):
