@@ -52,6 +52,6 @@ The cycle now runs a bounded, read-only scale inventory at every diagnostic pass
 python3 modules/module_500_neuro/scale_probe.py --json
 ```
 
-It records raw file bits/bytes, binary KiB/MiB/GiB/TiB sizes, PNG/GIF pixel dimensions (metadata only), module sizes, runtime/config groups, data-storage groups, repository totals, and evolution-evidence presence. It skips symlinks and generated/vendor directories, caps the scan at 50,000 files, and never prints file contents or secrets. A truncated scan or filesystem error blocks the scale check rather than being reported as success.
+It records raw file bits/bytes, binary KiB/MiB/GiB/TiB sizes, PNG/GIF/JPEG pixel dimensions (metadata only), module sizes, runtime/config groups, data-storage groups, repository totals, and evolution-evidence presence. It skips symlinks and generated/vendor directories, caps the scan at 50,000 files, and never prints file contents or secrets. A truncated scan or filesystem error blocks the scale check rather than being reported as success.
 
 The eight conceptual stages are raw bits/pixel metadata, file/directory, module, service/runtime, data storage, server repository, system, and evolution evidence. Pixel counts are only reported where supported image headers exist; no image decoding or visual-quality claim is made.
