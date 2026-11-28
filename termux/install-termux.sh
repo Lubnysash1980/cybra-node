@@ -25,6 +25,8 @@ mkdir -p "$ROOT/logs" "$ROOT/backups" "$BOOT"
   printf 'export HOME=%q\n' "$HOME"
   printf 'export PATH=%q\n' "/data/data/com.termux/files/usr/bin:$PATH"
   printf 'ROOT=%q\n' "$ROOT"
+  printf 'export CYBRA_HOME=%q\\n' "$ROOT"
+  printf 'export CYBRA_BRANCH=%q\\n' "$BRANCH"
   cat <<'BOOTEOF'
 sleep 10
 mkdir -p "$ROOT/logs"
