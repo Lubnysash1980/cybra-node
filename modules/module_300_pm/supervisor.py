@@ -143,6 +143,18 @@ def start_proc(name, proc):
         return False, f"invalid command syntax: {type(exc).__name__}"
     if not argv or len(argv) > 64 or any(chr(0) in arg or len(arg) > 4096 for arg in argv):
         return False, "invalid argv shape or size"
+    if argv[0] not in {"python3", "bash"} or len(argv) < 2 or argv[1].startswith("-"):
+        return False, "only python3/bare bash script entrypoints are allowed"
+    if argv[0] == "bash" and any(arg in {"-c", "-lc", "--command"} for arg in argv[1:]):
+        return False, "shell command-string execution is prohibited"
+    script_path = Path(argv[1]).resolve()
+    try:
+        script_path.relative_to(H)
+    except ValueError:
+        return False, "script entrypoint outside CYBRA_ROOT"
+    if not script_path.is_file():
+        return False, "script entrypoint does not exist"
+    argv[1] = str(script_path)
     cwd = Path(_expand(proc.get("cwd", str(H)))).resolve()
     try:
         cwd.relative_to(H)
