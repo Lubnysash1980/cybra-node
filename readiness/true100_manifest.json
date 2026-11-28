@@ -706,10 +706,12 @@
           "acceptance": [
             "Chain ID, token metadata, pair/pool and RPC data read-only",
             "No signing or transaction execution",
-            "RPC fallback and stale data clearly reported"
+            "RPC fallback and stale data clearly reported",
+            "Testnet deployment requires an explicit separate operator gate; config alone cannot trigger a transaction"
           ],
           "evidence": [
-            "Prior BNB Chain/PancakeSwap V2/V3 diagnostic request; full verified implementation not established"
+            "Prior BNB Chain/PancakeSwap V2/V3 diagnostic request; full verified implementation not established",
+            "deployer.deploy_testnet and auto_cycle both enforce CYBRA_ALLOW_TESTNET_DEPLOY; regression tests verify no key lookup or transaction path without it"
           ]
         },
         {
