@@ -32,10 +32,11 @@ class WorkerSafetyTests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             state_path = Path(tmp) / "state.json"
+            baseline_path = Path(tmp) / "baseline.json"
             metrics = {"controllers_ok": 8, "controllers_total": 8, "health": 100,
                        "completion": 100, "processes_offline": 0, "disk_free_mb": 1000}
             good_controllers = ([{"id": "signatures", "ok": True}],)
-            with patch.object(worker, "STATE", state_path), \
+            with patch.object(worker, "STATE", state_path), patch.object(worker, "BASELINE", baseline_path), \
                  patch.object(worker, "gate_status", return_value=(True, {})), \
                  patch.object(worker, "sic_snapshot", return_value={}), \
                  patch.object(worker, "load_mapping", return_value={"items": {}}), \
@@ -46,11 +47,10 @@ class WorkerSafetyTests(unittest.TestCase):
                  patch.object(worker, "check_health", return_value={"overall": 100}), \
                  patch.object(worker, "check_completion", return_value=100), \
                  patch.object(worker, "check_processes", return_value=0), \
-                 patch.object(worker, "_log"), \
-                 patch.object(worker, "save_baseline") as save:
+                 patch.object(worker, "_log"):
                 result = worker.cycle(max_heal_rounds=1, verbose=False)
             self.assertTrue(result["all_ok"])
-            save.assert_not_called()
+            self.assertFalse(baseline_path.exists())
 
 
     def test_worker_actions_disabled_by_default(self):
