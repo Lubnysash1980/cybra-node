@@ -36,7 +36,7 @@ def _write_json_atomic(path, payload):
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "w", encoding="utf-8") as stream:
         json.dump(payload, stream, ensure_ascii=False, indent=2)
-        stream.write("\\n")
+        stream.write(chr(10))
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(tmp, path)
@@ -132,7 +132,7 @@ def binmixer_run_job(job_file, job):
     if type(retries) is not int or type(retry_limit) is not int or not 0 <= retries <= 5 or not 0 <= retry_limit <= 5:
         _log(f"blocked job with invalid retry budget: {jid}", level="warn")
         return False
-    if len(command) > 64 or any(len(arg) > 4096 or "\\x00" in arg for arg in command):
+    if len(command) > 64 or any(len(arg) > 4096 or chr(0) in arg for arg in command):
         _log(f"blocked job with oversized or invalid argv: {jid}", level="warn")
         return False
     _log(f"failover → binmixer: {jid} ({job.get('name', 'unnamed')})")
