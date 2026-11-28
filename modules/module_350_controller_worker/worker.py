@@ -126,9 +126,6 @@ def load_baseline():
     try: return json.loads(BASELINE.read_text())
     except Exception: return None
 
-def save_baseline(m):
-    BASELINE.write_text(json.dumps({"metrics": m, "at": _now()}, indent=2))
-
 def detect_deviation(current, baseline):
     """3% deviation detection."""
     if not baseline or not baseline.get("metrics"): return []
@@ -250,11 +247,7 @@ def cycle(max_heal_rounds=5, verbose=True):
         devs = detect_deviation(cur, base) if base else []
 
         if not base:
-            if os.environ.get("CYBRA_APPROVE_WORKER_BASELINE") == "1":
-                save_baseline(cur)
-                _log("baseline candidate saved with explicit approval")
-                return {"round": 0, "state": "baseline_candidate_saved", "metrics": cur}
-            _log("baseline missing; fail-closed, no baseline created", level="warn")
+            _log("baseline missing; worker cannot initialize a trusted baseline", level="warn")
             return {"round": 0, "state": "baseline_missing", "metrics": cur}
 
         # логуємо devs
