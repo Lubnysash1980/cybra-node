@@ -250,10 +250,28 @@ def run_scale_probe() -> dict[str, Any]:
             "scan_errors": payload.get("scan_errors", [])}
 
 def run_task_engine(limit: int) -> dict[str, Any]:
-    script = MODULES / "module_405_task_engine" / "engine.py"
+    """Run the Task Engine and validate its persisted result, not just its exit code."""
+    module = MODULES / "module_405_task_engine"
+    script = module / "engine.py"
     if not script.is_file():
         return {"ok": False, "error": "Task Engine missing"}
-    return _run([sys.executable, str(script), "cycle", str(max(1, min(limit, 50)))], timeout=240)
+    execution = _run([sys.executable, str(script), "cycle", str(max(1, min(limit, 50)))], timeout=240)
+    if not execution.get("ok"):
+        return {"ok": False, "error": execution.get("stderr") or execution.get("stdout"), "execution": execution}
+    stats = _read_json(module / "data" / "stats.json")
+    if not stats or not isinstance(stats.get("results"), dict):
+        return {"ok": False, "error": "Task Engine did not write a valid stats report"}
+    results = stats["results"]
+    required = ("created", "tested", "applied", "failed", "skipped", "duplicates")
+    if any(not isinstance(results.get(key), int) or results[key] < 0 for key in required):
+        return {"ok": False, "error": "Task Engine stats schema is incomplete", "results": results}
+    pending = results["skipped"]
+    failed = results["failed"]
+    return {"ok": failed == 0 and pending == 0,
+            "executed": True, "issues_total": stats.get("issues_total"),
+            "results": results, "pending_approval_or_sandbox": pending,
+            "error": None if failed == 0 and pending == 0 else
+                     f"Task Engine has failed={failed}, pending/skipped={pending}"}
 
 def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     STATE.mkdir(parents=True, exist_ok=True)
