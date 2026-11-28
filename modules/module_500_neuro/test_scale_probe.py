@@ -20,7 +20,7 @@ class ScaleProbeTests(unittest.TestCase):
     def test_png_pixel_dimensions_are_metadata_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.png"
-            path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00" * 8 + struct.pack(">II", 12, 8))
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8))
             self.assertEqual(mod.image_pixels(path), 96)
 
     def test_scan_aggregates_module_and_storage_levels(self):
