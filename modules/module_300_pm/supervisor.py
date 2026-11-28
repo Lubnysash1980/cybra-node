@@ -3,7 +3,7 @@
 Стежить за кожним процесом у конфізі, перезапускає якщо впав,
 веде метрики restart-ів, ротує логи.
 """
-import json, os, sys, time, subprocess, signal, shutil
+import json, os, sys, time, subprocess, signal, shutil, shlex
 from pathlib import Path
 
 H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
@@ -13,6 +13,17 @@ METRICS = H / "config" / "pm_metrics.jsonl"
 PM_LOG = H / "logs" / "pm.log"
 
 RUN = True
+
+
+def _pm_actions_allowed():
+    return os.environ.get("CYBRA_ALLOW_PM_ACTIONS") == "1"
+
+
+def _mutation_block(action):
+    return None if _pm_actions_allowed() else {
+        "ok": False, "blocked": True,
+        "error": f"{action} blocked; require CYBRA_ALLOW_PM_ACTIONS=1 after review",
+    }
 
 
 def _require_primary_root():
@@ -72,61 +83,97 @@ def log_metric(m):
     m["ts"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with open(METRICS, "a") as f: f.write(json.dumps(m) + "\n")
 
+def _pid_matches(pid, pattern):
+    if not pattern:
+        return False
+    try:
+        os.kill(pid, 0)
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+        cmdline = raw.replace(bytes([0]), b" ").decode("utf-8", "replace")
+        return pattern in cmdline
+    except (OSError, ValueError):
+        return False
+
+
 def is_running(proc):
-    """Перевіряє через PID-файл + pgrep."""
+    """Require PID liveness plus literal /proc command-line identity; no pgrep regex."""
     pid_file = Path(_expand(proc["pid_file"]))
     pattern = proc.get("match_pattern", "")
-    # 1. PID-файл
-    if pid_file.exists():
+    if not pattern:
+        return False, None
+    if pid_file.is_file():
         try:
-            pid = int(pid_file.read_text().strip())
-            os.kill(pid, 0)
-            return True, pid
-        except Exception: pass
-    # 2. pgrep за pattern
-    if pattern:
-        try:
-            r = subprocess.run(["pgrep","-f", pattern], capture_output=True, timeout=5)
-            if r.returncode == 0:
-                pids = r.stdout.decode().strip().split()
-                if pids:
-                    return True, int(pids[0])
-        except Exception: pass
+            pid = int(pid_file.read_text(encoding="utf-8").strip())
+            if _pid_matches(pid, pattern):
+                return True, pid
+        except (OSError, ValueError):
+            pass
+    # Discover processes without pgrep -f (which can self-match broad patterns).
+    try:
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            pid = int(entry.name)
+            if pid in {os.getpid(), os.getppid()}:
+                continue
+            if _pid_matches(pid, pattern):
+                return True, pid
+    except OSError:
+        pass
     return False, None
 
 def start_proc(name, proc):
+    blocked = _mutation_block(f"start {name}")
+    if blocked:
+        log(blocked["error"], "warn")
+        return False, blocked["error"]
     _require_primary_root()
-    cmd = _expand(proc["cmd"])
-    cwd = _expand(proc.get("cwd", str(H)))
+    raw_cmd = _expand(proc.get("cmd", ""))
+    if not isinstance(raw_cmd, str) or not raw_cmd.strip():
+        return False, "empty command"
+    try:
+        argv = shlex.split(raw_cmd)
+    except ValueError as exc:
+        return False, f"invalid command syntax: {type(exc).__name__}"
+    if not argv or len(argv) > 64 or any(chr(0) in arg or len(arg) > 4096 for arg in argv):
+        return False, "invalid argv shape or size"
+    cwd = Path(_expand(proc.get("cwd", str(H)))).resolve()
+    try:
+        cwd.relative_to(H)
+    except ValueError:
+        return False, "working directory outside CYBRA_ROOT"
     log_file = Path(_expand(proc["log_file"]))
     pid_file = Path(_expand(proc["pid_file"]))
     log_file.parent.mkdir(parents=True, exist_ok=True)
     pid_file.parent.mkdir(parents=True, exist_ok=True)
 
-    log(f"start {name}: {cmd}")
+    log(f"start {name}: {argv!r}")
     try:
-        with open(log_file, "a") as lf:
-            lf.write(f"\n=== START {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} ===\n")
+        with open(log_file, "a", encoding="utf-8") as lf:
+            lf.write(f"\\n=== START {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} ===\\n")
             lf.flush()
-            # запуск через bash -c щоб розкрити $HOME
-            p = subprocess.Popen(
-                ["bash","-c", f"exec {cmd}"],
-                cwd=cwd, stdout=lf, stderr=lf, stdin=subprocess.DEVNULL,
-                preexec_fn=os.setsid  # нова session, відв'язано від батька
+            process = subprocess.Popen(
+                argv, cwd=str(cwd), stdout=lf, stderr=lf,
+                stdin=subprocess.DEVNULL, shell=False, start_new_session=True,
             )
-        pid_file.write_text(str(p.pid))
+        tmp = pid_file.with_name(pid_file.name + ".tmp")
+        tmp.write_text(str(process.pid), encoding="utf-8")
+        os.replace(tmp, pid_file)
         time.sleep(1)
-        if p.poll() is None:
-            log(f"{name} started (PID {p.pid})")
-            return True, p.pid
-        else:
-            log(f"{name} died immediately (rc={p.returncode})", "warn")
-            return False, p.returncode
-    except Exception as e:
-        log(f"{name} start error: {e}", "error")
-        return False, str(e)
+        if process.poll() is None and _pid_matches(process.pid, proc.get("match_pattern", "")):
+            log(f"{name} started (PID {process.pid})")
+            return True, process.pid
+        log(f"{name} did not pass process identity check", "warn")
+        return False, "process start not verified"
+    except Exception as exc:
+        log(f"{name} start error: {type(exc).__name__}", "error")
+        return False, str(exc)[:200]
 
 def stop_proc(name, proc):
+    blocked = _mutation_block(f"stop {name}")
+    if blocked:
+        log(blocked["error"], "warn")
+        return False, blocked["error"]
     _require_primary_root()
     running, pid = is_running(proc)
     if not running:
@@ -149,6 +196,11 @@ def stop_proc(name, proc):
 
 # ─── supervisor loop ────────────────────────────────────────
 def loop():
+    blocked = _mutation_block("supervisor loop")
+    if blocked:
+        log(blocked["error"], "warn")
+        return 2
+    _require_primary_root()
     log("═══ CYBRA PM supervisor start ═══")
     cfg = load_cfg()
     interval = cfg["supervisor"].get("check_interval_sec", 30)
@@ -231,6 +283,9 @@ def cmd_status(name):
     }, indent=2, ensure_ascii=False))
 
 def cmd_start(name):
+    blocked = _mutation_block(f"start {name}")
+    if blocked:
+        print(blocked["error"]); return 2
     cfg = load_cfg()
     proc = cfg["processes"].get(name)
     if not proc: print(f"✗ не знайдено: {name}"); return 1
@@ -241,6 +296,9 @@ def cmd_start(name):
     return 0 if ok else 1
 
 def cmd_stop(name):
+    blocked = _mutation_block(f"stop {name}")
+    if blocked:
+        print(blocked["error"]); return 2
     cfg = load_cfg()
     proc = cfg["processes"].get(name)
     if not proc: print(f"✗ не знайдено: {name}"); return 1
@@ -249,9 +307,15 @@ def cmd_stop(name):
     return 0
 
 def cmd_restart(name):
+    blocked = _mutation_block(f"restart {name}")
+    if blocked:
+        print(blocked["error"]); return 2
     cmd_stop(name); time.sleep(1); cmd_start(name)
 
 def cmd_start_all():
+    blocked = _mutation_block("start-all")
+    if blocked:
+        print(blocked["error"]); return 2
     cfg = load_cfg()
     for name, proc in cfg["processes"].items():
         if name == "supervisor": continue
