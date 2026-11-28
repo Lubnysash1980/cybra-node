@@ -24,6 +24,8 @@ REQUIRED = [
     MODULE / "server.py",
     MODULE / "health.py",
     MODULE / "controller_gate.py",
+    MODULE / "actions.py",
+    MODULE / "it_audit.py",
     MODULE / "watchdog.sh",
     MODULE / "main.sh",
     MODULE / "tests" / "test_it_safety.py",
@@ -103,6 +105,7 @@ def main() -> int:
         checks.append(run_check("python_compile", [sys.executable, "-m", "py_compile",
             str(MODULE / "parliament.py"), str(MODULE / "server.py"),
             str(MODULE / "health.py"), str(MODULE / "controller_gate.py"),
+            str(MODULE / "actions.py"),
             str(MODULE / "it_audit.py")]))
         checks.append(run_check("bash_syntax", ["bash", "-n", str(MODULE / "main.sh")]))
         checks.append(run_check("watchdog_syntax", ["bash", "-n", str(MODULE / "watchdog.sh")]))
