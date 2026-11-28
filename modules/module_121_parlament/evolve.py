@@ -22,7 +22,7 @@ DEFAULT_CFG = {
     "threshold_pct": 3.0,       # базовий поріг
     "critical_pct": 15.0,       # критичний поріг
     "baseline_window": 10,      # N останніх циклів для baseline
-    "auto_act": True,           # чи виконувати дії без запиту
+    "auto_act": False,          # дії заборонені без окремого погодженого opt-in
     "cooldown_sec": 300,        # мінімум між однаковими діями
     "metrics": {
         # метрика: напрям ("up_good" / "down_good" / "stable")
@@ -79,7 +79,7 @@ def save_log(entry):
             LOG.write_text("\n".join(lines[-1000:]) + "\n")
     except Exception: pass
 
-def update_baseline(current, history):
+def update_baseline(current, history, persist=True):
     """Rolling average за останні N циклів."""
     c = cfg(); win = c["baseline_window"]
     b = load_baseline()
@@ -97,7 +97,8 @@ def update_baseline(current, history):
     b["metrics"] = out
     b["count"] = b.get("count", 0) + 1
     b["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    save_baseline(b)
+    if persist:
+        save_baseline(b)
     return b
 
 def _dev_pct(current, base):
@@ -442,7 +443,7 @@ ACTIONS_FN = {
 # ═══════════════════════════════════════════════════════════════
 # ГОЛОВНИЙ ЦИКЛ
 # ═══════════════════════════════════════════════════════════════
-def cycle(dry_run=False, verbose=True):
+def cycle(dry_run=True, verbose=True):
     G='\033[32m'; Y='\033[33m'; R='\033[31m'; B='\033[36m'; DIM='\033[2m'; N='\033[0m'
     if verbose:
         print(f"\n{B}═══ EVOLVE CYCLE ═══{N}")
@@ -458,12 +459,21 @@ def cycle(dry_run=False, verbose=True):
     hist = metrics.history(50)
     baseline = load_baseline()
     if not baseline.get("metrics"):
-        # перший запуск — одразу ставимо baseline
-        b = update_baseline(m, hist[:-1])
-        if verbose:
-            print(f"  {G}baseline створено{N} (перший запуск)")
-        save_log({"kind":"baseline_init", "baseline": b["metrics"]})
-        return {"ok": True, "phase": "baseline_init"}
+        # Baseline is a trust anchor: never create it silently during a normal cycle.
+        approved = os.environ.get("CYBRA_APPROVE_BASELINE_INIT") == "1"
+        healthy = (m.get("tests_success_rate") == 100
+                   and m.get("chain_broken") == 0
+                   and m.get("signatures_invalid", 0) == 0
+                   and m.get("executions_corrupted", 0) == 0)
+        if not approved or not healthy:
+            reason = "explicit baseline approval missing" if not approved else "health metrics do not meet baseline requirements"
+            save_log({"kind":"baseline_blocked", "reason":reason, "metrics":m})
+            if verbose:
+                print(f"  {Y}baseline missing — evolution blocked: {reason}{N}")
+            return {"ok": False, "phase": "baseline_missing", "reason": reason}
+        b = update_baseline(m, hist[:-1], persist=True)
+        save_log({"kind":"baseline_init", "baseline": b["metrics"], "approved": True})
+        return {"ok": True, "phase": "baseline_init", "approved": True}
 
     # 3. detect
     devs = detect(m, baseline)
@@ -482,7 +492,7 @@ def cycle(dry_run=False, verbose=True):
     actions_taken = []
     if devs and not dry_run:
         c = cfg()
-        if c.get("auto_act", True):
+        if c.get("auto_act", False) and os.environ.get("CYBRA_ALLOW_EVO_ACTIONS") == "1":
             for d in devs:
                 aid, ok, msg = act(d)
                 mark = f"{G}✓{N}" if ok else f"{R}✗{N}"
@@ -493,10 +503,14 @@ def cycle(dry_run=False, verbose=True):
                 save_log({"kind":"action", "deviation":d,
                          "action":aid, "ok":ok, "msg":msg})
 
-    # 5. оновити baseline
-    b = update_baseline(m, hist)
+    # 5. A rolling baseline is only committed after a separate explicit approval.
+    approve_update = os.environ.get("CYBRA_APPROVE_BASELINE_UPDATE") == "1"
+    b = update_baseline(m, hist, persist=approve_update)
     if verbose:
-        print(f"  {DIM}baseline оновлено (#{b['count']}){N}")
+        if approve_update:
+            print(f"  {DIM}baseline оновлено (#{b['count']}){N}")
+        else:
+            print(f"  {DIM}candidate baseline computed; trusted baseline unchanged{N}")
 
     save_log({"kind":"cycle", "metrics":m, "deviations":devs,
              "actions":actions_taken, "baseline": b["metrics"]})
@@ -599,7 +613,7 @@ def show_log(n=20):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
     if cmd == "run":
-        dry = "--dry" in sys.argv
+        dry = "--apply-actions" not in sys.argv
         r = cycle(dry_run=dry)
         print(f"  result: {json.dumps(r, ensure_ascii=False)}")
     elif cmd == "dry":
