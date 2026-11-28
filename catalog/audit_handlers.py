@@ -148,6 +148,24 @@ def main() -> int:
         if saved != report:
             print("handler audit report is stale")
             return 1
+        inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+        contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+        menu_by_id = {int(x["id"]): x for x in inventory["items"]}
+        for item in contracts["items"]:
+            if item.get("type") != "legacy-menu-action":
+                continue
+            menu_item = menu_by_id.get(int(item["id"].split("-")[-1]))
+            if menu_item:
+                if (item.get("handler") != menu_item.get("handler")
+                        or item.get("handlerStatus") != menu_item.get("handlerStatus")
+                        or item.get("menuItemId") != int(menu_item["id"])):
+                    print(f"legacy catalog mapping is stale: {item['id']}")
+                    return 1
+            elif (item.get("handler") is not None
+                  or item.get("handlerStatus") != "no_current_menu_entry"
+                  or item.get("status") != "catalog-only-no-menu-entry"):
+                print(f"legacy catalog has an unverified handler: {item['id']}")
+                return 1
     print(json.dumps(report["summary"], ensure_ascii=False))
     print(json.dumps(report["legacy_catalog"], ensure_ascii=False))
     return 0
