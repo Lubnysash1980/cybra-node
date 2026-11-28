@@ -25,7 +25,30 @@ class EvoCycleTests(unittest.TestCase):
                   "status": "done", "target": "modules/module_x/a.py"}]
         index = {"commits": [{"sha": "abc", "subject": "fix", "body": "",
                               "files": ["modules/module_x/a.py"]}]}
-        self.assertEqual(mod.map_tasks_to_commits(tasks, index)[0]["mapping_status"], "mapped")
+        mapped = mod.map_tasks_to_commits(tasks, index)[0]
+        self.assertEqual(mapped["mapping_status"], "path_overlap")
+        self.assertEqual(mapped["provenance"], "path_overlap_only_not_completion_proof")
+
+
+    def test_explicit_commit_sha_is_provenance_mapping(self):
+        tasks = [{"_task_id": "T-8-bbbb8888", "_record_path": "x.json",
+                  "status": "done", "target": "modules/module_x/a.py",
+                  "commit_sha": "abcdef1234567890"}]
+        index = {"commits": [{"sha": "abcdef1234567890" + "0" * 24, "subject": "fix",
+                              "body": "", "files": []}]}
+        mapped = mod.map_tasks_to_commits(tasks, index)[0]
+        self.assertEqual(mapped["mapping_status"], "mapped")
+        self.assertEqual(mapped["provenance"], "explicit_task_or_commit_reference")
+        self.assertEqual(mapped["commits"][0]["match"], "commit_sha")
+
+    def test_short_commit_prefix_is_not_provenance(self):
+        tasks = [{"_task_id": "T-9-cccc9999", "_record_path": "x.json",
+                  "status": "done", "target": "modules/module_x/a.py",
+                  "commit_sha": "abc"}]
+        index = {"commits": [{"sha": "abcdef1234567890" + "0" * 24, "subject": "fix",
+                              "body": "", "files": ["modules/module_x/a.py"]}]}
+        mapped = mod.map_tasks_to_commits(tasks, index)[0]
+        self.assertEqual(mapped["mapping_status"], "path_overlap")
 
     def test_blocked_task_routes_to_assistance_not_bypass(self):
         tasks = [{"_task_id": "T-2-bbbb2222", "status": "permission_denied"}]
