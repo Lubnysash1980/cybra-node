@@ -1,3 +1,32 @@
-# module_121_parlament
+# CYBRA Parliament — IT Department
 
-Автоматично згенеровано completion engine.
+The Parliament module includes governance, voting, health checks, orchestration and a read-only IT audit.
+
+## IT Department audit
+
+Run from the repository root or from any checkout path:
+
+```bash
+python3 modules/module_121_parlament/it_audit.py
+python3 modules/module_121_parlament/it_audit.py --json
+```
+
+Or open the Parliament TUI and select **83) IT Department — повний read-only аудит**.
+
+The audit checks required files, Python syntax, Bash syntax, regression tests, the non-mutating health repair entrypoint and the voting server's input/file-exposure protections. It writes the report to `modules/module_121_parlament/data/it_audit_latest.json`.
+
+## Safety changes
+
+- `health.py heal` is report-only. It no longer closes proposals, uses founder veto as an automatic fallback, restarts processes, commits arbitrary files or marks contract levels complete without evidence.
+- The voting server binds to loopback, validates proposal IDs and voter addresses, bounds POST bodies, does not expose module files through static serving, and renders proposal titles as text.
+- `actions.py` uses argument arrays instead of shell interpolation; file permission and PID cleanup actions are constrained to CYBRA paths; rollback requires the higher `veto` level; Git commit acts only on files already staged by an explicit operator and never runs `git add -A`.
+- The watchdog is diagnostic-only by default. Legacy mutating cycles require an explicit `PARLAMENT_ALLOW_MUTATIONS=1` environment opt-in. Review each downstream module before enabling it.
+- Paths resolve from `CYBRA_ROOT` or the module's actual checkout location, not only `~/CYBRA`.
+
+## Voting server
+
+Run `python3 modules/module_121_parlament/server.py` to bind to `127.0.0.1:8770`. Importing the module does not start the server. Only the explicit voting routes are served; source/config/data files are not exposed.
+
+## Important limitation
+
+The IT audit is read-only and does not prove that PM2 services are running on a phone or that live MetaMask signing works. Those require a separate device-level smoke test. Do not enable legacy watchdog mutations until the executor, orchestrator, evolve and self-heal modules have each passed their own safety review.
