@@ -10,7 +10,7 @@ sys.path.insert(0, str(D))
 
 def _run(cmd, timeout=15):
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout + r.stderr
     except Exception: return 1, ""
 
@@ -92,7 +92,7 @@ def health_system():
                      ("dashboard","module_128_dashboard/server.py")]:
         if _pm_is_disabled(name):
             continue
-        rc, _ = _run(f"pgrep -f '{pat}'")
+        rc, _ = _run(["pgrep", "-f", pat])
         if rc != 0:
             score -= 5; issues.append(f"{name} offline")
     # диска
