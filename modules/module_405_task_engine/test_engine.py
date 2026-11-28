@@ -48,6 +48,40 @@ class TaskEngineApprovalTests(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         run.assert_not_called()
 
+
+    def test_issue_fingerprint_ignores_volatile_detail(self):
+        first = {"type": "controller", "target": "backend", "source": "320", "detail": "offline 1"}
+        second = {"type": "controller", "target": "backend", "source": "320", "detail": "offline 2"}
+        self.assertEqual(engine.issue_fingerprint(first), engine.issue_fingerprint(second))
+
+    def test_open_duplicate_task_is_reused_not_recreated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tasks = Path(tmp)
+            record = {
+                "id": "T-1-abcdef12",
+                "status": "test_failed",
+                "issue": {"type": "controller", "target": "backend", "source": "320"},
+            }
+            (tasks / "existing.json").write_text(json.dumps(record), encoding="utf-8")
+            issue = {"type": "controller", "target": "backend", "source": "320", "detail": "still offline"}
+            with patch.object(engine, "TASKS", tasks):
+                existing = engine.find_open_task(issue)
+            self.assertIsNotNone(existing)
+            self.assertEqual(existing["id"], "T-1-abcdef12")
+
+    def test_terminal_duplicate_can_be_recreated_as_new_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tasks = Path(tmp)
+            record = {
+                "id": "T-2-abcdef12",
+                "status": "resolved",
+                "issue": {"type": "controller", "target": "backend", "source": "320"},
+            }
+            (tasks / "resolved.json").write_text(json.dumps(record), encoding="utf-8")
+            issue = {"type": "controller", "target": "backend", "source": "320"}
+            with patch.object(engine, "TASKS", tasks):
+                self.assertIsNone(engine.find_open_task(issue))
+
     def test_cycle_never_applies_live_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
