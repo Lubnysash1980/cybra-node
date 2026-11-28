@@ -370,11 +370,13 @@
             "Stale tasks are revalidated before reopening",
             "Policy/permission blocks route to human or Parliament assistance",
             "Retry budget and duplicate suppression tested",
-            "Job Controller rejects shell command strings and preserves queued jobs when recovery is blocked"
+            "Job Controller rejects shell command strings and preserves queued jobs when recovery is blocked",
+            "Repeated detector findings are deduplicated by stable issue identity; failed/awaiting tasks are not silently duplicated"
           ],
           "evidence": [
             "Recovery queue added; automated repair/apply is intentionally not enabled",
-            "Job Controller shell-free execution and report-only default covered by CI; Parliament-bound per-job authorization remains pending"
+            "Job Controller shell-free execution and report-only default covered by CI; Parliament-bound per-job authorization remains pending",
+            "Task Engine now fingerprints type/target/source and suppresses duplicate non-terminal tasks; tests cover open and terminal task behavior"
           ]
         },
         {
