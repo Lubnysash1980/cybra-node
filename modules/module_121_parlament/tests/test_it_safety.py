@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
+MODULE_DIR = HERE.parent
 
 
 def load_module(name, path):
@@ -14,8 +15,8 @@ def load_module(name, path):
     return module
 
 
-health = load_module("parliament_health_under_test", HERE / "health.py")
-server = load_module("parliament_server_under_test", HERE / "server.py")
+health = load_module("parliament_health_under_test", MODULE_DIR / "health.py")
+server = load_module("parliament_server_under_test", MODULE_DIR / "server.py")
 
 
 class ParliamentITSafetyTests(unittest.TestCase):
@@ -36,7 +37,7 @@ class ParliamentITSafetyTests(unittest.TestCase):
         self.assertIsNone(server.ADDRESS_RE.fullmatch("0x123"))
     
     def test_server_disables_static_file_fallback(self):
-        source = (HERE / "server.py").read_text(encoding="utf-8")
+        source = (MODULE_DIR / "server.py").read_text(encoding="utf-8")
         self.assertIn('return s._send(404, b\'{"ok":false,"reason":"not found"}\')', source)
         self.assertNotIn("super().do_GET()", source)
 
