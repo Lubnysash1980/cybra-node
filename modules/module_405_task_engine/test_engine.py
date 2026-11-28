@@ -82,6 +82,38 @@ class TaskEngineApprovalTests(unittest.TestCase):
             with patch.object(engine, "TASKS", tasks):
                 self.assertIsNone(engine.find_open_task(issue))
 
+
+    def test_controller_sandbox_uses_fixed_source_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            modules = root / "modules"
+            source = modules / "module_96_evo7" / "level_controller.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("print('level')", encoding="utf-8")
+            sandbox = root / "sandbox"
+            task = {"id": "T-1-abcdef12", "issue": {"type": "controller", "target": "level"}}
+            with patch.object(engine, "M", modules), patch.object(engine, "SANDBOX", sandbox):
+                copied, message = engine.sandbox_copy(task)
+            self.assertEqual(message, "ok")
+            self.assertEqual(copied.read_text(encoding="utf-8"), "print('level')")
+
+    def test_sandbox_rejects_unknown_controller_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task = {"id": "T-2-abcdef12", "issue": {"type": "controller", "target": "../../etc/passwd"}}
+            with patch.object(engine, "M", root / "modules"), patch.object(engine, "SANDBOX", root / "sandbox"):
+                copied, message = engine.sandbox_copy(task)
+            self.assertIsNone(copied)
+            self.assertIn("no verified sandbox source", message)
+
+    def test_json_sandbox_check_parses_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text('{"ok": true}', encoding="utf-8")
+            ok, tests = engine.test_in_sandbox({}, path)
+            self.assertTrue(ok)
+            self.assertTrue(any(name == "json_parse" and result for name, result, _ in tests))
+
     def test_cycle_never_applies_live_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
