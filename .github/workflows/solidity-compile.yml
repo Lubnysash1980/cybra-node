@@ -194,7 +194,6 @@ jobs:
         run: |
           python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
-          python3 -m unittest discover -s modules/module_500_neuro -p 'test_evo_cycle.py' -v
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_121_parlament/tests -p 'test_*.py' -v
