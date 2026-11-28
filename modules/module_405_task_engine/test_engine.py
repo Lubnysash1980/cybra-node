@@ -109,7 +109,7 @@ class TaskEngineApprovalTests(unittest.TestCase):
     def test_json_sandbox_check_parses_document(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
-            path.write_text('{"ok": true}', encoding="utf-8")
+            path.write_text(json.dumps({"data": "x" * 120}), encoding="utf-8")
             ok, tests = engine.test_in_sandbox({}, path)
             self.assertTrue(ok)
             self.assertTrue(any(name == "json_parse" and result for name, result, _ in tests))
