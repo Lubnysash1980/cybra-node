@@ -45,6 +45,19 @@ class EvoCycleTests(unittest.TestCase):
         self.assertEqual(item["category"], "stale_revalidation")
         self.assertIn("no longer exists", item["reason"])
 
+
+    def test_failed_task_retry_budget_routes_to_assistance(self):
+        tasks = [{"_task_id": "T-6-ffff6666", "status": "test_failed", "attempts": 3}]
+        item = mod.classify_recovery(tasks)[0]
+        self.assertEqual(item["category"], "blocked_assistance")
+        self.assertEqual(item["next_action"], "retry_budget_exhausted_manual_review")
+
+    def test_invalid_retry_metadata_fails_closed_at_budget(self):
+        tasks = [{"_task_id": "T-7-aaaa7777", "status": "failed", "attempts": "unknown"}]
+        item = mod.classify_recovery(tasks)[0]
+        self.assertEqual(item["attempts"], mod.MAX_REPAIR_ATTEMPTS)
+        self.assertEqual(item["category"], "blocked_assistance")
+
     def test_terminal_tasks_not_requeued(self):
         self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
 
