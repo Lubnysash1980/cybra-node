@@ -155,12 +155,18 @@ def start_proc(name, proc):
 
     log(f"start {name}: {argv!r}")
     try:
+        child_env = os.environ.copy()
+        for key in ("PARLAMENT_ALLOW_MUTATIONS", "CYBRA_ALLOW_WORKER_ACTIONS",
+                    "CYBRA_ALLOW_JOB_RECOVERY", "CYBRA_ALLOW_ORCHESTRATOR_MUTATIONS",
+                    "CYBRA_ALLOW_TESTNET_DEPLOY", "CYBRA_ALLOW_PM_ACTIONS"):
+            child_env[key] = "0"
         with open(log_file, "a", encoding="utf-8") as lf:
             lf.write(chr(10) + f"=== START {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} ===" + chr(10))
             lf.flush()
             process = subprocess.Popen(
                 argv, cwd=str(cwd), stdout=lf, stderr=lf,
                 stdin=subprocess.DEVNULL, shell=False, start_new_session=True,
+                env=child_env,
             )
         tmp = pid_file.with_name(pid_file.name + ".tmp")
         tmp.write_text(str(process.pid), encoding="utf-8")
