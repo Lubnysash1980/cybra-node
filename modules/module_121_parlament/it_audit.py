@@ -30,6 +30,9 @@ REQUIRED = [
     MODULE / "orchestrator.py",
     MODULE / "tests" / "test_executor_safety.py",
     MODULE / "tests" / "test_orchestrator_safety.py",
+    MODULE / "tests" / "test_self_audit_safety.py",
+    MODULE / "self_audit.py",
+    MODULE / "roadmap.py",
     MODULE / "watchdog.sh",
     MODULE / "main.sh",
     MODULE / "tests" / "test_it_safety.py",
@@ -115,6 +118,18 @@ def safety_static_checks() -> list[dict]:
                         "output": "mutating orchestrator is gated and absent from unattended PM2; executor is plan-only"})
     except Exception as exc:
         results.append({"name": "orchestrator_manual_only", "ok": False, "output": str(exc)})
+
+    try:
+        self_audit_source = (MODULE / "self_audit.py").read_text(encoding="utf-8")
+        roadmap_source = (MODULE / "roadmap.py").read_text(encoding="utf-8")
+        safe_default = ('PARLAMENT_ALLOW_MUTATIONS' in self_audit_source
+                        and 'roadmap.refresh()' in self_audit_source
+                        and 'CFG.parent.mkdir' in roadmap_source
+                        and 'STREAM.parent.mkdir' not in (MODULE / "stream.py").read_text(encoding="utf-8").split('def log', 1)[0])
+        results.append({"name": "self_audit_report_only_default", "ok": safe_default,
+                        "output": "self-audit computes roadmap candidates; persistence requires explicit mutation opt-in"})
+    except Exception as exc:
+        results.append({"name": "self_audit_report_only_default", "ok": False, "output": str(exc)})
     return results
 
 
@@ -135,7 +150,8 @@ def main() -> int:
             str(MODULE / "parliament.py"), str(MODULE / "server.py"),
             str(MODULE / "health.py"), str(MODULE / "controller_gate.py"),
             str(MODULE / "actions.py"), str(MODULE / "executor.py"),
-            str(MODULE / "orchestrator.py"), str(MODULE / "it_audit.py")]))
+            str(MODULE / "orchestrator.py"), str(MODULE / "self_audit.py"),
+            str(MODULE / "roadmap.py"), str(MODULE / "it_audit.py")]))
         checks.append(run_check("bash_syntax", ["bash", "-n", str(MODULE / "main.sh")]))
         checks.append(run_check("watchdog_syntax", ["bash", "-n", str(MODULE / "watchdog.sh")]))
         checks.append(run_check("parliament_unit_tests", [sys.executable, "-m", "unittest",
