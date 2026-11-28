@@ -367,10 +367,12 @@
             "Failed tasks create repair candidates",
             "Stale tasks are revalidated before reopening",
             "Policy/permission blocks route to human or Parliament assistance",
-            "Retry budget and duplicate suppression tested"
+            "Retry budget and duplicate suppression tested",
+            "Job Controller rejects shell command strings and preserves queued jobs when recovery is blocked"
           ],
           "evidence": [
-            "Recovery queue added; automated repair/apply is intentionally not enabled"
+            "Recovery queue added; automated repair/apply is intentionally not enabled",
+            "Job Controller shell-free execution and report-only default covered by CI; Parliament-bound per-job authorization remains pending"
           ]
         },
         {
@@ -403,10 +405,12 @@
           "acceptance": [
             "Baseline created from approved stable run",
             "Baseline signed/hashed and versioned",
-            "Baseline cannot self-update from untrusted data"
+            "Baseline cannot self-update from untrusted data",
+            "Legacy Controller Worker cannot create or overwrite the trusted baseline"
           ],
           "evidence": [
-            "No verified baseline available; gate currently fails closed"
+            "No verified baseline available; gate currently fails closed",
+            "Controller Worker baseline writer removed; baseline creation/update remains owned by the approved Parliament/EVO workflow"
           ]
         },
         {
