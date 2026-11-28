@@ -15,7 +15,7 @@
 import json, os, subprocess, sys, time, signal
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "worker.log"
