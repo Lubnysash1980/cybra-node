@@ -1,7 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # CYBRA interactive control menu — safe local operations only.
 set -u
-ROOT="${CYBRA_HOME:-$HOME/CYBRA}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+ROOT="${CYBRA_HOME:-$(cd -- "$SCRIPT_DIR/.." && pwd)}"
 BIN="$ROOT/termux"
 clear_screen(){ printf '\033[2J\033[H'; }
 pause(){ printf '\nНатисни Enter, щоб повернутися в меню...'; read -r _; }
