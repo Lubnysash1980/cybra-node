@@ -22,8 +22,6 @@ SANDBOX = D / "data" / "sandbox"
 LOGS = D / "data" / "logs"
 STATS = D / "data" / "stats.json"
 
-for p in [TASKS, SANDBOX, LOGS]: p.mkdir(parents=True, exist_ok=True)
-
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 def _run(cmd, timeout=30):
     """Run an argument vector only; never interpret task paths through a shell."""
@@ -36,6 +34,7 @@ def _run(cmd, timeout=30):
         return 1, str(e)[:200]
 
 def _log_task(tid, msg, level="info"):
+    LOGS.mkdir(parents=True, exist_ok=True)
     line = f"[{_now()}] [{level}] [{tid}] {msg}"
     print(line, flush=True)
     log = LOGS / f"{tid}.log"
@@ -157,6 +156,7 @@ def find_open_task(issue, index=None):
 # CREATE — створити task
 # ═══════════════════════════════════════════════════════════════
 def create_task(issue):
+    TASKS.mkdir(parents=True, exist_ok=True)
     tid = f"T-{int(time.time())}-{uuid.uuid4().hex[:8]}"
     task = {
         "id": tid, "at": _now(),
@@ -269,6 +269,9 @@ def rollback(bak_path, dst):
 def cycle(limit=5, verbose=True):
     """Безпечний цикл: detect → create → sandbox → test → awaiting_approval."""
     t0 = time.time()
+    TASKS.mkdir(parents=True, exist_ok=True)
+    SANDBOX.mkdir(parents=True, exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     if verbose: print(f"\n{'='*60}\n  TASK ENGINE CYCLE\n{'='*60}")
 
     issues = detect()
