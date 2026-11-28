@@ -35,13 +35,13 @@ def image_pixels(path: Path) -> int | None:
     try:
         with path.open("rb") as stream:
             head = stream.read(24)
-            if head.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(head) >= 24:
+            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 24:
                 width, height = struct.unpack(">II", head[16:24])
                 return width * height if width and height else None
             if head[:6] in (b"GIF87a", b"GIF89a") and len(head) >= 10:
                 width, height = struct.unpack("<HH", head[6:10])
                 return width * height if width and height else None
-            if head[:2] == b"\\xff\\xd8":
+            if head[:2] == b"\xff\xd8":
                 stream.seek(2)
                 sof = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
                        0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
@@ -51,11 +51,11 @@ def image_pixels(path: Path) -> int | None:
                     if not prefix:
                         break
                     scanned += 1
-                    if prefix != b"\\xff":
+                    if prefix != b"\xff":
                         continue
                     marker_byte = stream.read(1)
                     scanned += len(marker_byte)
-                    while marker_byte == b"\\xff":
+                    while marker_byte == b"\xff":
                         marker_byte = stream.read(1)
                         scanned += len(marker_byte)
                     if not marker_byte:
