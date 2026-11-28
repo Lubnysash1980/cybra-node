@@ -14,7 +14,7 @@
 import json, os, re, shutil, subprocess, sys, time, uuid
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 TASKS = D / "data" / "tasks"
@@ -42,8 +42,17 @@ def _log_task(tid, msg, level="info"):
 # DETECT — знайти проблеми
 # ═══════════════════════════════════════════════════════════════
 def detect():
-    """Повертає список проблем для створення tasks."""
+    """Повертає проблеми; помилки самих детекторів теж потрапляють у звіт."""
     issues = []
+
+    def detector_error(component, exc):
+        issues.append({
+            "type": "diagnostic_error",
+            "target": component,
+            "severity": "critical",
+            "detail": f"{type(exc).__name__}: {exc}",
+            "source": "task_engine",
+        })
 
     # 1. Menu Doctor — заглушки
     try:
@@ -59,7 +68,7 @@ def detect():
                     "detail": info["reason"],
                     "source": "402",
                 })
-    except Exception as e: pass
+    except Exception as e: detector_error("menu_doctor", e)
 
     # 2. Controllers
     try:
@@ -74,7 +83,7 @@ def detect():
                     "detail": c["msg"],
                     "source": "320",
                 })
-    except Exception: pass
+    except Exception as e: detector_error("controllers", e)
 
     # 3. Health
     try:
@@ -85,7 +94,7 @@ def detect():
             issues.append({"type":"health_parl","target":"parliament","severity":"warn","detail":i,"source":"121"})
         for i in h.get("system", {}).get("issues", []):
             issues.append({"type":"health_sys","target":"system","severity":"warn","detail":i,"source":"121"})
-    except Exception: pass
+    except Exception as e: detector_error("parliament_health", e)
 
     # 4. Structure (missing files)
     try:
@@ -94,7 +103,7 @@ def detect():
         d = structure.verify()
         for m in d.get("missing", [])[:20]:
             issues.append({"type":"missing_file","target":m,"severity":"warn","detail":f"відсутній {m}","source":"395"})
-    except Exception: pass
+    except Exception as e: detector_error("structure", e)
 
     return issues
 
