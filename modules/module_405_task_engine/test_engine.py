@@ -12,6 +12,25 @@ SPEC.loader.exec_module(engine)
 
 
 class TaskEngineApprovalTests(unittest.TestCase):
+    def test_detect_reports_component_import_failures(self):
+        import builtins
+        real_import = builtins.__import__
+
+        def fail_detectors(name, *args, **kwargs):
+            if name in {"doctor", "controllers", "health", "structure"}:
+                raise ImportError("simulated detector unavailable")
+            return real_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=fail_detectors):
+            issues = engine.detect()
+
+        errors = [item for item in issues if item["type"] == "diagnostic_error"]
+        self.assertEqual(
+            {item["target"] for item in errors},
+            {"menu_doctor", "controllers", "parliament_health", "structure"},
+        )
+        self.assertTrue(all(item["severity"] == "critical" for item in errors))
+
     def test_cycle_never_applies_live_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
