@@ -164,6 +164,13 @@ jobs:
           if (!Array.isArray(executor.args) || executor.args[0] !== "plan") {
             throw new Error("PM2 executor must use read-only plan mode");
           }
+          const watchdog = apps.find(app => app.name === "cybra-watchdog");
+          if (watchdog.env?.PARLAMENT_ALLOW_MUTATIONS !== "0") {
+            throw new Error("PM2 watchdog mutations must be explicitly disabled");
+          }
+          if (executor.env?.PARLAMENT_ALLOW_MUTATIONS !== "0") {
+            throw new Error("PM2 executor mutation flag must be explicitly disabled");
+          }
           for (const app of apps) {
             if (!app.script || !app.cwd || !app.out_file || !app.error_file) {
               throw new Error("Incomplete PM2 app config: " + app.name);
