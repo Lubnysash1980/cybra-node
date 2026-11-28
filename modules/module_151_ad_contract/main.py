@@ -48,6 +48,14 @@ def build_draft(values: dict, now: datetime | None = None) -> dict:
 
 
 def save_draft(draft: dict, root: Path | None = None) -> Path:
+    draft_id = str(draft.get("id", ""))
+    if not re.fullmatch(r"AD-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}", draft_id):
+        raise ValueError("invalid draft ID")
+    if draft.get("schema") != "cybra.ad-contract-draft.v1" or draft.get("status") != "draft":
+        raise ValueError("invalid draft schema/status")
+    execution = draft.get("execution")
+    if execution != {"signed": False, "payment_requested": False, "onchain_action": False}:
+        raise ValueError("draft must not contain execution actions")
     base = (root or ROOT) / "contracts" / "ad_contracts"
     base.mkdir(parents=True, exist_ok=True)
     target = base / f"{draft['id']}.json"
