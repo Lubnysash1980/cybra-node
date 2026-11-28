@@ -105,13 +105,6 @@ def stop_runtime():
 def binmixer_run_job(job_file, job):
     """Виконує job через BinMixer (failover режим)."""
     jid = job["id"]
-    _log(f"⚠ failover → binmixer: {jid} ({job['name']})")
-    job["owner"] = "binmixer"
-    job["state"] = "running"
-    job["started"] = _now()
-    job_file.write_text(json.dumps(job, indent=2))
-
-    t0 = time.time()
     command = job.get("cmd")
     if not _recovery_allowed():
         _log(f"blocked job execution without CYBRA_ALLOW_JOB_RECOVERY: {jid}", level="warn")
@@ -123,6 +116,11 @@ def binmixer_run_job(job_file, job):
     if not isinstance(timeout, int) or not 1 <= timeout <= 3600:
         _log(f"blocked job with invalid timeout: {jid}", level="warn")
         return False
+    _log(f"failover → binmixer: {jid} ({job.get('name', 'unnamed')})")
+    job["owner"] = "binmixer"
+    job["state"] = "running"
+    job["started"] = _now()
+    job_file.write_text(json.dumps(job, indent=2))
     try:
         r = subprocess.run(command, shell=False, capture_output=True,
                           text=True, timeout=timeout)
@@ -172,19 +170,21 @@ def cycle():
     if not r_alive:
         jobs = sorted(JOBS_DIR.glob("*.json"),
                      key=lambda f: json.loads(f.read_text()).get("priority", 5))
-        if jobs and b_alive:
-            _log(f"⚠ runtime down · {len(jobs)} jobs → binmixer")
-            for jf in jobs[:3]:  # по 3 за цикл
+        if jobs and b_alive and _recovery_allowed():
+            _log(f"runtime down · {len(jobs)} jobs → binmixer")
+            for jf in jobs[:3]:
                 try:
                     j = json.loads(jf.read_text())
                     if j.get("state") == "queued":
-                        binmixer_run_job(jf, j)
-                        actions.append(("binmixer_job", True))
-                except Exception: pass
+                        ok = binmixer_run_job(jf, j)
+                        actions.append(("binmixer_job", bool(ok)))
+                except Exception as exc:
+                    actions.append(("binmixer_job", False))
+                    _log(f"job inspection failed: {type(exc).__name__}", level="error")
         elif jobs and not b_alive:
-            _log("⚠ binmixer down → start", level="warn")
-            _run(["cybra-pm", "start", "binmixer"])
-            actions.append(("start_binmixer", True))
+            _log("binmixer down; automatic start is gated", level="warn")
+            ok = _run(["cybra-pm", "start", "binmixer"])[0] == 0 if _recovery_allowed() else False
+            actions.append(("start_binmixer", ok))
 
     # 3. Runtime піднявся — повернути власні jobs
     if r_alive:
@@ -201,9 +201,9 @@ def cycle():
 
     # 4. Worker — self-heal
     if not w_alive:
-        _log("worker down → start", level="warn")
-        _run(["cybra-pm", "start", "controller_worker"])
-        actions.append(("start_worker", True))
+        _log("worker offline; automatic start is gated", level="warn")
+        ok = _run(["cybra-pm", "start", "controller_worker"])[0] == 0 if _recovery_allowed() else False
+        actions.append(("start_worker", ok))
 
     state = {
         "at": _now(),
