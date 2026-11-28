@@ -2,48 +2,40 @@
 
 NEURO is a staged code-writing agent. Generation never edits live source files.
 
-## Requirements
-- Python 3.10+
-- OPENAI_API_KEY exported in Termux (never stored in this repository)
-- CYBRA_NEURO_PARLIAMENT_AUTHOR set to an active Parliament member address
-- CYBRA_NEURO_MODEL optional; defaults to gpt-4.1-mini
-- Existing EVOLUTION baseline at modules/module_121_parlament/data/evolve/baseline.json
-- An enabled process in config/pm_processes.json for the final explicit restart
+## End-to-end cycle controller
 
-## Workflow
+Run a coordinated diagnostic/progress cycle from the repository root:
+
+```bash
+python3 modules/module_500_neuro/evo_cycle.py run
+python3 modules/module_500_neuro/evo_cycle.py scan
+python3 modules/module_500_neuro/evo_cycle.py status
+```
+
+The controller connects the Parliament IT audit, Task Engine, Git task-to-commit mapping, failed/stale/blocked task classification, and the read-only EVO 3% gate. It writes:
+- `neuro/cycle/latest.json` — last complete cycle report;
+- `neuro/cycle/commit_map.json` — task records associated with commits by task ID, explicit SHA, or exact target path;
+- `neuro/cycle/recovery_queue.json` — unfinished tasks routed to NEURO repair, stale revalidation, or human/Parliament assistance.
+
+Failed tasks become NEURO repair candidates; obsolete/missing targets are revalidated rather than blindly recreated; permission, vote, and policy blocks are routed to assistance and never bypassed. Existing task records are not overwritten.
+
+The cycle controller is diagnostic/queue-building only. It does not approve proposals, change source files, rewrite the EVO baseline, perform wallet/contract actions, or restart PM2. A source fix must pass through NEURO staging and Parliament approval.
+
+## Approved apply sequence
+
 1. Generate and stage a patch:
-   python3 modules/module_500_neuro/neuro.py generate --task "Describe the exact code change" modules/module_121_parlament/evolve.py
-2. Submit to Parliament:
-   python3 modules/module_500_neuro/neuro.py propose PATCH_ID
-3. Review and approve the upgrade proposal through the existing Parliament workflow. NEURO cannot self-approve.
-   A narrowly validated NEURO proposal may be submitted while health is below 100%; voting and approval remain subject to the normal Parliament/Gate rules. This exception does not permit contracts, transfers, deployment, signing, or other proposal types.
+   `python3 modules/module_500_neuro/neuro.py generate --task "Describe the exact code change" modules/module_121_parlament/evolve.py`
+2. Submit to Parliament: `python3 modules/module_500_neuro/neuro.py propose PATCH_ID`
+3. Review and approve the upgrade proposal through Parliament. NEURO cannot self-approve.
 4. Apply only after approval, naming the exact process:
-   python3 modules/module_500_neuro/neuro.py apply PATCH_ID --restart PROCESS_NAME
-5. List staged patches:
-   python3 modules/module_500_neuro/neuro.py status
+   `python3 modules/module_500_neuro/neuro.py apply PATCH_ID --restart PROCESS_NAME`
 
-## AI menu/task planner
-- From the CYBRA TUI choose `[500]`, then `4` to ask NEURO for up to 10 proposed menu/catalog capabilities.
-- NEURO stores a plan JSON under `modules/module_500_neuro/data/plans/` and creates review-only task JSON records under `modules/module_405_task_engine/data/tasks/`.
-- It does not edit the live menu or catalog, create source files, approve itself, or deploy. A proposal must be reviewed and implemented through the existing guarded workflow.
+NEURO owns the Golden Dump, changed-file/full-suite tests, EVO 3% gate, explicit process restart, post-restart verification, and rollback. The 3% gate fails closed when no trusted baseline exists; this workflow never creates or lowers a baseline automatically.
 
-## Root isolation
-- NEURO, EVOLUTION, Metrics, the Test Suite, and PM Supervisor resolve the same root from `CYBRA_ROOT` when set, otherwise from their own repository location.
-- A worktree such as `~/CYBRA_NEURO` is a validation copy. NEURO `apply` is blocked there, and PM Supervisor start/stop actions are blocked there, so copied process configuration cannot operate on `~/CYBRA`.
-- The branch does not contain an EVOLUTION baseline. The 3% gate must fail closed until a valid baseline is present in the selected root; NEURO must not create or lower it automatically.
+## Existing safeguards and limits
 
-## Apply guarantees
-- Checks that source files have not changed since generation.
-- Creates a per-patch Golden Dump with SHA-256 metadata before writes.
-- Runs changed-file syntax checks and the existing full Test Suite.
-- Compares EVOLUTION metrics with the existing baseline; any bad deviation beyond 3% blocks the patch. NEURO never rewrites the baseline.
-- Restarts only the explicitly named enabled cybra-pm process.
-- Runs tests and the 3% gate again after restart.
-- On failure, restores the exact pre-change files from the verified dump and attempts to restart the restored process.
-
-## Limits
-- Only existing source files under modules/module_*/ can be edited.
+- Only existing source files under `modules/module_*/` can be changed by NEURO.
 - No secrets, configs, wallet files, user data, PM2 state, or arbitrary paths.
 - No automatic merge to main.
-- REWARD is not a token or financial payout.
-- No 100% status is claimed unless independent checks pass.
+- The coordinator does not claim a cycle is complete unless its audit, Task Engine, Git index, and 3% gate all pass.
+- Termux/PM2 runtime health still requires a device smoke test.
