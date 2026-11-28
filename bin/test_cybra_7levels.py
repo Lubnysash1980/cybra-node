@@ -1,0 +1,74 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+MODULE = Path(__file__).with_name("cybra-7levels-pm2.py")
+SPEC = importlib.util.spec_from_file_location("cybra_levels", MODULE)
+levels = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(levels)
+
+
+class SevenLevelTests(unittest.TestCase):
+    def test_pressure_maps_to_seven_levels(self):
+        cases = [
+            ((95, 10, 20), 1),
+            ((88, 10, 20), 2),
+            ((80, 10, 20), 3),
+            ((72, 10, 20), 4),
+            ((64, 10, 20), 5),
+            ((54, 10, 20), 6),
+            ((40, 20, 30), 7),
+        ]
+        for metrics, expected in cases:
+            with self.subTest(metrics=metrics):
+                self.assertEqual(levels.classify_complexity(*metrics)[0], expected)
+
+    def test_missing_telemetry_fails_closed(self):
+        self.assertEqual(levels.classify_complexity(None, None, None), (1, 100.0))
+
+    def test_level_change_requires_two_confirmations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.multiple(
+                levels,
+                ROOT=root,
+                STATE_FILE=root / "state.json",
+                LOG=root / "levels.log",
+                TASKS_DIR=root / "tasks",
+                read_ram_pct=lambda: 20.0,
+                read_cpu_pct=lambda: 10.0,
+                read_disk_pct=lambda: 15.0,
+            ):
+                levels.save_state({"level": 1, "pending_level": None, "pending_count": 0})
+                first = levels.sample()
+                self.assertEqual(first["level"], 1)
+                second = levels.sample()
+                self.assertEqual(second["level"], 7)
+                self.assertEqual(second["level_name"], "MAX")
+
+    def test_critical_transition_creates_review_only_task(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.multiple(
+                levels,
+                ROOT=root,
+                STATE_FILE=root / "state.json",
+                LOG=root / "levels.log",
+                TASKS_DIR=root / "tasks",
+                read_ram_pct=lambda: 96.0,
+                read_cpu_pct=lambda: 30.0,
+                read_disk_pct=lambda: 40.0,
+            ):
+                levels.save_state({"level": 7, "pending_level": None, "pending_count": 0})
+                levels.sample()
+                state = levels.sample()
+                tasks = list((root / "tasks").glob("LEVEL-*.json"))
+                self.assertEqual(state["level"], 1)
+                self.assertEqual(len(tasks), 1)
+                self.assertIn("review-only", tasks[0].read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
