@@ -50,6 +50,45 @@ class ControllerSafetyTests(unittest.TestCase):
                 target.write_text("changed")
                 self.assertFalse(controllers.c_exoskeleton()[0])
 
+
+    def test_backend_requires_pid_and_matching_process_command(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = root / "config" / "pm_processes.json"
+            cfg.parent.mkdir()
+            pid_file = root / "worker.pid"
+            pid_file.write_text("2345")
+            cfg.write_text(json.dumps({"processes": {
+                "worker": {"enabled": True, "pid_file": "$HOME/worker.pid", "match_pattern": "worker.py"}
+            }}))
+            with patch.object(controllers, "H", root), patch.dict(controllers.os.environ, {"HOME": tmp}), \
+                 patch.object(controllers.os, "kill") as kill, \
+                 patch.object(Path, "read_bytes", return_value=b"python worker.py\\x00"):
+                ok, message = controllers.c_backend()
+            self.assertTrue(ok)
+            self.assertIn("1/1 online", message)
+            kill.assert_called_once_with(2345)
+
+    def test_backend_rejects_pid_with_unrelated_command_line(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = root / "config" / "pm_processes.json"
+            cfg.parent.mkdir()
+            (root / "worker.pid").write_text("2345")
+            cfg.write_text(json.dumps({"processes": {
+                "worker": {"enabled": True, "pid_file": "$HOME/worker.pid", "match_pattern": "worker.py"}
+            }}))
+            with patch.object(controllers, "H", root), patch.dict(controllers.os.environ, {"HOME": tmp}), \
+                 patch.object(controllers.os, "kill"), \
+                 patch.object(Path, "read_bytes", return_value=b"python unrelated.py\\x00"):
+                ok, message = controllers.c_backend()
+            self.assertFalse(ok)
+            self.assertIn("offline", message)
+
     def test_signature_controller_fails_closed_on_invalid_json(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
