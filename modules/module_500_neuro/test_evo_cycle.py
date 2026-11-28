@@ -1,0 +1,57 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("cybra_evo_cycle", HERE / "evo_cycle.py")
+mod = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(mod)
+
+class EvoCycleTests(unittest.TestCase):
+    def test_task_id_commit_mapping(self):
+        tasks = [{"_task_id": "T-123-abcdef12", "_record_path": "x.json",
+                  "status": "done", "target": "modules/module_x/a.py"}]
+        index = {"ok": True, "commits": [{"sha": "abc123", "subject": "fix T-123-abcdef12",
+                  "body": "", "files": []}]}
+        mapped = mod.map_tasks_to_commits(tasks, index)
+        self.assertEqual(mapped[0]["mapping_status"], "mapped")
+        self.assertEqual(mapped[0]["commits"][0]["match"], "task_id")
+
+    def test_target_path_commit_mapping(self):
+        tasks = [{"_task_id": "T-1-aaaa1111", "_record_path": "x.json",
+                  "status": "done", "target": "modules/module_x/a.py"}]
+        index = {"commits": [{"sha": "abc", "subject": "fix", "body": "",
+                              "files": ["modules/module_x/a.py"]}]}
+        self.assertEqual(mod.map_tasks_to_commits(tasks, index)[0]["mapping_status"], "mapped")
+
+    def test_blocked_task_routes_to_assistance_not_bypass(self):
+        tasks = [{"_task_id": "T-2-bbbb2222", "status": "permission_denied"}]
+        item = mod.classify_recovery(tasks)[0]
+        self.assertEqual(item["category"], "blocked_assistance")
+        self.assertIn("do not bypass", item["reason"])
+
+    def test_failed_task_becomes_neuro_candidate(self):
+        tasks = [{"_task_id": "T-3-cccc3333", "status": "test_failed"}]
+        item = mod.classify_recovery(tasks)[0]
+        self.assertEqual(item["category"], "neuro_repair_candidate")
+
+    def test_missing_target_is_revalidated_not_recreated(self):
+        tasks = [{"_task_id": "T-4-dddd4444", "status": "failed",
+                  "target": "modules/module_nonexistent/missing.py"}]
+        item = mod.classify_recovery(tasks)[0]
+        self.assertEqual(item["category"], "stale_revalidation")
+        self.assertIn("does not exist", item["reason"])
+
+    def test_terminal_tasks_not_requeued(self):
+        self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
+
+    def test_evo_gate_does_not_create_missing_baseline(self):
+        with patch.object(mod, "ROOT", Path(tempfile.mkdtemp())):
+            result = mod.run_evo_gate()
+        self.assertIn(result["state"], {"baseline_missing", "error"})
+
+if __name__ == "__main__":
+    unittest.main()
