@@ -253,10 +253,12 @@
             "All downstream mutating modules audited",
             "Diagnostic default verified",
             "Mutation opt-in requires separate approvals",
-            "Failure recovery tested"
+            "Failure recovery tested",
+            "Default watchdog self-audit only computes roadmap candidates; persistent roadmap updates require explicit mutation opt-in"
           ],
           "evidence": [
-            "Watchdog safe default implemented; downstream modules remain unaudited"
+            "Watchdog safe default implemented; downstream modules remain unaudited",
+            "self_audit.py gates roadmap.refresh behind PARLAMENT_ALLOW_MUTATIONS=1; IT audit and regression tests cover default behavior"
           ]
         }
       ]
