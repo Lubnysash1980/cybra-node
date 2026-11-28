@@ -173,48 +173,14 @@ def fix_stage_2():
     return removed, f"видалено дублікатів: {removed}"
 
 def fix_stage_3():
-    """Never generate placeholder handlers; missing functions require real implementation."""
-    return 0, "blocked: placeholder generation is prohibited"
-    report = json.loads(REPORT.read_text()) if REPORT.exists() else test_all()
-    miss = [m for m, v in report["items"].items() if v["status"] == "MISS"]
-    if not miss: return 0, "немає MISS"
-    s = TUI.read_text()
-    # Замінити MISS case на заглушку
-    for mid in miss:
-        old = re.search(rf'^(\s+){mid}\)\s*[^;]*;;', s, re.M)
-        if old:
-            ind = old.group(1)
-            new = f'{ind}{mid}) echo "⚠ [{mid}] не реалізовано"; read -rp "Enter…" _ ;;'
-            s = s[:old.start()] + new + s[old.end():]
-    TUI.write_text(s)
-    return len(miss), f"замінено: {len(miss)}"
+    """Placeholder generation is prohibited."""
+    return 0, "blocked: implement real handlers; never create stubs"
+
 
 def fix_stage_4():
-    """Never replace a stub with another placeholder."""
-    return 0, "blocked: placeholder replacement is prohibited"
-    report = json.loads(REPORT.read_text()) if REPORT.exists() else test_all()
-    stubs = [m for m, v in report["items"].items() if v["status"] == "STUB"]
-    if not stubs: return 0, "немає STUB"
-    s = TUI.read_text()
-    fixed = 0
-    for mid in stubs:
-        info = report["items"][mid]
-        m = re.match(r'^(action_[a-z_0-9]+)', info["action"])
-        if not m: continue
-        fname = m.group(1)
-        pat = re.compile(rf'^{re.escape(fname)}\(\)\s*\{{.*?^\}}', re.M | re.DOTALL)
-        new_body = (
-            f'{fname}() {{\n'
-            f'  echo "⚠ [{mid}] не реалізовано"\n'
-            f'  echo "   Причина: {info["detail"][:50]}"\n'
-            f'  echo "   Стан: cybra → 399"\n'
-            f'  read -rp "Enter…" _\n'
-            f'}}'
-        )
-        s2 = pat.sub(new_body, s, count=1)
-        if s2 != s: s = s2; fixed += 1
-    if fixed: TUI.write_text(s)
-    return fixed, f"замінено: {fixed}"
+    """Replacing a stub with an informational placeholder is prohibited."""
+    return 0, "blocked: implement and test a real handler"
+
 
 def fix_stage_5():
     """Перевірка syntax."""
