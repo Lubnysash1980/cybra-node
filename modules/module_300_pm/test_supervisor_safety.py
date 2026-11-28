@@ -4,13 +4,22 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-HERE = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("cybra_pm_supervisor", HERE / "supervisor.py")
 supervisor = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(supervisor)
 
 
 class PMSupervisorSafetyTests(unittest.TestCase):
+
+    def test_unattended_selfheal_and_supervisor_are_disabled(self):
+        import json
+        repo_root = HERE.parents[1]
+        config = json.loads((repo_root / "config" / "pm_processes.json").read_text(encoding="utf-8"))
+        self.assertFalse(config["processes"]["selfheal"]["enabled"])
+        self.assertTrue(config["processes"]["selfheal"]["_phone_disabled"])
+        self.assertFalse(config["processes"]["supervisor"]["enabled"])
+
     def test_mutations_disabled_by_default(self):
         with patch.dict(supervisor.os.environ, {}, clear=True):
             self.assertIsNotNone(supervisor._mutation_block("start"))
