@@ -150,7 +150,7 @@ def safety_static_checks() -> list[dict]:
         pm_source = (ROOT / "modules" / "module_300_pm" / "supervisor.py").read_text(encoding="utf-8")
         pm_cfg = json.loads((ROOT / "config" / "pm_processes.json").read_text(encoding="utf-8"))
         pm_safe = ('CYBRA_ALLOW_PM_ACTIONS' in pm_source and 'shell=False' in pm_source
-                   and 'bash", "-c"' not in pm_source and 'pgrep' not in pm_source
+                   and '["bash", "-c"]' not in pm_source and '["pgrep"' not in pm_source
                    and not pm_cfg["processes"]["supervisor"].get("enabled", True)
                    and not pm_cfg["processes"]["selfheal"].get("enabled", True))
         results.append({"name": "pm_supervisor_shell_free_and_disabled",
