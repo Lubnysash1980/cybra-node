@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""CYBRA end-to-end NEURO/IT/Parliament/EVO cycle coordinator.
+
+Default operation is diagnostic and queue-building only. It never edits live
+source, approves Parliament proposals, signs, deploys, changes PM2, or restarts.
+Actual code application remains in NEURO after Parliament approval; NEURO owns
+the Golden Dump, 3% gate, tests, restart and rollback sequence.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
+MODULES = ROOT / "modules"
+NEURO_DIR = ROOT / "neuro"
+STATE = NEURO_DIR / "cycle"
+TASK_DIR = MODULES / "module_405_task_engine" / "data" / "tasks"
+PARLIAMENT_TASK_DIR = MODULES / "module_121_parlament" / "data" / "tasks"
+MAX_TASKS = 5000
+TASK_ID_RE = re.compile(r"\bT-\d+-[a-f0-9]{8}\b", re.I)
+TERMINAL = {"done", "completed", "applied", "closed", "resolved"}
+FAILED = {"failed", "test_failed", "error", "crashed", "cancelled", "abandoned"}
+BLOCKED = {"blocked", "veto", "rejected", "permission_denied", "restricted", "awaiting_approval"}
+STALE = {"stale", "obsolete", "not_relevant", "deprecated", "outdated"}
+
+class CycleError(RuntimeError):
+    pass
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+def _run(argv: list[str], timeout: int = 90) -> dict[str, Any]:
+    try:
+        p = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
+                           timeout=timeout, shell=False)
+        return {"ok": p.returncode == 0, "returncode": p.returncode,
+                "stdout": p.stdout[-12000:], "stderr": p.stderr[-4000:]}
+    except subprocess.TimeoutExpired as exc:
+        return {"ok": False, "returncode": 124, "stdout": str(exc.stdout or "")[-4000:],
+                "stderr": "timeout"}
+    except OSError as exc:
+        return {"ok": False, "returncode": 127, "stdout": "", "stderr": str(exc)}
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else None
+    except (OSError, ValueError, UnicodeError):
+        return None
+
+def load_tasks() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for folder in (TASK_DIR, PARLIAMENT_TASK_DIR):
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.json"))[:MAX_TASKS]:
+            item = _read_json(path)
+            if not item:
+                continue
+            tid = str(item.get("id") or item.get("task_id") or path.stem)
+            if tid in seen:
+                continue
+            seen.add(tid)
+            item["_record_path"] = str(path.relative_to(ROOT))
+            item["_task_id"] = tid
+            out.append(item)
+    return out
+
+def git_commit_index(limit: int = 1500) -> dict[str, Any]:
+    """Index local Git history; associate commits by explicit task ID or target path."""
+    result = _run(["git", "log", "--all", f"--max-count={max(1, min(limit, 5000))}",
+                   "--format=@@%H%x09%s%x09%b", "--name-only"], timeout=60)
+    if not result["ok"]:
+        return {"ok": False, "error": result["stderr"] or result["stdout"], "commits": []}
+    commits: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for line in result["stdout"].splitlines():
+        if line.startswith("@@"):
+            if current:
+                commits.append(current)
+            parts = line[2:].split("\t", 2)
+            current = {"sha": parts[0], "subject": parts[1] if len(parts) > 1 else "",
+                       "body": parts[2] if len(parts) > 2 else "", "files": []}
+        elif current and line.strip() and not line.startswith(" "):
+            current["files"].append(line.strip())
+    if current:
+        commits.append(current)
+    return {"ok": True, "commits": commits}
+
+def map_tasks_to_commits(tasks: list[dict[str, Any]], index: dict[str, Any]) -> list[dict[str, Any]]:
+    commits = index.get("commits", [])
+    mapped = []
+    for task in tasks:
+        tid = task["_task_id"]
+        target = str(task.get("target") or (task.get("issue") or {}).get("target") or "")
+        explicit = str(task.get("commit_sha") or task.get("commit") or "")
+        matches = []
+        for commit in commits:
+            text = commit["subject"] + "\n" + commit["body"]
+            by_id = tid in text or tid in TASK_ID_RE.findall(text)
+            by_path = bool(target and target in commit["files"])
+            by_sha = bool(explicit and commit["sha"].startswith(explicit))
+            if by_id or by_path or by_sha:
+                matches.append({"sha": commit["sha"], "subject": commit["subject"],
+                                "match": "task_id" if by_id else ("commit_sha" if by_sha else "target_path")})
+        mapped.append({"task_id": tid, "record": task.get("_record_path"),
+                       "status": str(task.get("status", "unknown")).lower(),
+                       "target": target, "commits": matches[:20],
+                       "mapping_status": "mapped" if matches else "unmapped"})
+    return mapped
+
+def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Create assistance recommendations without mutating historical task records."""
+    queue = []
+    for task in tasks:
+        status = str(task.get("status", "unknown")).lower()
+        if status in TERMINAL:
+            continue
+        issue = task.get("issue") if isinstance(task.get("issue"), dict) else {}
+        target = str(task.get("target") or issue.get("target") or "")
+        record = task.get("_record_path")
+        category, action, reason = "review", "manual_review", "status requires inspection"
+        if status in BLOCKED or any(x in status for x in ("permission", "limit", "constraint", "veto")):
+            category, action, reason = "blocked_assistance", "request_required_approval_or_missing_input", "blocked by policy, permission, vote, or external prerequisite; do not bypass"
+        elif status in STALE or any(x in status for x in ("obsolete", "irrelevant", "deprecated")):
+            category, action, reason = "stale_revalidation", "revalidate_scope_and_acceptance_criteria", "re-check whether the task is still relevant before reopening"
+        elif status in FAILED or any(x in status for x in ("fail", "crash", "timeout")):
+            category, action, reason = "neuro_repair_candidate", "create_new_neuro_patch_and_parliament_proposal", "retry only after diagnosis; source changes require NEURO + Parliament approval"
+        elif status in {"created", "new", "pending", "in_progress", "running", "awaiting_approval", "skip_no_sandbox"}:
+            category, action, reason = "unfinished", "resume_from_last_verified_checkpoint", "preserve prior evidence and continue from last verified stage"
+        if category == "neuro_repair_candidate" and target:
+            rel = Path(target)
+            if rel.is_absolute() or ".." in rel.parts or not (ROOT / rel).resolve().is_relative_to(MODULES.resolve()):
+                category, action, reason = "blocked_assistance", "manual_scope_review", "target is outside the permitted modules tree"
+            elif not (ROOT / rel).is_file():
+                category, action, reason = "stale_revalidation", "revalidate_missing_target", "target file no longer exists; do not recreate blindly"
+        queue.append({"task_id": task["_task_id"], "record": record, "status": status,
+                      "target": target, "category": category, "next_action": action,
+                      "reason": reason, "attempts": int(task.get("attempts", task.get("retry_count", 0)) or 0)})
+    return queue
+
+def run_it_audit() -> dict[str, Any]:
+    script = MODULES / "module_121_parlament" / "it_audit.py"
+    if not script.is_file():
+        return {"ok": False, "error": "Parliament IT audit missing"}
+    return _run([sys.executable, str(script)], timeout=180)
+
+def run_evo_gate() -> dict[str, Any]:
+    """Read-only 3% comparison. Missing baseline is a hard block, never auto-created."""
+    try:
+        sys.path.insert(0, str(MODULES / "module_121_parlament"))
+        import evolve
+        import metrics
+        baseline = evolve.load_baseline()
+        if not baseline.get("metrics"):
+            return {"ok": False, "state": "baseline_missing", "threshold_pct": 3.0,
+                    "deviations": [], "message": "No trusted EVO baseline; fail closed"}
+        current = metrics.collect()
+        deviations = evolve.detect(current, baseline)
+        return {"ok": not bool(deviations), "state": "pass" if not deviations else "blocked",
+                "threshold_pct": 3.0, "deviations": deviations,
+                "metrics_keys": sorted(current.keys())}
+    except Exception as exc:
+        return {"ok": False, "state": "error", "threshold_pct": 3.0,
+                "deviations": [], "message": f"{type(exc).__name__}: {exc}"}
+
+def run_task_engine(limit: int) -> dict[str, Any]:
+    script = MODULES / "module_405_task_engine" / "engine.py"
+    if not script.is_file():
+        return {"ok": False, "error": "Task Engine missing"}
+    return _run([sys.executable, str(script), "cycle", str(max(1, min(limit, 50)))], timeout=240)
+
+def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
+    STATE.mkdir(parents=True, exist_ok=True)
+    tasks = load_tasks()
+    index = git_commit_index()
+    mapping = map_tasks_to_commits(tasks, index)
+    recovery = classify_recovery(tasks)
+    audit = run_it_audit()
+    gate = run_evo_gate()
+    engine = run_task_engine(limit) if include_task_engine else {"ok": True, "skipped": True}
+    report = {
+        "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
+        "components": {
+            "neuro": "staged-patch-only; Parliament approval required",
+            "parliament_it": audit, "task_engine": engine, "evo_3pct_gate": gate,
+            "git_commit_index": {"ok": index.get("ok"), "commits_indexed": len(index.get("commits", [])),
+                                 "error": index.get("error")},
+        },
+        "tasks": {"total": len(tasks), "mapped_to_commits": sum(x["mapping_status"] == "mapped" for x in mapping),
+                  "unmapped": sum(x["mapping_status"] == "unmapped" for x in mapping),
+                  "commit_map": mapping},
+        "recovery": {"items": len(recovery), "by_category": {
+            key: sum(x["category"] == key for x in recovery)
+            for key in sorted({x["category"] for x in recovery})}, "queue": recovery},
+        "progress": {"cycle_complete": bool(audit["ok"] and gate["ok"] and index["ok"] and engine["ok"]),
+                     "live_apply": False, "restart_performed": False,
+                     "next_step": "NEURO generate -> Parliament propose/approve -> NEURO apply"},
+        "safety": {"source_mutation": False, "auto_approval": False, "wallet_or_contract_actions": False,
+                   "baseline_rewrite": False, "restart_without_approved_patch": False},
+    }
+    tmp = STATE / "latest.json.tmp"
+    tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, STATE / "latest.json")
+    (STATE / "commit_map.json").write_text(json.dumps(mapping, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (STATE / "recovery_queue.json").write_text(json.dumps(recovery, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"report": str(STATE / "latest.json"), "tasks": report["tasks"]["total"],
+                      "mapped": report["tasks"]["mapped_to_commits"], "recovery_items": len(recovery),
+                      "it_audit_ok": audit["ok"], "evo_gate": gate["state"],
+                      "task_engine_ok": engine["ok"], "cycle_complete": report["progress"]["cycle_complete"]},
+                     ensure_ascii=False, indent=2))
+    return report
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="CYBRA NEURO/IT/Parliament/EVO cycle controller")
+    parser.add_argument("command", choices=("run", "scan", "status"), nargs="?", default="run")
+    parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--no-task-engine", action="store_true")
+    args = parser.parse_args()
+    if args.command == "status":
+        report = _read_json(STATE / "latest.json")
+        print(json.dumps(report or {"status": "no_cycle_report"}, ensure_ascii=False, indent=2))
+        return 0 if report else 2
+    if args.command == "scan":
+        tasks = load_tasks()
+        index = git_commit_index()
+        mapping = map_tasks_to_commits(tasks, index)
+        recovery = classify_recovery(tasks)
+        print(json.dumps({"tasks": len(tasks), "commit_map": mapping, "recovery_queue": recovery},
+                         ensure_ascii=False, indent=2))
+        return 0 if index["ok"] else 1
+    report = cycle(args.limit, not args.no_task_engine)
+    return 0 if report["progress"]["cycle_complete"] else 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
