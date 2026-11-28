@@ -1,0 +1,8 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Copy to ~/.termux/boot/cybra via termux/install-termux.sh
+export PATH="/data/data/com.termux/files/usr/bin:$PATH"
+ROOT="${CYBRA_HOME:-$HOME/CYBRA}"
+sleep 10
+pm2 resurrect >> "$ROOT/logs/termux-boot.log" 2>&1 || true
+pm2 start "$ROOT/termux/cybra-autoupdate-loop.sh" --name cybra-github-sync --interpreter bash 2>/dev/null || true
+pm2 save >> "$ROOT/logs/termux-boot.log" 2>&1 || true
