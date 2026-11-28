@@ -23,6 +23,18 @@ LOGS = D / "data" / "logs"
 STATS = D / "data" / "stats.json"
 
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+def _write_json_atomic(path: Path, payload: dict):
+    """Persist JSON by replace so interruption cannot leave half-written state."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    encoded = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    with open(tmp, "w", encoding="utf-8") as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
 def _run(cmd, timeout=30):
     """Run an argument vector only; never interpret task paths through a shell."""
     if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
@@ -170,7 +182,7 @@ def create_task(issue):
         "apply_result": None,
         "verify_result": None,
     }
-    (TASKS / f"{tid}.json").write_text(json.dumps(task, indent=2, ensure_ascii=False))
+    _write_json_atomic(TASKS / f"{tid}.json", task)
     return task
 
 # ═══════════════════════════════════════════════════════════════
@@ -333,7 +345,7 @@ def cycle(limit=5, verbose=True):
             task["status"] = "skip_no_sandbox"
             _log_task(tid, f"skip: {msg}", "warn")
             results["skipped"] += 1
-            (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2))
+            _write_json_atomic(TASKS / f"{tid}.json", task)
             continue
 
         # TEST
@@ -348,7 +360,7 @@ def cycle(limit=5, verbose=True):
             task["status"] = "test_failed"
             results["failed"] += 1
             _log_task(tid, "TEST FAILED — не застосовую", "warn")
-            (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2))
+            _write_json_atomic(TASKS / f"{tid}.json", task)
             continue
 
         # APPLY is intentionally gated: cycle may create and test tasks, never edit live files.
@@ -359,14 +371,14 @@ def cycle(limit=5, verbose=True):
         }
         results["skipped"] += 1
         _log_task(tid, "sandbox tests passed; awaiting human/Parliament approval", "warn")
-        (TASKS / f"{tid}.json").write_text(json.dumps(task, indent=2, ensure_ascii=False))
+        _write_json_atomic(TASKS / f"{tid}.json", task)
 
     duration = int((time.time()-t0)*1000)
     stats = {
         "at": _now(), "duration_ms": duration,
         "issues_total": len(issues), "results": results,
     }
-    STATS.write_text(json.dumps(stats, indent=2, ensure_ascii=False))
+    _write_json_atomic(STATS, stats)
 
     if verbose:
         print(f"\n  Results:")
