@@ -67,7 +67,7 @@ class JobControllerSafetyTests(unittest.TestCase):
     def test_job_command_rejects_nul_byte(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "job.json"
-            job = {"id": "job-4", "cmd": ["echo", "bad" + chr(0)]}
+            job = {"id": "job-4", "state": "queued", "cmd": ["echo", "bad" + chr(0)]}
             path.write_text(json.dumps(job), encoding="utf-8")
             with patch.object(controller, "_recovery_allowed", return_value=True), \
                  patch.object(controller.subprocess, "run") as run, patch.object(controller, "_log"):
