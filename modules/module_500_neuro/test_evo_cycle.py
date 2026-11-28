@@ -48,6 +48,24 @@ class EvoCycleTests(unittest.TestCase):
     def test_terminal_tasks_not_requeued(self):
         self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
 
+    def test_scale_probe_requires_complete_scan(self):
+        payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 10}},
+                   "levels": [{"level": 0, "files": 2}], "groups": {},
+                   "largest_modules": [], "scan_errors": [],
+                   "limits": {"files_truncated": False}}
+        with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
+            result = mod.run_scale_probe()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["levels"][0]["level"], 0)
+
+    def test_scale_probe_truncation_blocks_cycle_gate(self):
+        payload = {"schema": "cybra.scale-probe.v1", "units": {}, "levels": [],
+                   "groups": {}, "largest_modules": [], "scan_errors": [],
+                   "limits": {"files_truncated": True}}
+        with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
+            result = mod.run_scale_probe()
+        self.assertFalse(result["ok"])
+
     def test_evo_gate_does_not_create_missing_baseline(self):
         with patch.object(mod, "ROOT", Path(tempfile.mkdtemp())):
             result = mod.run_evo_gate()
