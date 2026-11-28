@@ -150,7 +150,7 @@ def start_proc(name, proc):
     log(f"start {name}: {argv!r}")
     try:
         with open(log_file, "a", encoding="utf-8") as lf:
-            lf.write(f"\\n=== START {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} ===\\n")
+            lf.write(chr(10) + f"=== START {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} ===" + chr(10))
             lf.flush()
             process = subprocess.Popen(
                 argv, cwd=str(cwd), stdout=lf, stderr=lf,
@@ -164,6 +164,14 @@ def start_proc(name, proc):
             log(f"{name} started (PID {process.pid})")
             return True, process.pid
         log(f"{name} did not pass process identity check", "warn")
+        try:
+            os.kill(process.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        try:
+            pid_file.unlink(missing_ok=True)
+        except OSError:
+            pass
         return False, "process start not verified"
     except Exception as exc:
         log(f"{name} start error: {type(exc).__name__}", "error")
@@ -203,9 +211,15 @@ def loop():
     _require_primary_root()
     log("═══ CYBRA PM supervisor start ═══")
     cfg = load_cfg()
-    interval = cfg["supervisor"].get("check_interval_sec", 30)
-    max_restarts = cfg["supervisor"].get("max_restart_per_hour", 20)
-    restart_delay = cfg["supervisor"].get("restart_delay_sec", 10)
+    try:
+        interval = int(cfg["supervisor"].get("check_interval_sec", 30))
+        max_restarts = int(cfg["supervisor"].get("max_restart_per_hour", 20))
+        restart_delay = int(cfg["supervisor"].get("restart_delay_sec", 10))
+        if not 5 <= interval <= 3600 or not 1 <= max_restarts <= 100 or not 1 <= restart_delay <= 300:
+            raise ValueError("supervisor timing/restart limits out of bounds")
+    except (TypeError, ValueError) as exc:
+        log(f"invalid supervisor config: {exc}", "error")
+        return 2
 
     state = load_state()
     for name in cfg["processes"]:
@@ -310,7 +324,11 @@ def cmd_restart(name):
     blocked = _mutation_block(f"restart {name}")
     if blocked:
         print(blocked["error"]); return 2
-    cmd_stop(name); time.sleep(1); cmd_start(name)
+    stop_rc = cmd_stop(name)
+    if stop_rc != 0:
+        return stop_rc
+    time.sleep(1)
+    return cmd_start(name)
 
 def cmd_start_all():
     blocked = _mutation_block("start-all")
@@ -329,10 +347,10 @@ if __name__ == "__main__":
     elif cmd == "list": cmd_list()
     elif cmd == "status":
         cmd_status(sys.argv[2]) if len(sys.argv) > 2 else cmd_list()
-    elif cmd == "start": cmd_start(sys.argv[2]); sys.exit(0)
-    elif cmd == "stop": cmd_stop(sys.argv[2]); sys.exit(0)
-    elif cmd == "restart": cmd_restart(sys.argv[2])
-    elif cmd == "start-all": cmd_start_all()
+    elif cmd == "start": sys.exit(cmd_start(sys.argv[2]))
+    elif cmd == "stop": sys.exit(cmd_stop(sys.argv[2]))
+    elif cmd == "restart": sys.exit(cmd_restart(sys.argv[2]))
+    elif cmd == "start-all": sys.exit(cmd_start_all() or 0)
     else:
         print("usage: supervisor.py {loop|list|status|start|stop|restart|start-all} [name]")
         sys.exit(1)
