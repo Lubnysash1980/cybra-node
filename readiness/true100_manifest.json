@@ -268,10 +268,12 @@
           "acceptance": [
             "Each controller checks actual behavior, not file presence alone",
             "False-positive and unavailable dependency cases tested",
-            "Controller auto-fix routes through NEURO/Parliament"
+            "Controller auto-fix routes through NEURO/Parliament",
+            "Job Controller and Controller Worker use argv-only subprocess calls; automatic recovery/healing is disabled unless explicitly opted in"
           ],
           "evidence": [
-            "Shell-free runner and report-only auto-fix added; full controller accuracy unverified"
+            "Shell-free runner and report-only auto-fix added; full controller accuracy unverified",
+            "Job Controller and Controller Worker shell=True paths removed; recovery/healing is fail-closed by default and covered by CI safety tests"
           ]
         },
         {
