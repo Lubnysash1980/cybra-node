@@ -506,7 +506,8 @@
             "No placeholders or success without evidence"
           ],
           "evidence": [
-            "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending"
+            "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending",
+            "Menu inventory now distinguishes 91 statically defined action functions, 48 existing script targets, and 6 missing handlers; static presence is not end-to-end function proof"
           ]
         },
         {
@@ -519,10 +520,13 @@
             "All 163 historical entries located and deduplicated",
             "Each record classified as template, factory, controller or documentation",
             "500 target records only when backed by real definitions",
-            "No invented deployed contracts or fake addresses"
+            "No invented deployed contracts or fake addresses",
+            "All 163 legacy records map to verified menu items or are explicitly marked catalog-only; missing handlers are not represented as working",
+            "500 target is filled only by verified source/module/backlog records, never fabricated deployed-contract metadata"
           ],
           "evidence": [
-            "Historical inventory: 163 legacy entries; 500 target requested; current catalogue requires reconciliation"
+            "Historical inventory: 163 legacy entries; 500 target requested; current catalogue requires reconciliation",
+            "Legacy mapping audit: 140/163 map to current menu items; 23 have no current menu entry; 134 mapped items have static handler presence and 6 are missing handlers"
           ]
         },
         {
@@ -534,10 +538,12 @@
           "acceptance": [
             "Existing 14 Solidity files and 5 automation modules reconciled with catalogue",
             "182 historical catalogue records checked against repository",
-            "Every record has source path and verification status"
+            "Every record has source path and verification status",
+            "Catalog CI verifies menu function definitions and script path existence against actual dispatch cases"
           ],
           "evidence": [
-            "Historical inventory reported 182 records; current branch inventory must be revalidated"
+            "Historical inventory reported 182 records; current branch inventory must be revalidated",
+            "Current inventory: 182 records (163 legacy actions, 14 Solidity sources, 5 automation modules); static handler audit 139/145 dispatches present, 6 missing"
           ]
         },
         {
