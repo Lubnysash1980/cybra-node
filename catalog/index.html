@@ -17,11 +17,18 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:
 .status{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;white-space:nowrap}.confirmed{color:var(--green)}.proposed{color:var(--yellow)}.blocked{color:var(--red)}.source-present-not-deployed{color:var(--blue)}.present-needs-validation{color:var(--yellow)}
 .note{margin-top:18px;padding:14px;border-left:3px solid var(--yellow);background:var(--panel);color:var(--muted)}
 .empty{text-align:center;padding:34px;color:var(--muted)}footer{margin-top:28px;color:var(--muted);font-size:13px}
+.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}.cap-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px}.cap-card h3{margin:0 0 8px;font-size:17px}.cap-meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.cap-tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;color:var(--yellow)}.cap-card p{color:var(--muted);line-height:1.45}.cap-card ul{padding-left:18px;color:var(--muted);font-size:13px}
 @media(max-width:650px){table,tbody,tr,td{display:block}thead{display:none}tr{padding:10px;border-bottom:1px solid var(--line)}td{border:0;padding:5px 8px}td:before{content:attr(data-label) ": ";color:var(--muted)}}
 </style>
 </head>
 <body><main>
 <header><div><h1>CYBRA · Реєстр модулів</h1><div class="sub">Контракти, меню й автоматизація · режим лише читання</div><a href="./menu_inventory.json" style="color:var(--blue)">Перелік пунктів головного меню</a></div><span class="badge">READ-ONLY · без гаманця</span></header>
+<section class="card" aria-labelledby="studioTitle">
+<h2 id="studioTitle">CYBRA AI Studio · меню можливостей</h2>
+<p class="muted">Нові напрями, які NEURO має перетворювати на задачі, модулі та перевірені workflow.</p>
+<div class="cap-grid" id="capabilities"><div class="muted">Завантаження можливостей…</div></div>
+<div class="note" id="capNotice">Функції зі статусом «Запропоновано» ще не реалізовані. Генерація медіа потребує підключення провайдера.</div>
+</section>
 <section class="stats">
 <div class="card"><div class="muted">Ціль каталогу</div><div class="num" id="target">500</div></div><div class="card"><div class="muted">Пункти головного меню</div><div class="num" id="menuCount">—</div></div>
 <div class="card"><div class="muted">У реєстрі</div><div class="num" id="total">0</div></div>
@@ -56,4 +63,11 @@ fetch("./contracts.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return
  render();
 }).catch(()=>{$("rows").innerHTML='<tr><td colspan="5" class="empty">Не вдалося завантажити contracts.json.</td></tr>';});
 fetch("./menu_inventory.json").then(r=>r.json()).then(d=>{$("menuCount").textContent=d.functionalMenuItems??"—";}).catch(()=>{$("menuCount").textContent="—";});
+const capabilityLabels={proposed:"Запропоновано",partial:"Частково",implemented:"Реалізовано"};
+fetch("./capabilities.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{
+ const rows=Array.isArray(d.items)?d.items:[];
+ $("capabilities").innerHTML=rows.map(x=>'<article class="cap-card"><h3>'+esc(x.name)+'</h3><div class="cap-meta"><span class="cap-tag">'+esc(x.category)+'</span><span class="status proposed">'+esc(capabilityLabels[x.status]||x.status)+'</span></div><p>'+esc(x.description)+'</p><ul>'+((x.plannedComponents||[]).map(y=>'<li>'+esc(y)+'</li>').join(""))+'</ul></article>').join("");
+ $("capNotice").textContent=d.notice||"Статуси показують реальний стан реалізації; пропозиція не означає готову функцію.";
+}).catch(()=>{$("capabilities").textContent="Не вдалося завантажити каталог можливостей.";});
+
 </script></body></html>
