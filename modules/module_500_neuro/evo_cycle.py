@@ -229,7 +229,8 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
         "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
         "components": {
             "neuro": "staged-patch-only; Parliament approval required",
-            "parliament_it": audit, "operability_controller": controllers, "executor_plan": executor,\n            "task_engine": engine, "evo_3pct_gate": gate,
+            "parliament_it": audit, "operability_controller": controllers, "executor_plan": executor,
+            "task_engine": engine, "evo_3pct_gate": gate,
             "git_commit_index": {"ok": index.get("ok"), "commits_indexed": len(index.get("commits", [])),
                                  "error": index.get("error")},
         },
@@ -252,7 +253,8 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     (STATE / "recovery_queue.json").write_text(json.dumps(recovery, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(STATE / "latest.json"), "tasks": report["tasks"]["total"],
                       "mapped": report["tasks"]["mapped_to_commits"], "recovery_items": len(recovery),
-                      "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],\n                      "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
+                      "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],
+                      "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
                       "task_engine_ok": engine["ok"], "cycle_complete": report["progress"]["cycle_complete"]},
                      ensure_ascii=False, indent=2))
     return report
