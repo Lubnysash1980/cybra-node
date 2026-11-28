@@ -87,8 +87,8 @@ This document defines the target architecture. It does not claim that server pro
 
 ## Repository PM2 safety boundary (current branch)
 
-- `cybra-watchdog` runs the watchdog's diagnostic-only default. Legacy mutating actions remain behind `PARLAMENT_ALLOW_MUTATIONS=1` and are not enabled by the ecosystem.
-- `cybra-executor` is configured with the `plan` command and `autorestart: false`; it does not invoke `auto_execute`.
+- `cybra-watchdog` runs the watchdog's diagnostic-only default and receives `PARLAMENT_ALLOW_MUTATIONS=0` explicitly.
+- `cybra-executor` is configured with the `plan` command, `autorestart: false`, and `PARLAMENT_ALLOW_MUTATIONS=0`; it does not invoke `auto_execute`.
 - The Parliament `orchestrator.py daemon` is intentionally excluded from unattended PM2 startup. Its scheduler can install templates/remotes, modify TUI integration, run auto-fixes, advance execution state, and deploy contracts. It remains a manually reviewed operation until every downstream mutation is audited and separately approved.
 - CI asserts that the orchestrator is absent from the PM2 app list and that the executor command is `plan`.
 - This is a repository configuration check, not proof of the current phone's PM2 runtime. A Termux acceptance run is still required.
