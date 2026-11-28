@@ -113,7 +113,8 @@ def build_report() -> dict:
         "limitations": [
             "Static wiring only; no menu action was executed.",
             "A present function/script is not proof that its behavior works end-to-end.",
-            "Missing handlers remain explicitly incomplete; no placeholder is promoted to working."
+            "All dispatch targets are statically present; runtime behavior is not yet proven.",
+            "The rollback module is a plan-only archive audit and does not restore files."
         ],
     }
 
