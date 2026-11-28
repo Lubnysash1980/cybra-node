@@ -144,7 +144,8 @@ def main() -> int:
             if menu_item:
                 if (item.get("handler") != menu_item.get("handler")
                         or item.get("handlerStatus") != menu_item.get("handlerStatus")
-                        or item.get("menuItemId") != int(menu_item["id"])):
+                        or item.get("menuItemId") != int(menu_item["id"])
+                        or item.get("name") != menu_item.get("name")):
                     print(f"legacy catalog mapping is stale: {item['id']}")
                     return 1
             elif (item.get("handler") is not None
