@@ -7,14 +7,14 @@
       "id": "ai-chat",
       "name": "CYBRA Chat",
       "category": "Спілкування",
-      "status": "proposed",
-      "execution": "not_implemented",
-      "description": "Єдиний чат-інтерфейс для запитань, контексту проєкту, історії розмов і передачі задач NEURO.",
+      "status": "partial",
+      "execution": "provider_required",
+      "description": "Перший локальний текстовий чат уже доданий у modules/module_501_cybra_chat. Для відповідей потрібен OPENAI_API_KEY у серверному середовищі; зображення й відео залишаються окремими провайдерними модулями.",
       "plannedComponents": [
-        "чат UI",
-        "контекст CYBRA",
-        "історія сесій",
-        "передача задач у Task Engine"
+        "локальний chat UI",
+        "серверний AI provider adapter",
+        "історія сесії в пам'яті вкладки",
+        "передача задач NEURO — наступний етап"
       ],
       "acceptanceCriteria": [
         "працює текстовий чат через налаштований AI provider",
