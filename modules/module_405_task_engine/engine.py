@@ -110,6 +110,40 @@ def detect():
 
     return issues
 
+def issue_fingerprint(issue):
+    """Stable identity for duplicate suppression across repeated detector cycles."""
+    if not isinstance(issue, dict):
+        return ""
+    identity = {
+        "type": str(issue.get("type", "")).strip().lower(),
+        "target": str(issue.get("target", "")).strip(),
+        "source": str(issue.get("source", "")).strip(),
+    }
+    if not identity["type"] or not identity["target"]:
+        return ""
+    raw = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return __import__("hashlib").sha256(raw).hexdigest()
+
+
+def find_open_task(issue):
+    """Return an existing non-terminal task with the same issue identity."""
+    fingerprint = issue_fingerprint(issue)
+    if not fingerprint:
+        return None
+    terminal = {"done", "completed", "applied", "closed", "resolved", "cancelled", "abandoned"}
+    for path in sorted(TASKS.glob("*.json")):
+        try:
+            task = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(task, dict) or str(task.get("status", "")).lower() in terminal:
+                continue
+            existing = task.get("issue_fingerprint") or issue_fingerprint(task.get("issue"))
+            if existing == fingerprint:
+                return task
+        except (OSError, ValueError, UnicodeError):
+            continue
+    return None
+
+
 # ═══════════════════════════════════════════════════════════════
 # CREATE — створити task
 # ═══════════════════════════════════════════════════════════════
@@ -119,6 +153,8 @@ def create_task(issue):
         "id": tid, "at": _now(),
         "status": "created",
         "issue": issue,
+        "issue_fingerprint": issue_fingerprint(issue),
+        "attempts": 0,
         "action": None,
         "sandbox_path": None,
         "test_result": None,
@@ -229,9 +265,14 @@ def cycle(limit=5, verbose=True):
     issues = detect()
     if verbose: print(f"  Issues: {len(issues)}")
 
-    results = {"created": 0, "tested": 0, "applied": 0, "failed": 0, "skipped": 0}
+    results = {"created": 0, "tested": 0, "applied": 0, "failed": 0, "skipped": 0, "duplicates": 0}
 
     for issue in issues[:limit]:
+        existing = find_open_task(issue)
+        if existing:
+            results["duplicates"] += 1
+            _log_task(existing.get("id", "unknown"), "duplicate detector issue suppressed")
+            continue
         task = create_task(issue)
         tid = task["id"]
         results["created"] += 1
