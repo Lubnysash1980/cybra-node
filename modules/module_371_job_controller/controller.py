@@ -42,43 +42,64 @@ def _log(msg, level="info"):
     except Exception: pass
 
 def _run(cmd, timeout=60):
+    """Run argv only. Shell command strings are rejected."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).strip()[:300]
     except Exception as e:
         return 1, str(e)[:200]
 
+
+def _recovery_allowed():
+    return os.environ.get("CYBRA_ALLOW_JOB_RECOVERY") == "1"
+
 # ═══ RUNTIME HEALTH ═══
 def runtime_alive():
     """Чи живий runtime daemon."""
-    rc, _ = _run("pgrep -f 'module_370_runtime/runtime.py daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_370_runtime/runtime.py daemon"])
     return rc == 0
 
 def binmixer_alive():
     """Чи живий binmixer."""
-    rc, _ = _run("pgrep -f 'module_102_binmix_daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_102_binmix_daemon"])
     return rc == 0
 
 def worker_alive():
-    rc, _ = _run("pgrep -f 'module_350_controller_worker/worker.py daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_350_controller_worker/worker.py daemon"])
     return rc == 0
 
 # ═══ RUNTIME START/STOP ═══
 def start_runtime(workers=3):
     if runtime_alive():
         return True, "already running"
-    cmd = f"cd {H} && nohup python3 {M}/module_370_runtime/runtime.py daemon {workers} </dev/null >>{LOG} 2>&1 &"
-    rc, out = _run(cmd, timeout=15)
+    if not _recovery_allowed():
+        return False, "blocked: set CYBRA_ALLOW_JOB_RECOVERY=1 after reviewed approval"
+    try:
+        workers = int(workers)
+        if not 1 <= workers <= 32:
+            return False, "workers must be between 1 and 32"
+        log_handle = open(LOG, "a", encoding="utf-8")
+        subprocess.Popen(
+            ["python3", str(M / "module_370_runtime" / "runtime.py"), "daemon", str(workers)],
+            cwd=str(H), stdin=subprocess.DEVNULL, stdout=log_handle,
+            stderr=subprocess.STDOUT, shell=False, start_new_session=True,
+        )
+        log_handle.close()
+    except Exception as exc:
+        return False, f"start failed: {type(exc).__name__}"
     time.sleep(2)
     if runtime_alive():
-        _log("✓ runtime started")
+        _log("runtime started")
         return True, "started"
-    return False, "failed"
+    return False, "start not confirmed"
 
 def stop_runtime():
-    _run("pkill -f 'module_370_runtime/runtime.py daemon'")
-    time.sleep(1)
-    return not runtime_alive()
+    if not _recovery_allowed():
+        return False
+    # Deliberately do not use pkill -f: it can match unrelated command lines.
+    return False
 
 # ═══ BINMIXER FAILOVER ═══
 def binmixer_run_job(job_file, job):
@@ -91,9 +112,20 @@ def binmixer_run_job(job_file, job):
     job_file.write_text(json.dumps(job, indent=2))
 
     t0 = time.time()
+    command = job.get("cmd")
+    if not _recovery_allowed():
+        _log(f"blocked job execution without CYBRA_ALLOW_JOB_RECOVERY: {jid}", level="warn")
+        return False
+    if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
+        _log(f"blocked job with invalid argv schema: {jid}", level="warn")
+        return False
+    timeout = job.get("timeout", 300)
+    if not isinstance(timeout, int) or not 1 <= timeout <= 3600:
+        _log(f"blocked job with invalid timeout: {jid}", level="warn")
+        return False
     try:
-        r = subprocess.run(job["cmd"], shell=True, capture_output=True,
-                          text=True, timeout=job.get("timeout", 300))
+        r = subprocess.run(command, shell=False, capture_output=True,
+                          text=True, timeout=timeout)
         rc = r.returncode
         out = (r.stdout + r.stderr)[-500:]
     except Exception as e:
@@ -151,7 +183,7 @@ def cycle():
                 except Exception: pass
         elif jobs and not b_alive:
             _log("⚠ binmixer down → start", level="warn")
-            _run("cybra-pm start binmixer")
+            _run(["cybra-pm", "start", "binmixer"])
             actions.append(("start_binmixer", True))
 
     # 3. Runtime піднявся — повернути власні jobs
@@ -170,7 +202,7 @@ def cycle():
     # 4. Worker — self-heal
     if not w_alive:
         _log("worker down → start", level="warn")
-        _run("cybra-pm start controller_worker")
+        _run(["cybra-pm", "start", "controller_worker"])
         actions.append(("start_worker", True))
 
     state = {
