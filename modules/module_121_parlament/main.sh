@@ -124,6 +124,7 @@ menu(){
     echo "  ${G}80${N}) Стан mirror"
     echo "  ${G}81${N}) ${C_BOLD}Приєднати як mirror${N} (clone від джерела)"
     echo "  ${G}82${N}) Resync (force pull)"
+    echo "  ${G}83${N}) IT Department — повний read-only аудит"
     echo
     echo "  ${G}0${N}) Назад"
     echo
@@ -456,6 +457,7 @@ for line in sys.stdin:
           [ "$a" = "yes" ] && python3 "$D/mirror.py" clone "$u" "$br"
           read -rp "Enter…" _ ;;
       82) python3 "$D/mirror.py" resync; read -rp "Enter…" _ ;;
+      83) python3 "$D/it_audit.py"; read -rp "Enter…" _ ;;
       0) return ;;
     esac
     echo; read -rp "Enter…" _ 2>/dev/null || true
