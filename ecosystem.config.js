@@ -31,12 +31,14 @@ function app(name, script, args = [], interpreter = PYTHON, options = {}) {
 module.exports = {
   apps: [
     app("cybra-autonode", "modules/module_114_autonode/daemon.py"),
-    app("cybra-watchdog", "modules/module_121_parlament/watchdog.sh", ["daemon"], "bash"),
+    app("cybra-watchdog", "modules/module_121_parlament/watchdog.sh", ["daemon"], "bash",
+        { env: { PYTHONUNBUFFERED: "1", PARLAMENT_ALLOW_MUTATIONS: "0" } }),
     // Orchestrator daemon is manual-only: its scheduler can install modules,
     // modify TUI integration, execute auto-fixes, advance jobs and deploy.
     // Do not launch it unattended from PM2.
     // Executor runs a read-only plan; never use the mutating "auto" command here.
     app("cybra-executor", "modules/module_121_parlament/executor.py",
-        ["plan"], PYTHON, { autorestart: false, max_restarts: 0 })
+        ["plan"], PYTHON, { autorestart: false, max_restarts: 0,
+          env: { PYTHONUNBUFFERED: "1", PARLAMENT_ALLOW_MUTATIONS: "0" } })
   ]
 };
