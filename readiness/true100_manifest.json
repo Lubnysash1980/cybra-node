@@ -23,6 +23,22 @@
       "name": "Core architecture, safety and governance",
       "items": [
         {
+          "id": "ci_full_pipeline",
+          "name": "Full GitHub CI: compile, Foundry and automation",
+          "status": "verified",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Solidity compile succeeds",
+            "Foundry test suite succeeds",
+            "Automation checks and all scoped Python safety tests succeed",
+            "Evidence matches current branch head SHA"
+          ],
+          "evidence": [
+            "GitHub Actions run 46194486077: all 3 jobs success for b84c045a639883f5360332c114a142316df4f822"
+          ]
+        },
+        {
           "id": "core_readme_threat_model",
           "name": "Core architecture and threat model",
           "status": "partial",
