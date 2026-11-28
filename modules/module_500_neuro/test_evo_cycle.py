@@ -43,7 +43,7 @@ class EvoCycleTests(unittest.TestCase):
                   "target": "modules/module_nonexistent/missing.py"}]
         item = mod.classify_recovery(tasks)[0]
         self.assertEqual(item["category"], "stale_revalidation")
-        self.assertIn("does not exist", item["reason"])
+        self.assertIn("no longer exists", item["reason"])
 
     def test_terminal_tasks_not_requeued(self):
         self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
