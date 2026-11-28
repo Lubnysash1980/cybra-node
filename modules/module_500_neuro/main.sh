@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -u
-ROOT="$HOME/CYBRA"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="${CYBRA_ROOT:-$(cd "$HERE/../.." && pwd)}"
+export CYBRA_ROOT="$ROOT"
 NEURO="$ROOT/modules/module_500_neuro/neuro.py"
 while :; do
   clear
