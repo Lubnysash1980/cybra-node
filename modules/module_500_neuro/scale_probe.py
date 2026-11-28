@@ -31,16 +31,53 @@ def size_unit(value: int) -> dict:
 
 
 def image_pixels(path: Path) -> int | None:
-    """Read dimensions for PNG/GIF without decoding pixels or loading whole files."""
+    """Read PNG/GIF/JPEG dimensions from headers only; never decode image pixels."""
     try:
         with path.open("rb") as stream:
             head = stream.read(24)
-            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 24:
+            if head.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(head) >= 24:
                 width, height = struct.unpack(">II", head[16:24])
                 return width * height if width and height else None
             if head[:6] in (b"GIF87a", b"GIF89a") and len(head) >= 10:
                 width, height = struct.unpack("<HH", head[6:10])
                 return width * height if width and height else None
+            if head[:2] == b"\\xff\\xd8":
+                stream.seek(2)
+                sof = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                       0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+                scanned = 0
+                while scanned < 1024 * 1024:
+                    prefix = stream.read(1)
+                    if not prefix:
+                        break
+                    scanned += 1
+                    if prefix != b"\\xff":
+                        continue
+                    marker_byte = stream.read(1)
+                    scanned += len(marker_byte)
+                    while marker_byte == b"\\xff":
+                        marker_byte = stream.read(1)
+                        scanned += len(marker_byte)
+                    if not marker_byte:
+                        break
+                    marker = marker_byte[0]
+                    if marker in {0xD8, 0xD9, 0x01, *range(0xD0, 0xD8)}:
+                        continue
+                    length_raw = stream.read(2)
+                    scanned += len(length_raw)
+                    if len(length_raw) != 2:
+                        break
+                    length = struct.unpack(">H", length_raw)[0]
+                    if length < 2 or scanned + length > 1024 * 1024:
+                        break
+                    if marker in sof and length >= 7:
+                        dims = stream.read(5)
+                        if len(dims) != 5:
+                            break
+                        height, width = struct.unpack(">HH", dims[1:5])
+                        return width * height if width and height else None
+                    stream.seek(length - 2, 1)
+                    scanned += length - 2
     except OSError:
         return None
     return None
