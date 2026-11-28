@@ -279,13 +279,15 @@
             "Controller auto-fix routes through NEURO/Parliament",
             "Job Controller and Controller Worker use argv-only subprocess calls; automatic recovery/healing is disabled unless explicitly opted in",
             "Hierarchical scale probe validates all eight report levels and fails closed on incomplete/truncated scans",
-            "Job Controller validates argv, timeout and retry bounds; completion/failure state is atomically persisted"
+            "Job Controller validates argv, timeout and retry bounds; completion/failure state is atomically persisted",
+            "Pixel metadata is extracted from PNG, GIF and JPEG headers without decoding image content"
           ],
           "evidence": [
             "Shell-free runner and report-only auto-fix added; full controller accuracy unverified",
             "Job Controller and Controller Worker shell=True paths removed; recovery/healing is fail-closed by default and covered by CI safety tests",
             "Scale probe integration now validates schema, eight levels, byte totals, groups, and complete traversal before passing",
-            "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests"
+            "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests",
+            "Scale probe JPEG SOF header parser added with synthetic header regression test"
           ]
         },
         {
