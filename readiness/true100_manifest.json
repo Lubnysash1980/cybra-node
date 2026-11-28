@@ -322,10 +322,12 @@
           "acceptance": [
             "All configured detectors execute and report errors",
             "Tasks have stable IDs and schemas",
-            "Sandbox tests run without touching live source"
+            "Sandbox tests run without touching live source",
+            "Task Engine status is validated from persisted stats; process exit code alone cannot imply successful work"
           ],
           "evidence": [
-            "Task Engine exists; detector coverage and shell-safety need full audit"
+            "Task Engine exists; detector coverage and shell-safety need full audit",
+            "NEURO coordinator reads Task Engine stats and blocks completion on failures, pending approvals, skipped sandbox work, or invalid stats schema"
           ]
         },
         {
@@ -447,10 +449,12 @@
             "All components execute in dependency order",
             "No hidden bypass of Parliament approval",
             "Cycle resumes from verified checkpoint",
-            "Cycle can stop safely on any failed gate"
+            "Cycle can stop safely on any failed gate",
+            "Cycle completion requires plan_only executor mode, validated Task Engine stats, and an empty unresolved recovery queue"
           ],
           "evidence": [
-            "Coordinator added; end-to-end live cycle not yet run"
+            "Coordinator added; end-to-end live cycle not yet run",
+            "NEURO cycle completion gate now fails when Task Engine is skipped, work is pending/failed, executor is not plan_only, or recovery queue is non-empty"
           ]
         },
         {
