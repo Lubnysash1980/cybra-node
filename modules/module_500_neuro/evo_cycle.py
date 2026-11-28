@@ -205,9 +205,15 @@ def run_executor_plan() -> dict[str, Any]:
     if not result.get("ok"):
         return result
     payload = result["result"]
-    return {"ok": True, "mode": payload.get("mode"),
-            "total": payload.get("total"), "counts": payload.get("counts"),
-            "items": payload.get("items", [])}
+    valid = (isinstance(payload, dict) and payload.get("mode") == "plan_only"
+             and isinstance(payload.get("total"), int)
+             and isinstance(payload.get("counts"), dict)
+             and isinstance(payload.get("items"), list))
+    return {"ok": bool(valid), "mode": payload.get("mode") if isinstance(payload, dict) else None,
+            "total": payload.get("total") if isinstance(payload, dict) else None,
+            "counts": payload.get("counts") if isinstance(payload, dict) else None,
+            "items": payload.get("items", []) if isinstance(payload, dict) else [],
+            "error": None if valid else "executor did not return a valid plan_only report"}
 
 def run_it_audit() -> dict[str, Any]:
     script = MODULES / "module_121_parlament" / "it_audit.py"
@@ -273,6 +279,20 @@ def run_task_engine(limit: int) -> dict[str, Any]:
             "error": None if failed == 0 and pending == 0 else
                      f"Task Engine has failed={failed}, pending/skipped={pending}"}
 
+def cycle_is_complete(audit: dict[str, Any], controllers: dict[str, Any],
+                      executor: dict[str, Any], gate: dict[str, Any],
+                      index: dict[str, Any], engine: dict[str, Any],
+                      scale: dict[str, Any], recovery: list[dict[str, Any]]) -> bool:
+    """TRUE means every diagnostic gate passed and no unresolved recovery items remain."""
+    return bool(
+        audit.get("ok") and controllers.get("ok") and
+        executor.get("ok") and executor.get("mode") == "plan_only" and
+        gate.get("ok") and index.get("ok") and
+        engine.get("ok") and not engine.get("skipped") and
+        scale.get("ok") and not recovery
+    )
+
+
 def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     STATE.mkdir(parents=True, exist_ok=True)
     tasks = load_tasks()
@@ -301,7 +321,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
         "recovery": {"items": len(recovery), "by_category": {
             key: sum(x["category"] == key for x in recovery)
             for key in sorted({x["category"] for x in recovery})}, "queue": recovery},
-        "progress": {"cycle_complete": bool(audit["ok"] and controllers["ok"] and executor["ok"] and gate["ok"] and index["ok"] and engine["ok"] and scale["ok"]),
+        "progress": {"cycle_complete": cycle_is_complete(audit, controllers, executor, gate, index, engine, scale, recovery),
                      "live_apply": False, "restart_performed": False,
                      "next_step": "NEURO generate -> Parliament propose/approve -> NEURO apply"},
         "safety": {"source_mutation": False, "auto_approval": False, "wallet_or_contract_actions": False,
