@@ -758,6 +758,7 @@
   "limitations": [
     "Static wiring only; no menu action was executed.",
     "A present function/script is not proof that its behavior works end-to-end.",
-    "Rollback module is a plan-only archive audit; it does not restore files."
+    "All dispatch targets are statically present; runtime behavior is not yet proven.",
+    "The rollback module is a plan-only archive audit and does not restore files."
   ]
 }
