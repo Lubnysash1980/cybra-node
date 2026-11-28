@@ -594,10 +594,12 @@
             "Every intended process maps to a module and health check",
             "Offline/stale process recovery tested",
             "No process deleted without verified backup",
-            "Termux smoke test passes"
+            "Termux smoke test passes",
+            "PM2 executor is plan-only; mutating Parliament orchestrator is excluded from unattended ecosystem startup"
           ],
           "evidence": [
-            "Prior PM2 process inventory exists; current phone runtime not checked in this PR"
+            "Prior PM2 process inventory exists; current phone runtime not checked in this PR",
+            "ecosystem.config.js now starts executor with plan and keeps orchestrator manual-only; CI asserts both constraints"
           ]
         },
         {
