@@ -28,7 +28,7 @@ class ParliamentITSafetyTests(unittest.TestCase):
         self.assertTrue(all("no automatic mutation performed" in message for _, message in result))
 
     def test_server_rejects_invalid_proposal_ids(self):
-        self.assertIsNone(server.PID_RE.fullmatch("PRP-20261128123456-a1b2c3"))
+        self.assertIsNotNone(server.PID_RE.fullmatch("PRP-20261128123456-a1b2c3"))
         self.assertIsNone(server.PID_RE.fullmatch('<script>alert(1)</script>'))
 
     def test_server_accepts_only_evm_addresses(self):
