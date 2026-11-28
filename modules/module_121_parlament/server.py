@@ -6,8 +6,8 @@ import parliament as P
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8770
 MAX_BODY = 16_384
-PID_RE = re.compile(r"PRP-[0-9]{14}-[a-f0-9]{6}\\Z")
-ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\\Z")
+PID_RE = re.compile(r"PRP-[0-9]{14}-[a-f0-9]{6}\Z")
+ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\Z")
 
 HTML = r"""<!doctype html><html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,10 +59,8 @@ async function refresh(){
       'За:      ' + t.yes.count + ' голос(ів), вага ' + t.yes.weight + '\n' +
       'Проти:   ' + t.no.count  + ' голос(ів), вага ' + t.no.weight + '\n' +
       'Утрим.:  ' + t.abstain.count + ' голос(ів), вага ' + t.abstain.weight;
-    hdr.innerHTML =
-      '<div class="pid">' + PID + '</div>' +
-      '<div class="title">' + j.proposal.title + '</div>' +
-      '<div class="row">Тип: ' + j.proposal.type + ' · статус: ' + j.proposal.status + '</div>';
+    hdr.textContent = PID + '\n' + j.proposal.title +
+      '\nТип: ' + j.proposal.type + ' · статус: ' + j.proposal.status;
   } catch(e) { tallyEl.textContent = 'помилка: ' + e; }
 }
 
@@ -137,6 +135,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p.path == "/api/tally":
             q = parse_qs(p.query)
             pid = (q.get("pid") or [""])[0]
+            if not PID_RE.fullmatch(pid):
+                return s._send(400, b'{"ok":false,"reason":"invalid pid"}')
             prop = P.get_proposal(pid)
             if not prop:
                 return s._send(404, b'{"ok":false,"reason":"not found"}')
