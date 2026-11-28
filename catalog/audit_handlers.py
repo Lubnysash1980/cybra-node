@@ -18,6 +18,16 @@ def git_blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
 
+def write_atomic(path: Path, content: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        stream.write(content)
+        stream.flush()
+        import os
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
 def dispatch_blocks(source: str) -> dict[int, str]:
     start = source.find('case "$CHOICE" in')
     if start < 0:
