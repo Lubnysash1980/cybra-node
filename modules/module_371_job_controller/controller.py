@@ -11,7 +11,7 @@
 import json, os, subprocess, sys, time, signal
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "controller.log"
@@ -30,6 +30,17 @@ signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
 
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+def _write_json_atomic(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        json.dump(payload, stream, ensure_ascii=False, indent=2)
+        stream.write("\\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
 
 def _log(msg, level="info"):
     line = f"[{_now()}] [{level}] {msg}"
@@ -113,14 +124,23 @@ def binmixer_run_job(job_file, job):
         _log(f"blocked job with invalid argv schema: {jid}", level="warn")
         return False
     timeout = job.get("timeout", 300)
-    if not isinstance(timeout, int) or not 1 <= timeout <= 3600:
+    if type(timeout) is not int or not 1 <= timeout <= 3600:
         _log(f"blocked job with invalid timeout: {jid}", level="warn")
+        return False
+    retries = job.get("retries", 0)
+    retry_limit = job.get("retry", 2)
+    if type(retries) is not int or type(retry_limit) is not int or not 0 <= retries <= 5 or not 0 <= retry_limit <= 5:
+        _log(f"blocked job with invalid retry budget: {jid}", level="warn")
+        return False
+    if len(command) > 64 or any(len(arg) > 4096 or "\\x00" in arg for arg in command):
+        _log(f"blocked job with oversized or invalid argv: {jid}", level="warn")
         return False
     _log(f"failover → binmixer: {jid} ({job.get('name', 'unnamed')})")
     job["owner"] = "binmixer"
     job["state"] = "running"
     job["started"] = _now()
-    job_file.write_text(json.dumps(job, indent=2))
+    _write_json_atomic(job_file, job)
+    t0 = time.time()
     try:
         r = subprocess.run(command, shell=False, capture_output=True,
                           text=True, timeout=timeout)
@@ -134,22 +154,25 @@ def binmixer_run_job(job_file, job):
 
     if rc == 0:
         job["state"] = "done"
-        DONE_DIR.mkdir(exist_ok=True)
-        (DONE_DIR / f"{jid}.json").write_text(json.dumps(job, indent=2))
+        DONE_DIR.mkdir(parents=True, exist_ok=True)
+        _write_json_atomic(DONE_DIR / f"{jid}.json", job)
         job_file.unlink()
         _log(f"  ✓ {jid} done via binmixer ({duration}ms)")
+        return True
     else:
         if job.get("retries", 0) < job.get("retry", 2):
             job["retries"] = job.get("retries", 0) + 1
             job["state"] = "queued"
-            job_file.write_text(json.dumps(job, indent=2))
+            _write_json_atomic(job_file, job)
             _log(f"  ↻ {jid} retry {job['retries']}")
+            return False
         else:
             job["state"] = "failed"
-            FAILED_DIR.mkdir(exist_ok=True)
-            (FAILED_DIR / f"{jid}.json").write_text(json.dumps(job, indent=2))
+            FAILED_DIR.mkdir(parents=True, exist_ok=True)
+            _write_json_atomic(FAILED_DIR / f"{jid}.json", job)
             job_file.unlink()
             _log(f"  ✗ {jid} failed (binmixer)", level="warn")
+            return False
 
 # ═══ CYCLE ═══
 def cycle():
