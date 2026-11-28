@@ -337,7 +337,9 @@ def cycle(max_heal_rounds=5, verbose=True):
 
     # фінальний snapshot
     final = snapshot()
-    save_baseline(final)  # оновлюємо baseline
+    # The worker never promotes a new baseline automatically. Baseline changes
+    # belong to the separately reviewed Parliament/EVO baseline workflow.
+    _log("baseline unchanged; worker cycle cannot promote or overwrite baseline")
 
     duration = int((time.time()-t0)*1000)
     state = {
