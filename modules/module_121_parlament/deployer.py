@@ -12,7 +12,7 @@ import json, os, sys, time, subprocess, hashlib, secrets, re
 from pathlib import Path
 
 D = Path(__file__).resolve().parent
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 CONFIG = H / "config"
 DEPLOYED = CONFIG / "deployed.json"          # глобальний реєстр
@@ -137,7 +137,9 @@ def _get_mainnet_key():
 
 # ─── deploy ──────────────────────────────────────────────
 def deploy_testnet(name, artifact, target_net="bsc_testnet"):
-    """Деплоїть у testnet з ephemeral key. Auto — без голосування."""
+    """Deploy only after a separate explicit operator gate."""
+    if os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") != "1":
+        return False, "blocked: testnet deployment is disabled without explicit approval"
     try:
         import net
         from web3 import Web3
@@ -265,7 +267,7 @@ def module_can_use(name, chain_id):
 def auto_cycle(verbose=True):
     """Парламент: compile за замовчуванням; testnet deploy лише при явному opt-in.
     Для mainnet — тільки пропозиція (не деплоїть без vote)."""
-    auto_testnet = _opt("deploy.auto_testnet", False)
+    auto_testnet = bool(_opt("deploy.auto_testnet", False)) and os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") == "1"
     do_compile   = _opt("deploy.auto_compile", True)
 
     result = {"compiled": [], "deployed": [], "proposed": [],
