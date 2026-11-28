@@ -16,6 +16,8 @@ on:
       - "catalog/contracts.json"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
+      - "bin/cybra-7levels-pm2.py"
+      - "bin/test_cybra_7levels.py"
   pull_request:
     paths:
       - "src/**/*.sol"
@@ -183,6 +185,8 @@ jobs:
           assert len({x["id"] for x in catalog["items"]}) == len(catalog["items"]), "duplicate catalog IDs"
           print(f"CATALOG_OK items={len(catalog['items'])} MENU_OK dispatch={len(dispatch)}")
           PY
+      - name: Test adaptive seven-level complexity controller
+        run: python3 bin/test_cybra_7levels.py -v
       - name: Run NEURO and menu tester unit tests
         run: |
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
