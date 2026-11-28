@@ -19,6 +19,10 @@ The controller connects the Parliament IT audit, centralized operability control
 
 Failed tasks become NEURO repair candidates; obsolete/missing targets are revalidated rather than blindly recreated; permission, vote, and policy blocks are routed to assistance and never bypassed. Existing task records are not overwritten.
 
+Task-to-commit provenance is strict: an explicit task ID in the commit message/body or a validated explicit commit SHA counts as mapped provenance. An exact target-path overlap is reported separately as `path_overlap` and is never treated as proof that the task was completed.
+
+Recovery attempts are bounded at three. Exhausted or malformed retry metadata is routed to human/Parliament assistance; it is not retried indefinitely or bypassed.
+
 The cycle controller is diagnostic/queue-building only. It does not approve proposals, change source files, rewrite the EVO baseline, perform wallet/contract actions, or restart PM2. A source fix must pass through NEURO staging and Parliament approval.
 
 ## Approved apply sequence
