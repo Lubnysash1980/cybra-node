@@ -197,4 +197,5 @@ jobs:
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_121_parlament/tests -p 'test_*.py' -v
+          python3 modules/module_121_parlament/it_audit.py
           bash evolution_dashboard/run-tests.sh
