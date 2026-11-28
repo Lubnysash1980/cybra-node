@@ -182,6 +182,12 @@ def main() -> int:
     if args.write:
         write_atomic(REPORT, json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     if args.check:
+        if report["summary"]["missing_or_unverified"] != 0:
+            print("one or more menu dispatch targets are missing or unverified")
+            return 1
+        if report["legacy_catalog"]["missing_handler"] != 0:
+            print("one or more mapped legacy menu records have missing handlers")
+            return 1
         if not REPORT.is_file():
             print("handler audit report missing")
             return 1
