@@ -62,6 +62,10 @@ def classify(path: Path) -> str:
 def scan() -> dict:
     files = []
     errors = []
+    directory_count = 0
+
+    def walk_error(exc):
+        errors.append({"path": getattr(exc, "filename", None) or "unknown", "error": type(exc).__name__})
     for root_name in SCAN_ROOTS:
         base = ROOT / root_name
         if not base.exists():
@@ -70,7 +74,8 @@ def scan() -> dict:
             candidates = [base]
         else:
             candidates = []
-            for current, dirs, names in os.walk(base, followlinks=False):
+            for current, dirs, names in os.walk(base, followlinks=False, onerror=walk_error):
+                directory_count += 1
                 dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(current) / d).is_symlink())
                 for name in sorted(names):
                     candidates.append(Path(current) / name)
@@ -107,7 +112,7 @@ def scan() -> dict:
             image_count += 1
 
     total_bytes = sum(size for _, size, _ in files)
-    total_dirs = sum(1 for name in SCAN_ROOTS if (ROOT / name).is_dir())
+    total_dirs = directory_count
     return {
         "schema": "cybra.scale-probe.v1",
         "root": str(ROOT),
