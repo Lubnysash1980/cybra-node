@@ -4,6 +4,8 @@
 
 - Supervisor loop, start, stop, restart and start-all are blocked unless `CYBRA_ALLOW_PM_ACTIONS=1` is explicitly set after review.
 - Process commands are tokenized with `shlex.split` and launched as argv with `shell=False`; shell interpolation is not used.
+- Every child receives mutation flags forced to `0`, regardless of the supervisor's inherited environment.
+- Unattended `selfheal` and the supervisor process itself are disabled in `config/pm_processes.json`.
 - Working directories must remain under `CYBRA_ROOT`.
 - Process discovery verifies PID liveness and a literal command-line identity through `/proc`; it does not trust a stale PID or use broad `pgrep -f` matching.
 - PID records are written through atomic replacement.
