@@ -16,6 +16,20 @@ on:
       - "catalog/contracts.json"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
+  pull_request:
+    paths:
+      - "src/**/*.sol"
+      - "test/**/*.sol"
+      - "lib/forge-std"
+      - "modules/module_*/contracts/**/*.sol"
+      - ".github/workflows/solidity-compile.yml"
+      - "foundry.toml"
+      - "modules/module_*/**/*.py"
+      - "modules/module_*/**/*.sh"
+      - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
+      - "catalog/contracts.json"
+      - "evolution_dashboard/**/*.py"
+      - "evolution_dashboard/*.sh"
 
 jobs:
   compile:
