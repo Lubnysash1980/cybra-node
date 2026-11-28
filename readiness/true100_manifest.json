@@ -593,6 +593,53 @@
           "evidence": [
             "Parliament logs/metrics and cycle reports exist; end-to-end correlation incomplete"
           ]
+        },
+        {
+          "id": "pm2_named_processes",
+          "name": "Named PM2 process inventory and ownership",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Every intended process has one source module and one owner",
+            "autogit, core, dump, locate, manifest, reaper, sync, token-guard, level-tracker, Redis and taxi-events reconciled against current ecosystem config",
+            "Every process has health check, logs, backup and restart policy",
+            "No stale or duplicate process silently remains"
+          ],
+          "evidence": [
+            "Historical PM2 inventory from 2026-11-12; current device inventory must be refreshed"
+          ]
+        },
+        {
+          "id": "pm2_legacy_missing_paths",
+          "name": "Repair or retire legacy PM2 entries with missing source paths",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "cybra-a, cybra-api, cybra-autopilot and cybra-token-guard paths reconciled",
+            "Each missing service is restored, replaced or explicitly retired",
+            "No PM2 process points to a missing script"
+          ],
+          "evidence": [
+            "Earlier PM2 errors recorded for scripts/ai-writer.py, api/run.sh, bin/cybra_autopilot.py and bin/cybra_token_guard_loop.sh"
+          ]
+        },
+        {
+          "id": "zero_downtime_recovery",
+          "name": "Availability, failover and zero-downtime recovery proof",
+          "status": "not_started",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Failover tested under controlled process failure",
+            "Health checks detect degraded state before routing traffic",
+            "Rollback and recovery time measured",
+            "Zero-downtime claim supported by repeatable test evidence"
+          ],
+          "evidence": [
+            "Repository goal says zero-downtime; no measured failover drill recorded"
+          ]
         }
       ]
     },
@@ -635,5 +682,13 @@
     }
   ],
   "completion_rule": "TRUE_100 only when every required item is verified with dated evidence, all blocking P0/P1 tests pass, the EVO baseline is approved, and a Termux/PM2 acceptance run is recorded.",
-  "last_reviewed": "2026-11-28"
+  "last_reviewed": "2026-11-28",
+  "project_goal": "100% Priority State — Autonomous, Self-Evolving, Zero-Downtime, with evidence-backed readiness and fail-safe rollback",
+  "scope_exclusions": [
+    "Never invent deployed contracts, transaction hashes, balances, or liquidity",
+    "Never bypass Parliament, user permission, access controls, or safety limits",
+    "Never enable wallet signing or live financial transactions as part of readiness checks",
+    "Never claim zero downtime without a measured failover/restore drill",
+    "Never force readiness to 100%; recompute from current evidence"
+  ]
 }
