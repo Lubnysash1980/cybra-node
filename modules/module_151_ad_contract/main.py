@@ -57,7 +57,11 @@ def save_draft(draft: dict, root: Path | None = None) -> Path:
     if execution != {"signed": False, "payment_requested": False, "onchain_action": False}:
         raise ValueError("draft must not contain execution actions")
     base = (root or ROOT) / "contracts" / "ad_contracts"
-    base.mkdir(parents=True, exist_ok=True)
+    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(base, 0o700)
+    except OSError:
+        pass
     target = base / f"{draft['id']}.json"
     tmp = target.with_name(target.name + ".tmp")
     with open(tmp, "w", encoding="utf-8") as stream:
@@ -66,6 +70,10 @@ def save_draft(draft: dict, root: Path | None = None) -> Path:
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(tmp, target)
+    try:
+        os.chmod(target, 0o600)
+    except OSError:
+        pass
     return target
 
 
