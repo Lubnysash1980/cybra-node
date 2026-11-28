@@ -31,6 +31,7 @@ on:
       - "modules/module_*/**/*.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - "catalog/contracts.json"
+      - "readiness/**"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
 
