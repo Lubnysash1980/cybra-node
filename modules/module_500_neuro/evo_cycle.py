@@ -37,14 +37,14 @@ class CycleError(RuntimeError):
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
-def _run(argv: list[str], timeout: int = 90) -> dict[str, Any]:
+def _run(argv: list[str], timeout: int = 90, output_limit: int = 12000) -> dict[str, Any]:
     try:
         p = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
                            timeout=timeout, shell=False)
         return {"ok": p.returncode == 0, "returncode": p.returncode,
-                "stdout": p.stdout[-12000:], "stderr": p.stderr[-4000:]}
+                "stdout": p.stdout[-output_limit:], "stderr": p.stderr[-4000:]}
     except subprocess.TimeoutExpired as exc:
-        return {"ok": False, "returncode": 124, "stdout": str(exc.stdout or "")[-4000:],
+        return {"ok": False, "returncode": 124, "stdout": str(exc.stdout or "")[-min(output_limit, 12000):],
                 "stderr": "timeout"}
     except OSError as exc:
         return {"ok": False, "returncode": 127, "stdout": "", "stderr": str(exc)}
@@ -78,7 +78,7 @@ def load_tasks() -> list[dict[str, Any]]:
 def git_commit_index(limit: int = 1500) -> dict[str, Any]:
     """Index local Git history; associate commits by explicit task ID or target path."""
     result = _run(["git", "log", "--all", f"--max-count={max(1, min(limit, 5000))}",
-                   "--format=@@%H%x09%s%x09%b", "--name-only"], timeout=60)
+                   "--format=@@%H%x09%s%x09%b", "--name-only"], timeout=60, output_limit=2_000_000)
     if not result["ok"]:
         return {"ok": False, "error": result["stderr"] or result["stdout"], "commits": []}
     commits: list[dict[str, Any]] = []
