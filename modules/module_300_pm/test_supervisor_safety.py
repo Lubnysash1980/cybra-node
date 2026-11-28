@@ -41,7 +41,9 @@ class PMSupervisorSafetyTests(unittest.TestCase):
     def test_start_proc_uses_argv_and_shell_false(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            proc = {"cmd": 'python3 worker.py --label "hello world"',
+            script = root / "worker.py"
+            script.write_text("# worker")
+            proc = {"cmd": f'python3 {script} --label "hello world"',
                     "cwd": tmp, "pid_file": str(root / "run" / "worker.pid"),
                     "log_file": str(root / "logs" / "worker.log"),
                     "match_pattern": "worker.py"}
@@ -57,11 +59,26 @@ class PMSupervisorSafetyTests(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(pid, 12345)
             args, kwargs = popen.call_args
-            self.assertEqual(args[0], ["python3", "worker.py", "--label", "hello world"])
+            self.assertEqual(args[0], ["python3", str(script), "--label", "hello world"])
             self.assertIs(kwargs["shell"], False)
             self.assertEqual(kwargs["env"]["PARLAMENT_ALLOW_MUTATIONS"], "0")
             self.assertEqual(kwargs["env"]["CYBRA_ALLOW_TESTNET_DEPLOY"], "0")
             self.assertEqual((root / "run" / "worker.pid").read_text(), "12345")
+
+
+    def test_start_proc_rejects_shell_c_and_external_script_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proc = {"cmd": "bash -c 'echo unsafe'", "cwd": tmp,
+                    "pid_file": str(root / "worker.pid"), "log_file": str(root / "worker.log"),
+                    "match_pattern": "worker.sh"}
+            with patch.dict(supervisor.os.environ, {"CYBRA_ALLOW_PM_ACTIONS": "1", "HOME": tmp}), \
+                 patch.object(supervisor, "H", root), patch.object(supervisor, "_require_primary_root"), \
+                 patch.object(supervisor.subprocess, "Popen") as popen, patch.object(supervisor, "log"):
+                ok, message = supervisor.start_proc("worker", proc)
+            self.assertFalse(ok)
+            self.assertIn("shell command-string", message)
+            popen.assert_not_called()
 
     def test_pid_file_reuse_is_not_accepted_without_command_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
