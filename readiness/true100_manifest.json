@@ -299,10 +299,12 @@
           "acceptance": [
             "Each backend health check has live evidence",
             "RPC fallback and timeout cases tested",
-            "Hash-chain integrity failure blocks evolution"
+            "Hash-chain integrity failure blocks evolution",
+            "Signature controller distinguishes artifact presence from cryptographic signature verification"
           ],
           "evidence": [
-            "Controller code present; phone runtime and full failure matrix missing"
+            "Controller code present; phone runtime and full failure matrix missing",
+            "Signature controller fails closed on malformed/unknown-status records; it explicitly reports artifact presence only, not cryptographic validity"
           ]
         }
       ]
