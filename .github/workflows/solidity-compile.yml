@@ -135,6 +135,8 @@ jobs:
       - name: Bash syntax checks
         run: |
           bash -n modules/module_121_parlament/watchdog.sh
+          bash -n modules/module_121_parlament/main.sh
+          bash -n modules/module_121_parlament/tests/run_tests.sh
           bash -n modules/module_19_contract_tui_menu/bin/cybra_menu.sh
           bash -n modules/module_402_menu_doctor/main.sh
           bash -n modules/module_405_task_engine/main.sh
@@ -194,4 +196,5 @@ jobs:
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_121_parlament/tests -p 'test_*.py' -v
           bash evolution_dashboard/run-tests.sh
