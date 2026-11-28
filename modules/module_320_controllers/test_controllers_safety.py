@@ -18,13 +18,15 @@ class ControllerSafetyTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertIn("no mutation performed", result[0][2])
 
-    def test_git_sync_uses_argument_vector(self):
-        with patch.object(controllers, "H", Path("/tmp/cybra-test")):
-            with patch.object(controllers, "_run", return_value=(0, "")) as run:
-                controllers.c_git_sync()
-        args = run.call_args.args[0]
-        self.assertIsInstance(args, list)
-        self.assertEqual(args[:2], ["git", "-C"])
+    def test_command_runner_disables_shell(self):
+        class Result:
+            returncode = 0
+            stdout = "ok"
+            stderr = ""
+        with patch.object(controllers.subprocess, "run", return_value=Result()) as run:
+            controllers._run(["echo", "ok"])
+        self.assertIs(run.call_args.kwargs["shell"], False)
+        self.assertEqual(run.call_args.args[0], ["echo", "ok"])
 
 if __name__ == "__main__":
     unittest.main()
