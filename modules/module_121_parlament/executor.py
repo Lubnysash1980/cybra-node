@@ -21,8 +21,13 @@ def founder_addr():
     return m[0]["addr"] if m else None
 
 def auto_execute(items, verbose=True):
-    """Виконує всі auto-дії."""
+    """Execute low-risk auto actions only under an explicit mutation gate."""
     done, failed = [], []
+    auto_items = [it for it in items if it.get("level") == "auto"]
+    if auto_items and os.environ.get("PARLAMENT_ALLOW_MUTATIONS") != "1":
+        if verbose:
+            print(f"  {Y}auto actions blocked: set PARLAMENT_ALLOW_MUTATIONS=1 after review{N}")
+        return done, auto_items
     for it in items:
         if it["level"] != "auto": continue
         if verbose: print(f"  {G}→{N} {it['action_name']}")
@@ -50,23 +55,10 @@ def propose_actions(items, author=None):
         if not ok:
             print(f"  {R}✗{N} {it['action_name']}: {why}")
             continue
-        # Solo mode — голосуємо автоматично
-        if solo:
-            msg = P.sign_message(pid, author, "yes")
-            P.cast_vote(pid, author, "yes", signature="solo:auto", message=msg)
-            ok2, why2 = P.close_proposal(pid)
-            if ok2:
-                # виконуємо
-                ok3, msg3 = actions.execute(it["action"], it["target"], source="solo-vote")
-                mark = f"{G}✓{N}" if ok3 else f"{R}✗{N}"
-                print(f"  {mark} solo-approve → {msg3}")
-                # позначаємо як виконану
-                P.audit("action_executed", {"pid": pid, "action": it["action"],
-                                            "ok": ok3, "msg": msg3})
-            else:
-                print(f"  {Y}!{N} {pid} створено, але close: {why2}")
-        else:
-            print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid}")
+        # Even a one-member Parliament must not self-approve or self-execute.
+        # The proposal remains open for an explicit, separately recorded decision.
+        if verbose:
+            print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid} (очікує явного голосування)")
         created.append({"pid": pid, "action": it["action"], "name": it["action_name"]})
     return created
 
