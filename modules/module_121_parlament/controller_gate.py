@@ -4,7 +4,7 @@
 import json, os, subprocess, sys
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 CONTROLLERS = M / "module_320_controllers/controllers.py"
 
