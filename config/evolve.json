@@ -2,7 +2,7 @@
   "threshold_pct": 3.0,
   "critical_pct": 15.0,
   "baseline_window": 10,
-  "auto_act": true,
+  "auto_act": false,
   "cooldown_sec": 300,
   "metrics": {
     "tests_success_rate": {
