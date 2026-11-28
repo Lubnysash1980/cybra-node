@@ -26,8 +26,11 @@ for p in [TASKS, SANDBOX, LOGS]: p.mkdir(parents=True, exist_ok=True)
 
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 def _run(cmd, timeout=30):
+    """Run an argument vector only; never interpret task paths through a shell."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)[:300]
     except Exception as e:
         return 1, str(e)[:200]
@@ -161,10 +164,10 @@ def test_in_sandbox(task, sandbox_file):
 
     # 1. Syntax
     if f.suffix == ".sh":
-        rc, out = _run(f"bash -n {f}")
+        rc, out = _run(["bash", "-n", str(f)])
         tests.append(("bash_syntax", rc == 0, out[:100]))
     elif f.suffix == ".py":
-        rc, out = _run(f"python3 -c 'import ast; ast.parse(open(\"{f}\").read())'")
+        rc, out = _run(["python3", "-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", str(f)])
         tests.append(("py_syntax", rc == 0, out[:100]))
 
     # Never execute menu scripts during audit; syntax-only checks avoid side effects.
@@ -191,7 +194,7 @@ def verify_after_apply():
     tests = []
     # TUI syntax
     tui = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
-    rc, _ = _run(f"bash -n {tui}")
+    rc, _ = _run(["bash", "-n", str(tui)])
     tests.append(("tui_syntax", rc == 0))
     # controllers
     try:
