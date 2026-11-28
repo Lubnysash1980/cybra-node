@@ -153,7 +153,7 @@ menu(){
       15)
         python3 - <<'PYH'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import actions
 for e in actions.recent(30):
     mark = "✓" if e.get("ok") else "✗"
@@ -260,7 +260,7 @@ PYH
         [ "$ok_" = "y" ] && okflag=1 || okflag=0
         python3 - "$cid" "$lv" "$okflag" <<'PYE'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import verify_7
 ok, msg = verify_7.set_level(sys.argv[1], int(sys.argv[2]),
                              bool(int(sys.argv[3])), actor="manual")
@@ -285,7 +285,7 @@ PYE
           read -rp "  подія (level_up/deviation/contract_closed): " ev
           python3 - "$ev" <<'PYH'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import hooks
 r = hooks.fire(sys.argv[1], cid="MANUAL-TEST", level=1)
 print(f"  викликано хуків: {len(r)}")
@@ -295,7 +295,7 @@ PYH
       37)
         python3 - <<'PYE'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import executors
 for eid, e in executors.EXECUTORS.items():
     print(f"  L{e.level}  {eid:12s}  {e.name}")
@@ -311,9 +311,9 @@ PYE
         python3 - <<'PYE'
 import os, sys, json
 from pathlib import Path
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import verify_7
-EX = Path(os.path.expanduser("~/CYBRA/modules/module_121_parlament/data/executions"))
+EX = Path(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA"))) / "modules/module_121_parlament/data/executions"
 if not EX.exists(): print("  (порожньо)"); raise SystemExit
 for f in sorted(EX.glob("C-*.json")):
     s = verify_7.status(f.stem)
@@ -379,7 +379,7 @@ PYE
       66) python3 "$D/deployer.py" auto; read -rp "Enter…" _ ;;
       67) python3 -c "
 import json, os
-p = os.path.expanduser('~/CYBRA/config/deployed.json')
+p = os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "config/deployed.json")
 if not os.path.exists(p): print('  (порожньо)'); exit()
 d = json.load(open(p))
 G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[36m'; DIM=$'\e[2m'; C_BOLD=$'\e[1m'; N=$'\e[0m'
@@ -393,7 +393,7 @@ for name, rec in d.items():
       69) read -rp "  Назва контракту: " nm
           python3 -c "
 import sys, os, json
-sys.path.insert(0, os.path.expanduser('~/CYBRA/modules/module_121_parlament'))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import deployer
 from pathlib import Path
 cs = deployer.discover_contracts()
@@ -412,7 +412,7 @@ print(json.dumps(r, indent=2, ensure_ascii=False))
           read -rp "Enter…" _ ;;
       70) python3 -c "
 import sys, os, json
-sys.path.insert(0, os.path.expanduser('~/CYBRA/modules/module_121_parlament'))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import deployer
 d = deployer._load_deployed()
 for name, rec in d.items():
@@ -489,7 +489,7 @@ PY
         read -rp "  Вага [1]: " w; w="${w:-1}"
         python3 - "$a" "$l" "$role" "$w" <<'PY'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import parliament as P
 ok, why = P.add_member(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]))
 print(("✓ " if ok else "✗ ")+why)
@@ -500,7 +500,7 @@ PY
         read -rp "  Адреса: " a
         python3 - "$a" <<'PY'
 import sys, os
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import parliament as P
 ok, why = P.remove_member(sys.argv[1])
 print(("✓ " if ok else "✗ ")+why)
@@ -536,7 +536,7 @@ create_flow(){
 
   python3 - "$type" "$title" "$MY_ADDR" "$payload_json" <<'PY'
 import sys, os, json
-sys.path.insert(0, os.path.expanduser("~/CYBRA/modules/module_121_parlament"))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import parliament as P
 ok, why, pid = P.create_proposal(sys.argv[1], sys.argv[2], json.loads(sys.argv[4]), sys.argv[3])
 print(("✓ " if ok else "✗ ")+why+(f" · {pid}" if pid else ""))
@@ -682,7 +682,7 @@ rules_menu(){
   echo "${B}Поточні правила:${N}"
   python3 -c "
 import sys, os, json
-sys.path.insert(0, os.path.expanduser('~/CYBRA/modules/module_121_parlament'))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import parliament as P
 print(json.dumps(P.rules(), indent=2, ensure_ascii=False))
 "
@@ -692,7 +692,7 @@ print(json.dumps(P.rules(), indent=2, ensure_ascii=False))
     k="${kv%%=*}"; v="${kv#*=}"
     python3 - "$k" "$v" <<'PY'
 import sys, os
-sys.path.insert(0, os.path.expanduser('~/CYBRA/modules/module_121_parlament'))
+sys.path.insert(0, os.path.join(os.environ.get("CYBRA_ROOT", os.path.expanduser("~/CYBRA")), "modules/module_121_parlament"))
 import parliament as P
 try:
     val = int(sys.argv[2])
