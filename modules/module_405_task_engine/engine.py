@@ -125,23 +125,32 @@ def issue_fingerprint(issue):
     return __import__("hashlib").sha256(raw).hexdigest()
 
 
-def find_open_task(issue):
-    """Return an existing non-terminal task with the same issue identity."""
-    fingerprint = issue_fingerprint(issue)
-    if not fingerprint:
-        return None
+def load_open_task_index(limit=50000):
+    """Read task records once per cycle and index non-terminal issues."""
     terminal = {"done", "completed", "applied", "closed", "resolved", "cancelled", "abandoned"}
-    for path in sorted(TASKS.glob("*.json")):
+    index = {}
+    files = sorted(TASKS.glob("*.json"))[:max(1, min(int(limit), 100000))]
+    for path in files:
         try:
             task = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(task, dict) or str(task.get("status", "")).lower() in terminal:
                 continue
-            existing = task.get("issue_fingerprint") or issue_fingerprint(task.get("issue"))
-            if existing == fingerprint:
-                return task
+            fingerprint = task.get("issue_fingerprint") or issue_fingerprint(task.get("issue"))
+            if fingerprint:
+                index.setdefault(fingerprint, task)
         except (OSError, ValueError, UnicodeError):
             continue
-    return None
+    return index
+
+
+def find_open_task(issue, index=None):
+    """Return an existing non-terminal task with the same issue identity."""
+    fingerprint = issue_fingerprint(issue)
+    if not fingerprint:
+        return None
+    if index is not None:
+        return index.get(fingerprint)
+    return load_open_task_index().get(fingerprint)
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -266,15 +275,18 @@ def cycle(limit=5, verbose=True):
     if verbose: print(f"  Issues: {len(issues)}")
 
     results = {"created": 0, "tested": 0, "applied": 0, "failed": 0, "skipped": 0, "duplicates": 0}
+    open_task_index = load_open_task_index()
 
     for issue in issues[:limit]:
-        existing = find_open_task(issue)
+        existing = find_open_task(issue, open_task_index)
         if existing:
             results["duplicates"] += 1
             _log_task(existing.get("id", "unknown"), "duplicate detector issue suppressed")
             continue
         task = create_task(issue)
         tid = task["id"]
+        if task.get("issue_fingerprint"):
+            open_task_index[task["issue_fingerprint"]] = task
         results["created"] += 1
 
         _log_task(tid, f"create: {issue['type']}:{issue['target']}")
