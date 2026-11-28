@@ -390,10 +390,12 @@
           "acceptance": [
             "Progress derived from evidence, not task count",
             "Checkpoint and resume tested after interruption",
-            "Every stage records input/output hashes and commit"
+            "Every stage records input/output hashes and commit",
+            "Task and cycle JSON checkpoints use atomic persistence and resume safely after interruption"
           ],
           "evidence": [
-            "Cycle report added; checkpoint-resume and evidence chain incomplete"
+            "Cycle report added; checkpoint-resume and evidence chain incomplete",
+            "Task Engine task/stat records now use fsync plus atomic replace; interruption recovery still requires a device-level forced-stop drill"
           ]
         }
       ]
