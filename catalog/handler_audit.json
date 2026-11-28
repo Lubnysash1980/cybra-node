@@ -1,0 +1,765 @@
+{
+  "schema": "cybra.menu-handler-audit.v1",
+  "source": {
+    "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
+    "blobSha": "a80214688ccf89da6d963de03b8e17fdaf623993"
+  },
+  "summary": {
+    "menu_items": 146,
+    "dispatch_cases": 145,
+    "dispatch_items": 145,
+    "static_handler_present": 139,
+    "missing_or_unverified": 6,
+    "handler_status_counts": {
+      "static_function_present": 91,
+      "missing_function_definition": 4,
+      "static_script_present": 48,
+      "missing_script": 2,
+      "no_handler_expected": 1
+    }
+  },
+  "legacy_catalog": {
+    "total": 163,
+    "mapped_to_menu": 140,
+    "without_menu_entry": 23,
+    "static_handler_present": 134,
+    "missing_handler": 6
+  },
+  "items": [
+    {
+      "id": 1,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_create_contract"
+    },
+    {
+      "id": 2,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_list_contracts"
+    },
+    {
+      "id": 3,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_show_status"
+    },
+    {
+      "id": 4,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_generate_links"
+    },
+    {
+      "id": 5,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_confirm_link"
+    },
+    {
+      "id": 6,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_debug"
+    },
+    {
+      "id": 7,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_dual_license_ledger"
+    },
+    {
+      "id": 8,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_creation_license"
+    },
+    {
+      "id": 9,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_hardening"
+    },
+    {
+      "id": 11,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_create_invoice"
+    },
+    {
+      "id": 12,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_add_line"
+    },
+    {
+      "id": 13,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_show_invoice"
+    },
+    {
+      "id": 14,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_finalize_invoice"
+    },
+    {
+      "id": 15,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_export_masked"
+    },
+    {
+      "id": 16,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_export_all_masked"
+    },
+    {
+      "id": 17,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_verify_pii"
+    },
+    {
+      "id": 18,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_buyer_final_decision"
+    },
+    {
+      "id": 19,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_check_timeouts"
+    },
+    {
+      "id": 20,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_refund_status"
+    },
+    {
+      "id": 21,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_add_term"
+    },
+    {
+      "id": 22,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_show_rates"
+    },
+    {
+      "id": 23,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_update_rate"
+    },
+    {
+      "id": 24,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_convert"
+    },
+    {
+      "id": 30,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_preflight"
+    },
+    {
+      "id": 31,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_self_heal"
+    },
+    {
+      "id": 32,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_dual_verify"
+    },
+    {
+      "id": 33,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ownership"
+    },
+    {
+      "id": 40,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_review"
+    },
+    {
+      "id": 41,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_parse"
+    },
+    {
+      "id": 42,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_terms"
+    },
+    {
+      "id": 43,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_help"
+    },
+    {
+      "id": 44,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_ask"
+    },
+    {
+      "id": 45,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_taskbar"
+    },
+    {
+      "id": 46,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_exec_full"
+    },
+    {
+      "id": 47,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_exec_scan"
+    },
+    {
+      "id": 48,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_exec_apply"
+    },
+    {
+      "id": 49,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_exec_list"
+    },
+    {
+      "id": 50,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_addr_add"
+    },
+    {
+      "id": 51,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_addr_list"
+    },
+    {
+      "id": 52,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_addr_history"
+    },
+    {
+      "id": 53,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_qr"
+    },
+    {
+      "id": 54,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_tg_setup"
+    },
+    {
+      "id": 55,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_tg_test"
+    },
+    {
+      "id": 56,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_wh_list"
+    },
+    {
+      "id": 57,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_wh_add"
+    },
+    {
+      "id": 58,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_exp_csv"
+    },
+    {
+      "id": 59,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_exp_ledger"
+    },
+    {
+      "id": 60,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_exp_report"
+    },
+    {
+      "id": 61,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_bk_local"
+    },
+    {
+      "id": 62,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_bk_cloud"
+    },
+    {
+      "id": 63,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_chains"
+    },
+    {
+      "id": 64,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_scan_tx"
+    },
+    {
+      "id": 65,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_dp_open"
+    },
+    {
+      "id": 66,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_dp_list"
+    },
+    {
+      "id": 67,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_dp_vote"
+    },
+    {
+      "id": 68,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_audit_show"
+    },
+    {
+      "id": 69,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_audit_verify"
+    },
+    {
+      "id": 70,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_scan_photo"
+    },
+    {
+      "id": 71,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_scan_ocr"
+    },
+    {
+      "id": 72,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_scan_pdf"
+    },
+    {
+      "id": 73,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_scan_full"
+    },
+    {
+      "id": 74,
+      "handlerStatus": "missing_function_definition",
+      "handlerEvidence": "action_search_contract"
+    },
+    {
+      "id": 75,
+      "handlerStatus": "missing_function_definition",
+      "handlerEvidence": "action_autofill_contract"
+    },
+    {
+      "id": 76,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_ai_terms"
+    },
+    {
+      "id": 77,
+      "handlerStatus": "missing_function_definition",
+      "handlerEvidence": "action_check_payment"
+    },
+    {
+      "id": 78,
+      "handlerStatus": "missing_function_definition",
+      "handlerEvidence": "action_custom_terms"
+    },
+    {
+      "id": 79,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_watchdog"
+    },
+    {
+      "id": 80,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_state"
+    },
+    {
+      "id": 81,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_100"
+    },
+    {
+      "id": 82,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_register"
+    },
+    {
+      "id": 83,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_show"
+    },
+    {
+      "id": 84,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_verify"
+    },
+    {
+      "id": 85,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_device"
+    },
+    {
+      "id": 86,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_snapshot"
+    },
+    {
+      "id": 87,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_restore_git"
+    },
+    {
+      "id": 88,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_restore_snap"
+    },
+    {
+      "id": 89,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_auto"
+    },
+    {
+      "id": 90,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_actions"
+    },
+    {
+      "id": 91,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_gd_log_verify"
+    },
+    {
+      "id": 92,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_as_save"
+    },
+    {
+      "id": 93,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_as_status"
+    },
+    {
+      "id": 94,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_as_recent"
+    },
+    {
+      "id": 95,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_as_restore"
+    },
+    {
+      "id": 96,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_evo7"
+    },
+    {
+      "id": 97,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_evo_ctl"
+    },
+    {
+      "id": 98,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_parawatch"
+    },
+    {
+      "id": 99,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_autopatch_menu"
+    },
+    {
+      "id": 100,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_node"
+    },
+    {
+      "id": 101,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_hash_eco"
+    },
+    {
+      "id": 102,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_binmix"
+    },
+    {
+      "id": 103,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_metrics"
+    },
+    {
+      "id": 104,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_http"
+    },
+    {
+      "id": 105,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_schedule"
+    },
+    {
+      "id": 106,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_cleanup"
+    },
+    {
+      "id": 107,
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_autopilot"
+    },
+    {
+      "id": 121,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_121_parlament/main.sh"
+    },
+    {
+      "id": 120,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_120_ai_guardian/main.sh"
+    },
+    {
+      "id": 119,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_119_qr_sign/main.sh"
+    },
+    {
+      "id": 118,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_118_net_health/main.sh"
+    },
+    {
+      "id": 117,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_117_tx_lookup/main.sh"
+    },
+    {
+      "id": 116,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_116_gas_monitor/main.sh"
+    },
+    {
+      "id": 115,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_115_rpc_bench/main.sh"
+    },
+    {
+      "id": 114,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_114_autonode/main.sh"
+    },
+    {
+      "id": 113,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_113_metamask_batch/main.sh"
+    },
+    {
+      "id": 112,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_112_metamask_deeplink/main.sh"
+    },
+    {
+      "id": 111,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_111_invoice/main.sh"
+    },
+    {
+      "id": 110,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_110_metamask_history/main.sh"
+    },
+    {
+      "id": 109,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_109_metamask_verify/main.sh"
+    },
+    {
+      "id": 108,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_108_metamask_sign/main.sh"
+    },
+    {
+      "id": 124,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_124_timelock/main.sh"
+    },
+    {
+      "id": 123,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_123_multisig/main.sh"
+    },
+    {
+      "id": 122,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_122_contract_validator/main.sh"
+    },
+    {
+      "id": 140,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_140_analytics/main.sh"
+    },
+    {
+      "id": 139,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_139_reputation/main.sh"
+    },
+    {
+      "id": 138,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_138_arbitration/main.sh"
+    },
+    {
+      "id": 137,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_137_escrow/main.sh"
+    },
+    {
+      "id": 136,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_136_templates/main.sh"
+    },
+    {
+      "id": 135,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_135_walletconnect/main.sh"
+    },
+    {
+      "id": 134,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_134_discord/main.sh"
+    },
+    {
+      "id": 133,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_133_tokens/main.sh"
+    },
+    {
+      "id": 132,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_132_compliance/main.sh"
+    },
+    {
+      "id": 131,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_131_kyc/main.sh"
+    },
+    {
+      "id": 130,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_130_test_suite/main.sh"
+    },
+    {
+      "id": 129,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_129_voice/main.sh"
+    },
+    {
+      "id": 128,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_128_dashboard/main.sh"
+    },
+    {
+      "id": 126,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_126_zk/main.sh"
+    },
+    {
+      "id": 125,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_125_anchor/main.sh"
+    },
+    {
+      "id": 150,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_150_scripts/main.sh"
+    },
+    {
+      "id": 149,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_149_analytics/main.sh"
+    },
+    {
+      "id": 148,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_148_multisig_ui/main.sh"
+    },
+    {
+      "id": 147,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_147_reputation_v2/main.sh"
+    },
+    {
+      "id": 146,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_146_merkle/main.sh"
+    },
+    {
+      "id": 145,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_145_ipfs/main.sh"
+    },
+    {
+      "id": 144,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_144_lightning/main.sh"
+    },
+    {
+      "id": 143,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_143_email/main.sh"
+    },
+    {
+      "id": 142,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_142_invoice_pdf/main.sh"
+    },
+    {
+      "id": 141,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_141_portfolio/main.sh"
+    },
+    {
+      "id": 151,
+      "handlerStatus": "missing_script",
+      "handlerEvidence": "modules/module_151_ad_contract/main.sh"
+    },
+    {
+      "id": 152,
+      "handlerStatus": "missing_script",
+      "handlerEvidence": "modules/module_152_rollback_evo/main.sh"
+    },
+    {
+      "id": 154,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "bin/cybra-link-manager.sh"
+    },
+    {
+      "id": 402,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_402_menu_doctor/main.sh"
+    },
+    {
+      "id": 405,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_405_task_engine/main.sh"
+    },
+    {
+      "id": 408,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_408_menu_tester/main.sh"
+    },
+    {
+      "id": 500,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/main.sh"
+    },
+    {
+      "id": 501,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "evolution_dashboard/main.sh"
+    },
+    {
+      "id": 0,
+      "handlerStatus": "no_handler_expected",
+      "handlerEvidence": "exit item"
+    }
+  ],
+  "limitations": [
+    "Static wiring only; no menu action was executed.",
+    "A present function/script is not proof that its behavior works end-to-end.",
+    "Missing handlers remain explicitly incomplete; no placeholder is promoted to working."
+  ]
+}
