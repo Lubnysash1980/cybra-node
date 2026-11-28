@@ -84,6 +84,27 @@ class EvoCycleTests(unittest.TestCase):
     def test_terminal_tasks_not_requeued(self):
         self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
 
+
+    def test_task_engine_requires_valid_stats_and_no_pending_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp) / "module_405_task_engine"
+            module.mkdir()
+            (module / "engine.py").write_text("# engine")
+            stats = {"results": {"created": 1, "tested": 1, "applied": 0,
+                                 "failed": 0, "skipped": 0, "duplicates": 0},
+                     "issues_total": 1}
+            (module / "data").mkdir()
+            (module / "data" / "stats.json").write_text(json.dumps(stats))
+            with patch.object(mod, "MODULES", Path(tmp)), patch.object(mod, "_run", return_value={"ok": True}):
+                result = mod.run_task_engine(5)
+            self.assertTrue(result["ok"])
+            stats["results"]["skipped"] = 1
+            (module / "data" / "stats.json").write_text(json.dumps(stats))
+            with patch.object(mod, "MODULES", Path(tmp)), patch.object(mod, "_run", return_value={"ok": True}):
+                pending = mod.run_task_engine(5)
+            self.assertFalse(pending["ok"])
+            self.assertEqual(pending["pending_approval_or_sandbox"], 1)
+
     def test_scale_probe_requires_complete_scan(self):
         payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 10}},
                    "levels": [{"level": 0, "files": 2}], "groups": {},
