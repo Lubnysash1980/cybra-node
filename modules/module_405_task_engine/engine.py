@@ -177,22 +177,48 @@ def create_task(issue):
 # SANDBOX — копія у пісочницю
 # ═══════════════════════════════════════════════════════════════
 def sandbox_copy(task):
-    """Копіює target у sandbox для безпечного тесту."""
-    issue = task["issue"]
-    target = issue["target"]
+    """Copy a known source into an isolated task folder; never trust task paths."""
+    issue = task.get("issue") if isinstance(task.get("issue"), dict) else {}
+    issue_type = issue.get("type")
+    target = str(issue.get("target", ""))
 
-    if issue["type"] == "menu_item":
-        # TUI
-        src = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
-    elif issue["type"] == "controller":
-        src = M / "module_320_controllers/controllers.py"
-    elif issue["type"] == "missing_file":
-        return None, "не копіюється (відсутній)"
+    controller_sources = {
+        "level": M / "module_96_evo7" / "level_controller.py",
+        "exoskeleton": M / "module_97_evo_controller" / "exoskeleton.py",
+        "binmix": M / "module_102_binmix_daemon" / "binmix.py",
+        "node_state": M / "module_114_autonode" / "daemon.py",
+        "integrity": M / "module_121_parlament" / "parliament.py",
+        "git_sync": M / "module_320_controllers" / "controllers.py",
+        "backend": M / "module_320_controllers" / "controllers.py",
+        "signatures": M / "module_320_controllers" / "controllers.py",
+    }
+    diagnostic_sources = {
+        "menu_doctor": M / "module_402_menu_doctor" / "doctor.py",
+        "controllers": M / "module_320_controllers" / "controllers.py",
+        "parliament_health": M / "module_121_parlament" / "health.py",
+        "structure": M / "module_395_structure" / "structure.py",
+    }
+
+    if issue_type == "menu_item":
+        src = M / "module_19_contract_tui_menu" / "bin" / "cybra_menu.sh"
+    elif issue_type == "controller":
+        src = controller_sources.get(target)
+    elif issue_type in {"health_parl", "health_sys"}:
+        src = M / "module_121_parlament" / "health.py"
+    elif issue_type == "diagnostic_error":
+        src = diagnostic_sources.get(target)
+    elif issue_type == "missing_file":
+        return None, "missing target is evidence only; do not recreate blindly"
     else:
-        return None, f"unknown type {issue['type']}"
+        return None, f"unsupported issue type: {issue_type}"
 
-    if not src.exists(): return None, f"немає {src}"
-    dst = SANDBOX / task["id"] / src.name
+    if src is None or not src.is_file():
+        return None, f"no verified sandbox source for {issue_type}:{target}"
+    try:
+        src.resolve().relative_to(M.resolve())
+    except ValueError:
+        return None, "sandbox source escaped modules root"
+    dst = SANDBOX / str(task.get("id", "unknown")) / src.name
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
     return dst, "ok"
@@ -214,6 +240,12 @@ def test_in_sandbox(task, sandbox_file):
     elif f.suffix == ".py":
         rc, out = _run(["python3", "-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", str(f)])
         tests.append(("py_syntax", rc == 0, out[:100]))
+    elif f.suffix == ".json":
+        try:
+            json.loads(f.read_text(encoding="utf-8"))
+            tests.append(("json_parse", True, "valid JSON"))
+        except (OSError, ValueError, UnicodeError) as exc:
+            tests.append(("json_parse", False, type(exc).__name__))
 
     # Never execute menu scripts during audit; syntax-only checks avoid side effects.
 
