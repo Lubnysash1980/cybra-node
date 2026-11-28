@@ -31,6 +31,8 @@ REQUIRED = [
     MODULE / "tests" / "test_executor_safety.py",
     MODULE / "tests" / "test_orchestrator_safety.py",
     MODULE / "tests" / "test_self_audit_safety.py",
+    MODULE / "tests" / "test_deployer_safety.py",
+    MODULE / "deployer.py",
     MODULE / "self_audit.py",
     MODULE / "roadmap.py",
     MODULE / "watchdog.sh",
@@ -130,6 +132,16 @@ def safety_static_checks() -> list[dict]:
                         "output": "self-audit computes roadmap candidates; persistence requires explicit mutation opt-in"})
     except Exception as exc:
         results.append({"name": "self_audit_report_only_default", "ok": False, "output": str(exc)})
+
+    try:
+        deployer_source = (MODULE / "deployer.py").read_text(encoding="utf-8")
+        deploy_gated = ('CYBRA_ALLOW_TESTNET_DEPLOY' in deployer_source
+                        and 'os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") != "1"' in deployer_source
+                        and 'and os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") == "1"' in deployer_source)
+        results.append({"name": "testnet_deployer_explicit_gate", "ok": deploy_gated,
+                        "output": "testnet transaction path requires explicit opt-in independent of config"})
+    except Exception as exc:
+        results.append({"name": "testnet_deployer_explicit_gate", "ok": False, "output": str(exc)})
     return results
 
 
@@ -151,7 +163,8 @@ def main() -> int:
             str(MODULE / "health.py"), str(MODULE / "controller_gate.py"),
             str(MODULE / "actions.py"), str(MODULE / "executor.py"),
             str(MODULE / "orchestrator.py"), str(MODULE / "self_audit.py"),
-            str(MODULE / "roadmap.py"), str(MODULE / "it_audit.py")]))
+            str(MODULE / "roadmap.py"), str(MODULE / "deployer.py"),
+            str(MODULE / "it_audit.py")]))
         checks.append(run_check("bash_syntax", ["bash", "-n", str(MODULE / "main.sh")]))
         checks.append(run_check("watchdog_syntax", ["bash", "-n", str(MODULE / "watchdog.sh")]))
         checks.append(run_check("parliament_unit_tests", [sys.executable, "-m", "unittest",
