@@ -698,6 +698,9 @@ class Orchestrator:
 # CLI
 # ═══════════════════════════════════════════════════════════════
 def cmd_run(a):
+    if not _mutations_allowed():
+        print(json.dumps(_mutation_block("orchestrator run"), ensure_ascii=False))
+        return 2
     o = Orchestrator(verbose=True)
     r = o.full_cycle()
     return 0 if not any(k.endswith("_fail") or v is False for k,v in r.items()) else 1
