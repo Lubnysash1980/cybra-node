@@ -165,7 +165,7 @@ def c_backend():
     return False, f"{online}/{len(enabled)} online, offline: {','.join(offline[:3])}"
 
 def c_signatures():
-    """Перевіряє що всі АКТИВНІ контракти підписані.
+    """Check signature artifact presence only; cryptographic validity is not verified.
     Draft/awaiting — не рахуються як порушення."""
     E = H / "modules/module_19_contract_tui_menu/evidence"
     if not E.exists(): return True, "немає evidence"
@@ -213,7 +213,7 @@ def c_signatures():
         return False, f"seller не підписав: {len(unsigned_seller)}/{total}"
     if pending == total:
         return True, f"всі {total} у draft/awaiting (підпис пізніше)"
-    return True, f"всі активні підписані ({complete}/{total}, draft: {pending})"
+    return True, f"signature artifacts present ({complete}/{total}); cryptographic validity not checked (draft: {pending})"
 
 CONTROLLERS = [
     ("level",      "LevelController (EVO7)",  c_level),
