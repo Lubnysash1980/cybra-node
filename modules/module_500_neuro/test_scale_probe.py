@@ -23,6 +23,16 @@ class ScaleProbeTests(unittest.TestCase):
             path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8))
             self.assertEqual(mod.image_pixels(path), 96)
 
+
+    def test_jpeg_pixel_dimensions_are_metadata_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.jpg"
+            header = (bytes([0xFF, 0xD8, 0xFF, 0xC0]) +
+                      struct.pack(">H", 8) + bytes([8]) +
+                      struct.pack(">HH", 7, 9) + bytes([1]))
+            path.write_bytes(header)
+            self.assertEqual(mod.image_pixels(path), 63)
+
     def test_scan_aggregates_module_and_storage_levels(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
