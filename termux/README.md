@@ -18,6 +18,9 @@ This is the Android runtime path; GitHub Pages is optional and is not required f
 ## Android boot requirement
 Install the separate **Termux:Boot** Android app from the same trusted Termux distribution source, open it once, then reboot. Android may still restrict background activity; exempt Termux from battery optimization if the OS stops it.
 
+## Interactive menu
+Run `bash ~/CYBRA/termux/cybra-menu.sh` to open the Termux menu. It provides PM2 status, manual GitHub sync, dashboard launch, sync logs, Git status, and dashboard restart. The menu is a local shell script; it does not depend on GitHub being online to display.
+
 ## Commands
 - `pm2 status`
 - `pm2 logs cybra-github-sync`
