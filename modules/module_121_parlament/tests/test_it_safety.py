@@ -42,7 +42,7 @@ class ParliamentITSafetyTests(unittest.TestCase):
         self.assertNotIn("super().do_GET()", source)
 
     def test_server_renders_proposal_text_without_inner_html(self):
-        source = (HERE / "server.py").read_text(encoding="utf-8")
+        source = (MODULE_DIR / "server.py").read_text(encoding="utf-8")
         self.assertIn("hdr.textContent =", source)
         self.assertNotIn("hdr.innerHTML =", source)
 
