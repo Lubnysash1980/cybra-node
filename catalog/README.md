@@ -6,8 +6,8 @@
 
 - 163 legacy menu-action records were recovered.
 - 14 Solidity source files are cataloged.
-- 5 automation modules are cataloged.
-- 182 total catalog records.
+- 7 automation modules are cataloged.
+- 184 total catalog records.
 - The 163 legacy records map to 140 current menu entries; 23 have no current menu entry.
 - Static handler audit: **145/145 dispatch cases have a present handler target** (95 shell functions and 50 script entrypoints).
 - The six previously missing handlers were implemented:
