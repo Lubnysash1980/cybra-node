@@ -119,8 +119,8 @@ def sync_catalog() -> None:
     summary["deployedVerified"] = sum(bool(x.get("deployment", {}).get("verified")) for x in contracts["items"])
     summary["proposals"] = sum(x.get("type") == "proposal" for x in contracts["items"])
 
-    INVENTORY.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    CONTRACTS.write_text(json.dumps(contracts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_atomic(INVENTORY, json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
+    write_atomic(CONTRACTS, json.dumps(contracts, ensure_ascii=False, indent=2) + "\n")
 
 
 def build_report() -> dict:
@@ -180,7 +180,7 @@ def main() -> int:
         sync_catalog()
     report = build_report()
     if args.write:
-        REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_atomic(REPORT, json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     if args.check:
         if not REPORT.is_file():
             print("handler audit report missing")
