@@ -98,25 +98,37 @@ def git_commit_index(limit: int = 1500) -> dict[str, Any]:
     return {"ok": True, "commits": commits}
 
 def map_tasks_to_commits(tasks: list[dict[str, Any]], index: dict[str, Any]) -> list[dict[str, Any]]:
+    """Separate explicit provenance from weak path overlap; path alone is never proof."""
     commits = index.get("commits", [])
     mapped = []
     for task in tasks:
         tid = task["_task_id"]
         target = str(task.get("target") or (task.get("issue") or {}).get("target") or "")
-        explicit = str(task.get("commit_sha") or task.get("commit") or "")
+        explicit = str(task.get("commit_sha") or task.get("commit") or "").lower()
+        valid_explicit = bool(re.fullmatch(r"[a-f0-9]{7,64}", explicit))
         matches = []
         for commit in commits:
             text = commit["subject"] + "\n" + commit["body"]
             by_id = tid in text or tid in TASK_ID_RE.findall(text)
+            by_sha = bool(valid_explicit and commit["sha"].lower().startswith(explicit))
             by_path = bool(target and target in commit["files"])
-            by_sha = bool(explicit and commit["sha"].startswith(explicit))
-            if by_id or by_path or by_sha:
-                matches.append({"sha": commit["sha"], "subject": commit["subject"],
-                                "match": "task_id" if by_id else ("commit_sha" if by_sha else "target_path")})
+            if by_id or by_sha or by_path:
+                match = "task_id" if by_id else ("commit_sha" if by_sha else "target_path")
+                matches.append({"sha": commit["sha"], "subject": commit["subject"], "match": match})
+        explicit_matches = [m for m in matches if m["match"] in {"task_id", "commit_sha"}]
+        if explicit_matches:
+            mapping_status = "mapped"
+            provenance = "explicit_task_or_commit_reference"
+        elif matches:
+            mapping_status = "path_overlap"
+            provenance = "path_overlap_only_not_completion_proof"
+        else:
+            mapping_status = "unmapped"
+            provenance = "no_commit_evidence"
         mapped.append({"task_id": tid, "record": task.get("_record_path"),
                        "status": str(task.get("status", "unknown")).lower(),
                        "target": target, "commits": matches[:20],
-                       "mapping_status": "mapped" if matches else "unmapped"})
+                       "mapping_status": mapping_status, "provenance": provenance})
     return mapped
 
 def _attempt_count(task: dict[str, Any]) -> int:
@@ -265,6 +277,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
                                  "error": index.get("error")},
         },
         "tasks": {"total": len(tasks), "mapped_to_commits": sum(x["mapping_status"] == "mapped" for x in mapping),
+                  "path_overlap_only": sum(x["mapping_status"] == "path_overlap" for x in mapping),
                   "unmapped": sum(x["mapping_status"] == "unmapped" for x in mapping),
                   "commit_map": mapping},
         "recovery": {"items": len(recovery), "by_category": {
@@ -282,7 +295,9 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     (STATE / "commit_map.json").write_text(json.dumps(mapping, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (STATE / "recovery_queue.json").write_text(json.dumps(recovery, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(STATE / "latest.json"), "tasks": report["tasks"]["total"],
-                      "mapped": report["tasks"]["mapped_to_commits"], "recovery_items": len(recovery),
+                      "mapped": report["tasks"]["mapped_to_commits"],
+                      "path_overlap_only": report["tasks"]["path_overlap_only"],
+                      "recovery_items": len(recovery),
                       "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],
                       "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
                       "task_engine_ok": engine["ok"], "scale_probe_ok": scale["ok"],
