@@ -31,6 +31,14 @@ class AdContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.build_draft(values)
 
+
+    def test_rejects_path_traversal_draft_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = mod.build_draft(self.values())
+            draft["id"] = "../../outside"
+            with self.assertRaises(ValueError):
+                mod.save_draft(draft, Path(tmp))
+
     def test_persists_atomically_under_contracts(self):
         with tempfile.TemporaryDirectory() as tmp:
             draft = mod.build_draft(self.values())
