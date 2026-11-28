@@ -115,6 +115,22 @@
           "evidence": [
             "Current branch has no verified baseline; cycle fails closed"
           ]
+        },
+        {
+          "id": "git_module_submodule_metadata",
+          "name": "Resolve git_module submodule identity and metadata",
+          "status": "blocked",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "Identify the intended upstream repository from trusted project history",
+            "Add valid .gitmodules URL only after identity is confirmed",
+            "Verify pinned submodule commit exists and is reachable",
+            "CI checkout/cleanup completes without submodule metadata warnings"
+          ],
+          "evidence": [
+            "GitHub tree reports git_module as a submodule with no submodule_git_url; .gitmodules is absent. Do not invent a remote URL."
+          ]
         }
       ]
     },
