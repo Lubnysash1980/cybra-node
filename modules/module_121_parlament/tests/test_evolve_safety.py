@@ -32,6 +32,38 @@ class EvolveSafetyTests(unittest.TestCase):
             self.assertEqual(result["phase"], "baseline_missing")
             self.assertFalse(base.exists())
 
+    def test_assess_reports_plus_three_percent_improvement(self):
+        baseline = {"metrics": {"tests_success_rate": 90.0}}
+        result = evolve.assess({"tests_success_rate": 93.0}, baseline)
+        self.assertEqual(len(result["improvements"]), 1)
+        self.assertEqual(result["improvements"][0]["metric"], "tests_success_rate")
+        self.assertEqual(result["regressions"], [])
+
+    def test_assess_reports_three_percent_regression(self):
+        baseline = {"metrics": {"stream_error_rate": 10.0}}
+        result = evolve.assess({"stream_error_rate": 11.0}, baseline)
+        self.assertEqual(result["improvements"], [])
+        self.assertEqual(len(result["regressions"]), 1)
+        self.assertEqual(result["regressions"][0]["kind"], "regression")
+
+    def test_dry_run_never_invokes_completion_or_git_commit(self):
+        import types
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "baseline.json"
+            log = Path(tmp) / "log.jsonl"
+            base.write_text('{"metrics":{"tests_success_rate":100},"count":1}', encoding="utf-8")
+            completion = types.SimpleNamespace(run=lambda **kwargs: (_ for _ in ()).throw(AssertionError("completion ran")))
+            metrics_git = types.SimpleNamespace(commit_snapshot=lambda *a, **k: (_ for _ in ()).throw(AssertionError("git commit ran")))
+            healthy = {"tests_success_rate":100}
+            with patch.object(evolve, "BASE", base), patch.object(evolve, "LOG", log), \
+                 patch.object(metrics, "collect", return_value=healthy), \
+                 patch.object(metrics, "save"), patch.object(metrics, "history", return_value=[]), \
+                 patch.dict(sys.modules, {"completion": completion, "metrics_git": metrics_git}), \
+                 patch.dict(os.environ, {}, clear=True):
+                result = evolve.cycle(dry_run=True, verbose=False)
+            self.assertFalse(result["mutations_enabled"])
+            self.assertEqual(result["actions"], 0)
+
     def test_candidate_baseline_can_be_computed_without_persisting(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp) / "baseline.json"
