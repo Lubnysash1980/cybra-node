@@ -149,7 +149,7 @@ class EvoCycleTests(unittest.TestCase):
         self.assertEqual(len(result["levels"]), 8)
 
     def test_scale_probe_truncation_blocks_cycle_gate(self):
-        payload = {"schema": "cybra.scale-probe.v1", "units": {}, "levels": [{"level": i} for i in range(8)],
+        payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 0}}, "levels": [{"level": i} for i in range(8)],
                    "groups": {}, "largest_modules": [], "scan_errors": [],
                    "limits": {"files_truncated": True}}
         with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
