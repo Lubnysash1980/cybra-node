@@ -191,7 +191,7 @@
     },
     {
       "id": "legacy-018",
-      "name": "Рішення покупця (refund)",
+      "name": "Фінальне рішення покупця",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №18. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -576,7 +576,7 @@
     },
     {
       "id": "legacy-054",
-      "name": "Telegram setup",
+      "name": "Telegram — setup",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №54. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -587,7 +587,7 @@
     },
     {
       "id": "legacy-055",
-      "name": "Telegram test",
+      "name": "Telegram — test",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №55. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -598,7 +598,7 @@
     },
     {
       "id": "legacy-056",
-      "name": "Webhook список",
+      "name": "Webhook — список",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №56. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -609,7 +609,7 @@
     },
     {
       "id": "legacy-057",
-      "name": "Webhook додати",
+      "name": "Webhook — додати",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №57. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -620,7 +620,7 @@
     },
     {
       "id": "legacy-058",
-      "name": "CSV контракти",
+      "name": "CSV — контракти",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №58. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -631,7 +631,7 @@
     },
     {
       "id": "legacy-059",
-      "name": "CSV ledger",
+      "name": "CSV — ledger",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №59. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -642,7 +642,7 @@
     },
     {
       "id": "legacy-060",
-      "name": "TXT звіт",
+      "name": "TXT — звіт",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №60. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -653,7 +653,7 @@
     },
     {
       "id": "legacy-061",
-      "name": "Backup локальний",
+      "name": "Backup — локальний",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №61. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -664,7 +664,7 @@
     },
     {
       "id": "legacy-062",
-      "name": "Backup хмара",
+      "name": "Backup — хмара",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №62. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -741,7 +741,7 @@
     },
     {
       "id": "legacy-069",
-      "name": "Audit перевірити",
+      "name": "Audit — перевірити",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №69. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -807,7 +807,7 @@
     },
     {
       "id": "legacy-075",
-      "name": "Auto-fill контракту",
+      "name": "Розбір рахунку (preview)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №75. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -829,7 +829,7 @@
     },
     {
       "id": "legacy-077",
-      "name": "Перевірка платежів",
+      "name": "Статус платежу (read-only)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №77. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -840,7 +840,7 @@
     },
     {
       "id": "legacy-078",
-      "name": "Додаткові умови",
+      "name": "Додати умову (backup)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №78. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -873,7 +873,7 @@
     },
     {
       "id": "legacy-081",
-      "name": "Перевірка 100%",
+      "name": "Перевірка 100%%",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №81. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1049,7 +1049,7 @@
     },
     {
       "id": "legacy-097",
-      "name": "EVO CONTROLLER",
+      "name": "EVO CONTROLLER (4 SHA)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №97. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "legacy-101",
-      "name": "Hash ecosystem",
+      "name": "Hash ecosystem (5 layers)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №101. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1115,7 +1115,7 @@
     },
     {
       "id": "legacy-103",
-      "name": "Metrics",
+      "name": "Metrics (Prometheus)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №103. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1159,7 +1159,7 @@
     },
     {
       "id": "legacy-107",
-      "name": "Autopilot",
+      "name": "Autopilot (авто-оновлення)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №107. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1620,7 +1620,7 @@
     },
     {
       "id": "legacy-149",
-      "name": "Аналітика системи (AI)",
+      "name": "Advanced Analytics",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №149. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1642,7 +1642,7 @@
     },
     {
       "id": "legacy-151",
-      "name": "Реклама (Ad Contract)",
+      "name": "Створити чернетку Ad Contract",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №151. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
@@ -1653,7 +1653,7 @@
     },
     {
       "id": "legacy-152",
-      "name": "Відкат до чистої ноти EVO",
+      "name": "План відкату EVO (read-only)",
       "type": "legacy-menu-action",
       "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №152. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
