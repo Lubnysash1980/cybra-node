@@ -233,10 +233,12 @@
             "Plan-only output covers every action level",
             "Every action has schema, permission and timeout checks",
             "Allow/deny/rollback paths tested",
-            "Real execution requires Parliament approval"
+            "Real execution requires Parliament approval",
+            "Solo Parliament cannot auto-vote/execute vote or veto proposals; auto-level actions require explicit mutation gate"
           ],
           "evidence": [
-            "Plan-only mode added; actual execution matrix not fully tested"
+            "Plan-only mode added; actual execution matrix not fully tested",
+            "Executor solo auto-approval removed; auto_execute blocked without PARLAMENT_ALLOW_MUTATIONS=1; safety tests cover both"
           ]
         },
         {
