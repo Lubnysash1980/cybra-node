@@ -5,11 +5,11 @@ from pathlib import Path
 
 D = Path(__file__).resolve().parent
 STREAM = D / "logs" / "stream.jsonl"
-STREAM.parent.mkdir(exist_ok=True)
 
 LEVELS = ["trace", "debug", "info", "warn", "error", "critical"]
 
 def log(category, event, data=None, level="info"):
+    STREAM.parent.mkdir(parents=True, exist_ok=True)
     entry = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ts_unix": int(time.time()),
