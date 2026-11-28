@@ -129,9 +129,22 @@ def full_cycle(verbose=True):
         "executed": len(executed),
     }
 
+def plan_only():
+    """Read-only executor controller: classify work without running any action."""
+    items = todo.plan()
+    counts = {level: sum(1 for item in items if item.get("level") == level)
+              for level in ("auto", "vote", "veto", "manual")}
+    return {"ok": True, "mode": "plan_only", "total": len(items), "counts": counts,
+            "items": [{"check_id": x.get("check_id"), "name": x.get("name"),
+                       "status": x.get("status"), "action": x.get("action"),
+                       "level": x.get("level"), "target": x.get("target")}
+                      for x in items]}
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
-    if cmd == "run":
+    if cmd == "plan":
+        print(json.dumps(plan_only(), ensure_ascii=False, indent=2))
+    elif cmd == "run":
         r = full_cycle()
         print(f"\n  {G}auto:{r['auto_done']}{N}  proposals:{r['proposals']}  executed:{r['executed']}")
     elif cmd == "auto":
