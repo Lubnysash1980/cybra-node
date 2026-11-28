@@ -8,6 +8,7 @@ The engine detects component issues, creates task records, copies supported targ
 - Repeated detector results are deduplicated by stable issue identity (`type + target + source`).
 - Non-terminal tasks, including failed or awaiting-approval tasks, suppress duplicate creation. They remain visible for recovery/review rather than being silently retried forever.
 - Terminal tasks may be recreated if the same issue is detected again.
+- Task records and cycle statistics are persisted with temp-file + atomic replace, so interruption does not leave partially written JSON.
 - Task records carry an issue fingerprint and an attempt counter.
 - Missing targets are not recreated blindly; they must be revalidated.
 - Sandbox source selection uses a fixed allowlist for known controller, health, menu and diagnostic components; task-provided paths are never used as copy sources.
