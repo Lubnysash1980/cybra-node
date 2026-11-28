@@ -30,3 +30,18 @@ Run `python3 modules/module_121_parlament/server.py` to bind to `127.0.0.1:8770`
 ## Important limitation
 
 The IT audit is read-only and does not prove that PM2 services are running on a phone or that live MetaMask signing works. Those require a separate device-level smoke test. Do not enable legacy watchdog mutations until the executor, orchestrator, evolve and self-heal modules have each passed their own safety review.
+
+## Orchestrator execution gate
+
+The Parliament Orchestrator is **manual-only** and is excluded from the default PM2 ecosystem. Its scheduled actions can install modules, edit TUI integration, run executor auto-fixes, advance execution state and deploy contracts.
+
+- Default `run`, `daemon`, `verify/integrate`, `install`, scheduler mutation and direct mutating methods are blocked unless `CYBRA_ALLOW_ORCHESTRATOR_MUTATIONS=1` is explicitly set after review.
+- Dry-run installation remains available without the mutation flag.
+- The flag is an operator gate, not proof of Parliament approval. Production use still requires reviewed proposal authorization and a rollback plan.
+- The PM2 executor is configured as `plan`, never `auto`.
+
+Run the safety suite:
+
+```bash
+python3 -m unittest discover -s modules/module_121_parlament/tests -p 'test_*.py' -v
+```
