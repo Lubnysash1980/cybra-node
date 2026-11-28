@@ -17,6 +17,7 @@ def load_module(name, path):
 
 health = load_module("parliament_health_under_test", MODULE_DIR / "health.py")
 server = load_module("parliament_server_under_test", MODULE_DIR / "server.py")
+actions = load_module("parliament_actions_under_test", MODULE_DIR / "actions.py")
 
 
 class ParliamentITSafetyTests(unittest.TestCase):
@@ -45,6 +46,32 @@ class ParliamentITSafetyTests(unittest.TestCase):
         source = (MODULE_DIR / "server.py").read_text(encoding="utf-8")
         self.assertIn("hdr.textContent =", source)
         self.assertNotIn("hdr.innerHTML =", source)
+
+    def test_action_install_rejects_shell_metacharacters(self):
+        with patch.object(actions, "_run") as run:
+            ok, _ = actions._install_pkg("git; touch /tmp/pwned")
+        self.assertFalse(ok)
+        run.assert_not_called()
+
+    def test_action_pip_install_rejects_shell_metacharacters(self):
+        with patch.object(actions, "_run") as run:
+            ok, _ = actions._pip_install("safe-package; touch /tmp/pwned")
+        self.assertFalse(ok)
+        run.assert_not_called()
+
+    def test_pid_cleanup_rejects_paths_outside_cybra_run(self):
+        with patch.object(actions, "H", Path("/tmp/cybra-test-root")):
+            ok, _ = actions._rm_dead_pid("/tmp/important.pid")
+        self.assertFalse(ok)
+
+    def test_undo_is_not_an_automatic_action(self):
+        self.assertEqual(actions.ACTIONS["undo_last"]["level"], "veto")
+
+    def test_git_commit_never_stages_everything(self):
+        source = (MODULE_DIR / "actions.py").read_text(encoding="utf-8")
+        self.assertNotIn("git add -A", source)
+        self.assertIn("git diff", source)
+
 
 
 if __name__ == "__main__":
