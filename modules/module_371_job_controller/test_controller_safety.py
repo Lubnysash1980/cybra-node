@@ -38,6 +38,44 @@ class JobControllerSafetyTests(unittest.TestCase):
             self.assertFalse(result)
             self.assertEqual(json.loads(path.read_text())["state"], "queued")
 
+
+    def test_approved_argv_job_writes_valid_atomic_completion_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            jobs = root / "jobs"
+            jobs.mkdir()
+            job_file = jobs / "job-3.json"
+            job = {"id": "job-3", "name": "safe", "state": "queued", "cmd": ["echo", "hello"]}
+            job_file.write_text(json.dumps(job), encoding="utf-8")
+            class Result:
+                returncode = 0
+                stdout = "hello"
+                stderr = ""
+            with patch.object(controller, "_recovery_allowed", return_value=True), \
+                 patch.object(controller, "DONE_DIR", root / "done"), \
+                 patch.object(controller, "FAILED_DIR", root / "failed"), \
+                 patch.object(controller, "_log"), \
+                 patch.object(controller.subprocess, "run", return_value=Result()) as run:
+                ok = controller.binmixer_run_job(job_file, job)
+            self.assertTrue(ok)
+            run.assert_called_once()
+            self.assertIs(run.call_args.kwargs["shell"], False)
+            self.assertFalse(job_file.exists())
+            done = json.loads((root / "done" / "job-3.json").read_text(encoding="utf-8"))
+            self.assertEqual(done["state"], "done")
+
+    def test_job_command_rejects_nul_byte(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "job.json"
+            job = {"id": "job-4", "cmd": ["echo", "bad" + chr(0)]}
+            path.write_text(json.dumps(job), encoding="utf-8")
+            with patch.object(controller, "_recovery_allowed", return_value=True), \
+                 patch.object(controller.subprocess, "run") as run, patch.object(controller, "_log"):
+                ok = controller.binmixer_run_job(path, job)
+            self.assertFalse(ok)
+            run.assert_not_called()
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["state"], "queued")
+
     def test_shell_command_job_is_rejected_before_execution(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(controller.os.environ, {"CYBRA_ALLOW_JOB_RECOVERY": "1"}):
             path = Path(tmp) / "job.json"
