@@ -383,6 +383,85 @@ action_scan_ocr()   { printf 'File: '; read -r F; source "$HOME/CYBRA/modules/mo
 action_scan_pdf()   { printf 'PDF:  '; read -r F; source "$HOME/CYBRA/modules/module_34_doc_scanner/bin/scanner.sh" 2>/dev/null; sc_pdf_to_text "$F" 2>/dev/null; read -r _; }
 action_scan_full()  { source "$HOME/CYBRA/modules/module_34_doc_scanner/bin/scanner.sh" 2>/dev/null; sc_scan_pipeline 2>/dev/null; read -r _; }
 
+
+# ─── CONTRACT SEARCH / PREVIEW / PAYMENT STATUS / TERMS ───
+action_search_contract() {
+    printf '%sПОШУК КОНТРАКТУ%s\n' "$C_BOLD" "$C_RESET"
+    printf 'Пошуковий текст або ID: '; read -r Q
+    [ -z "$Q" ] && { printf '%s\n' "Порожній запит"; read -r _; return 1; }
+    local f cid stage found=0
+    for f in "$CYBRA_CONTRACTS"/*.env; do
+        [ -f "$f" ] || continue
+        if grep -qiF -- "$Q" "$f"; then
+            cid="$(basename "$f" .env)"
+            stage="$(grep -m1 '^STAGE=' "$f" | cut -d= -f2-)"
+            printf '  %-42s [%s]\n' "$cid" "${stage:-UNKNOWN}"
+            found=$((found+1))
+        fi
+    done
+    printf '\nЗнайдено: %s\n' "$found"
+    printf '%s\n' "Показуються лише ID та етап; значення персональних полів не виводяться."
+    read -r _
+}
+
+action_autofill_contract() {
+    printf '%sПЕРЕВІРКА ДАНИХ РАХУНКУ (PREVIEW)%s\n' "$C_BOLD" "$C_RESET"
+    printf 'CONTRACT_ID: '; read -r C
+    [[ "$C" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] || {
+        printf '%s\n' "Некоректний ID"; read -r _; return 1;
+    }
+    cybra_contract_exists "$C" || {
+        printf '%s\n' "Контракт не знайдено"; read -r _; return 1;
+    }
+    printf '%s\n' "Встав текст рахунку; Ctrl+D завершує введення."
+    source "$MOD/bin/cybra_local_ai.sh" 2>/dev/null || {
+        printf '%s\n' "Local AI parser недоступний"; read -r _; return 1;
+    }
+    local_ai_parse_invoice
+    printf '\n%s\n' "PREVIEW ONLY: дані не записані до контракту."
+    read -r _
+}
+
+action_check_payment() {
+    printf '%sПЕРЕВІРКА СТАТУСУ ПЛАТЕЖУ (READ-ONLY)%s\n' "$C_BOLD" "$C_RESET"
+    printf 'CONTRACT_ID: '; read -r C
+    [[ "$C" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] || {
+        printf '%s\n' "Некоректний ID"; read -r _; return 1;
+    }
+    cybra_refund_status "$C"
+    printf '\n%s\n' "Лише локальний статус; жодних переказів або refund-операцій не виконується."
+    read -r _
+}
+
+action_custom_terms() {
+    printf '%sДОДАТИ УМОВУ ДО ЧЕРНЕТКИ КОНТРАКТУ%s\n' "$C_BOLD" "$C_RESET"
+    printf 'CONTRACT_ID: '; read -r C
+    [[ "$C" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] || {
+        printf '%s\n' "Некоректний ID"; read -r _; return 1;
+    }
+    cybra_contract_exists "$C" || {
+        printf '%s\n' "Контракт не знайдено"; read -r _; return 1;
+    }
+    printf 'Текст додаткової умови: '; read -r TERM_TEXT
+    [ -z "$TERM_TEXT" ] && { printf '%s\n' "Порожня умова"; read -r _; return 1; }
+    local stamp backup_dir
+    stamp="$(date -u +%Y%m%d%H%M%S)"
+    backup_dir="$CYBRA_CONTRACTS/backups"
+    mkdir -p "$backup_dir" || { printf '%s\n' "Не вдалося створити backup"; read -r _; return 1; }
+    cp -p "$CYBRA_CONTRACTS/$C.terms" "$backup_dir/$C.$stamp.terms.bak" 2>/dev/null || {
+        printf '%s\n' "Файл умов відсутній; змін не внесено"; read -r _; return 1;
+    }
+    cp -p "$CYBRA_CONTRACTS/$C.env" "$backup_dir/$C.$stamp.env.bak" || {
+        printf '%s\n' "Backup метаданих не створено; змін не внесено"; read -r _; return 1;
+    }
+    if cybra_add_custom_term "$C" "$TERM_TEXT"; then
+        printf 'BACKUP: %s\n' "$backup_dir/$C.$stamp.*.bak"
+    else
+        printf '%s\n' "Помилка додавання; резервні копії збережені."
+    fi
+    read -r _
+}
+
 # ─── GUARDIAN ───
 GD_LIB="$HOME/CYBRA/modules/module_35_cybra_guardian/bin/guardian.sh"
 
