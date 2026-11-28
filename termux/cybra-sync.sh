@@ -12,7 +12,7 @@ log(){ printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 fail(){ log "ERROR: $*"; exit 1; }
 command -v git >/dev/null || fail "git missing; run: pkg install git"
 command -v tar >/dev/null || fail "tar missing"
-[ -d "$ROOT/.git" ] || fail "Not a git checkout: $ROOT"
+git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "Not a git checkout: $ROOT"
 cd "$ROOT"
 CURRENT="$(git branch --show-current)"
 [ "$CURRENT" = "$BRANCH" ] || fail "Current branch is '$CURRENT', expected '$BRANCH'. Set CYBRA_BRANCH or checkout the expected branch."
