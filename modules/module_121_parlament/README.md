@@ -39,6 +39,8 @@ The Parliament Orchestrator is **manual-only** and is excluded from the default 
 - Dry-run installation remains available without the mutation flag.
 - The flag is an operator gate, not proof of Parliament approval. Production use still requires reviewed proposal authorization and a rollback plan.
 - The PM2 executor is configured as `plan`, never `auto`.
+- `executor.py auto` blocks auto-level actions unless `PARLAMENT_ALLOW_MUTATIONS=1` is explicitly set.
+- A one-member/solo Parliament no longer auto-votes yes or executes vote/veto proposals. Proposals remain open for an explicit recorded decision.
 
 Run the safety suite:
 
