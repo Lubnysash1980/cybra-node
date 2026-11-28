@@ -209,6 +209,7 @@ jobs:
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_320_controllers -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_350_controller_worker -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_300_pm -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_371_job_controller -p 'test_*.py' -v
           set +e
           python3 modules/module_500_neuro/readiness.py
