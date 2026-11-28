@@ -10,6 +10,7 @@ while :; do
   printf '  2) Передати patch до Parliament\n'
   printf '  3) Перевірити статус\n'
   printf '  4) AI: створити пропозиції пунктів меню + задачі\n'
+  printf '  5) Створити задачі з каталогу CYBRA AI Studio\n'
   printf '  0) Назад\n'
   read -r -p 'Вибір: ' choice
   case "$choice" in
@@ -37,6 +38,10 @@ while :; do
     4)
       read -r -p 'Ціль для NEURO (які функції/пункти додати): ' goal
       [ -n "$goal" ] && python3 "$NEURO" plan --goal "$goal"
+      read -r -p 'Enter…' _
+      ;;
+    5)
+      python3 "$NEURO" catalog-tasks
       read -r -p 'Enter…' _
       ;;
     0) exit 0 ;;
