@@ -1,10 +1,13 @@
-import http.server, json, os, socketserver, sys, base64
+import http.server, json, os, socketserver, sys, re
 from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parliament as P
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8770
+MAX_BODY = 16_384
+PID_RE = re.compile(r"PRP-[0-9]{14}-[a-f0-9]{6}\\Z")
+ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\\Z")
 
 HTML = r"""<!doctype html><html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,6 +119,10 @@ class H(http.server.SimpleHTTPRequestHandler):
     def _send(s, code, body, ctype="application/json"):
         s.send_response(code); s.send_header("Content-Type", ctype)
         s.send_header("Content-Length", str(len(body)))
+        s.send_header("Cache-Control", "no-store")
+        s.send_header("X-Content-Type-Options", "nosniff")
+        s.send_header("Referrer-Policy", "no-referrer")
+        s.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         s.end_headers(); s.wfile.write(body)
 
     def do_GET(s):
@@ -123,10 +130,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p.path == "/":
             q = parse_qs(p.query)
             pid = (q.get("pid") or [""])[0]
-            if not pid:
-                return s._send(400, b'{"ok":false,"reason":"no pid"}')
-            return s._send(200, HTML.replace("__PID__", pid).encode(),
-                           "text/html; charset=utf-8")
+            if not PID_RE.fullmatch(pid):
+                return s._send(400, b'{"ok":false,"reason":"invalid pid"}')
+            safe_html = HTML.replace("__PID__", pid)
+            return s._send(200, safe_html.encode(), "text/html; charset=utf-8")
         if p.path == "/api/tally":
             q = parse_qs(p.query)
             pid = (q.get("pid") or [""])[0]
@@ -137,31 +144,53 @@ class H(http.server.SimpleHTTPRequestHandler):
             return s._send(200, json.dumps({"ok":True,"proposal":prop,"tally":t}).encode())
         if p.path == "/api/proposals":
             return s._send(200, json.dumps({"ok":True,"proposals":P.proposals()}).encode())
-        super().do_GET()
+        # Never expose module files (source, config, data, keys) via static serving.
+        return s._send(404, b'{"ok":false,"reason":"not found"}')
 
     def do_POST(s):
         p = urlparse(s.path)
-        n = int(s.headers.get("Content-Length",0))
-        try: d = json.loads(s.rfile.read(n))
-        except Exception as e:
+        if p.path not in ("/api/prepare", "/api/vote"):
+            return s._send(404, b'{"ok":false,"reason":"not found"}')
+        try:
+            n = int(s.headers.get("Content-Length", "0"))
+        except ValueError:
+            return s._send(400, b'{"ok":false,"reason":"invalid content length"}')
+        if n <= 0 or n > MAX_BODY:
+            return s._send(413, b'{"ok":false,"reason":"request body too large or empty"}')
+        try:
+            d = json.loads(s.rfile.read(n))
+            if not isinstance(d, dict):
+                raise ValueError("JSON body must be an object")
+            pid, voter, choice = d.get("pid"), d.get("voter"), d.get("choice")
+            if not isinstance(pid, str) or not PID_RE.fullmatch(pid):
+                raise ValueError("invalid pid")
+            if not isinstance(voter, str) or not ADDRESS_RE.fullmatch(voter):
+                raise ValueError("invalid voter address")
+            if choice not in ("yes", "no", "abstain"):
+                raise ValueError("invalid vote choice")
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as e:
             return s._send(400, json.dumps({"ok":False,"reason":str(e)}).encode())
 
         if p.path == "/api/prepare":
-            msg = P.sign_message(d["pid"], d["voter"], d["choice"])
+            msg = P.sign_message(pid, voter, choice)
             if not msg: return s._send(404, b'{"ok":false,"reason":"no proposal"}')
             return s._send(200, json.dumps({"ok":True,"message":msg}).encode())
 
         if p.path == "/api/vote":
             # спершу верифікуємо підпис, потім записуємо
+            signature, message = d.get("signature"), d.get("message")
+            if not isinstance(signature, str) or not 1 <= len(signature) <= 1024:
+                return s._send(400, b'{"ok":false,"reason":"invalid signature"}')
+            if not isinstance(message, str) or not 1 <= len(message) <= 2048:
+                return s._send(400, b'{"ok":false,"reason":"invalid signed message"}')
             vote = {
-                "pid": d["pid"], "voter": d["voter"], "choice": d["choice"],
-                "signature": d["signature"], "message": d["message"],
+                "pid": pid, "voter": voter, "choice": choice,
+                "signature": signature, "message": message,
             }
             ok, why = P.verify_vote_signature(vote)
             if not ok:
                 return s._send(403, json.dumps({"ok":False,"reason":"sig: "+why}).encode())
-            ok, why = P.cast_vote(d["pid"], d["voter"], d["choice"],
-                                  d["signature"], d["message"])
+            ok, why = P.cast_vote(pid, voter, choice, signature, message)
             return s._send(200 if ok else 400,
                            json.dumps({"ok":ok,"reason":why}).encode())
 
