@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+import stat
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,6 +45,8 @@ class AdContractTests(unittest.TestCase):
             draft = mod.build_draft(self.values())
             path = mod.save_draft(draft, Path(tmp))
             self.assertTrue(path.is_file())
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
             self.assertFalse(path.with_name(path.name + ".tmp").exists())
 
 
