@@ -4,7 +4,7 @@
 import json, os, sys
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 D = Path(__file__).resolve().parent
 sys.path.insert(0, str(D))
 
