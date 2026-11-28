@@ -9,14 +9,14 @@
 import json, os, subprocess, time, sys
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "log.jsonl"
 
 def _run(cmd, timeout=10):
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).strip()
     except Exception: return 1, ""
 
@@ -84,8 +84,9 @@ def c_git_sync():
     """Git синхронізація."""
     gm = H / "git_module"
     if not (gm/".git").exists(): return False, "git_module відсутній"
-    rc, out = _run(f"cd {gm} && git status --porcelain | wc -l")
-    n = int(out.strip() or 0)
+    rc, out = _run(["git", "-C", str(gm), "status", "--porcelain"])
+    if rc != 0: return False, f"git status error: {out[:120]}"
+    n = len([line for line in out.splitlines() if line.strip()])
     if n > 0: return False, f"{n} незакомічено"
     return True, "git чистий"
 
@@ -185,23 +186,12 @@ def check_all():
     return out
 
 def auto_fix():
-    """Автовиправлення контролерів."""
+    """Report-only: repairs are routed through NEURO + Parliament approval."""
     fixes = []
     for c in check_all():
-        if c["ok"]: continue
-        cid = c["id"]
-        if cid == "backend":
-            rc, _ = _run("cybra-pm start-all", timeout=60)
-            fixes.append(("backend", rc == 0, "cybra-pm start-all"))
-        elif cid == "node_state":
-            rc, _ = _run("cybra-pm restart autonode", timeout=30)
-            fixes.append(("node_state", rc == 0, "restart autonode"))
-        elif cid == "git_sync":
-            rc, _ = _run("cd ~/CYBRA/git_module && git add -A && git commit -m 'autoheal' --allow-empty", timeout=30)
-            fixes.append(("git_sync", rc == 0, "git commit"))
-        elif cid == "integrity":
-            rc, _ = _run(f"python3 {M}/module_121_parlament/completion.py run", timeout=60)
-            fixes.append(("integrity", rc == 0, "completion run"))
+        if not c["ok"]:
+            fixes.append((c["id"], False,
+                          f"blocked: {c['msg']} — create a reviewed repair task; no mutation performed"))
     return fixes
 
 if __name__ == "__main__":
