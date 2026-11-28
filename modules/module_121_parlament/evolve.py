@@ -475,7 +475,7 @@ def cycle(dry_run=True, verbose=True):
     baseline = load_baseline()
     if not baseline.get("metrics"):
         # Baseline is a trust anchor: never create it silently during a normal cycle.
-        approved = os.environ.get("CYBRA_APPROVE_BASELINE_INIT") == "1"
+        approved = (not dry_run and os.environ.get("CYBRA_APPROVE_BASELINE_INIT") == "1")
         healthy = (m.get("tests_success_rate") == 100
                    and m.get("chain_broken") == 0
                    and m.get("signatures_invalid", 0) == 0
@@ -507,9 +507,9 @@ def cycle(dry_run=True, verbose=True):
 
     # 4. дії
     actions_taken = []
-    if devs and not dry_run:
-        c = cfg()
-        if c.get("auto_act", False) and os.environ.get("CYBRA_ALLOW_EVO_ACTIONS") == "1":
+    mutations_enabled = (not dry_run and cfg().get("auto_act", False)
+                         and os.environ.get("CYBRA_ALLOW_EVO_ACTIONS") == "1")
+    if devs and mutations_enabled:
             for d in devs:
                 aid, ok, msg = act(d)
                 mark = f"{G}✓{N}" if ok else f"{R}✗{N}"
@@ -521,7 +521,7 @@ def cycle(dry_run=True, verbose=True):
                          "action":aid, "ok":ok, "msg":msg})
 
     # 5. A rolling baseline is only committed after a separate explicit approval.
-    approve_update = (os.environ.get("CYBRA_APPROVE_BASELINE_UPDATE") == "1"
+    approve_update = (not dry_run and os.environ.get("CYBRA_APPROVE_BASELINE_UPDATE") == "1"
                       and bool(improvements) and not devs)
     b = update_baseline(m, hist, persist=approve_update)
     if verbose:
@@ -534,15 +534,16 @@ def cycle(dry_run=True, verbose=True):
              "improvements":improvements, "actions":actions_taken,
              "baseline": b["metrics"], "baseline_updated": approve_update})
     # git-tracked metrics
-    try:
-        import metrics_git
-        dev_n = len(devs)
-        tag = f"cycle: {dev_n} devs, {len(actions_taken)} actions"
-        metrics_git.commit_snapshot(m, tag=tag)
-    except Exception: pass
+    if mutations_enabled:
+        try:
+            import metrics_git
+            dev_n = len(devs)
+            tag = f"cycle: {dev_n} regressions, {len(improvements)} improvements, {len(actions_taken)} actions"
+            metrics_git.commit_snapshot(m, tag=tag)
+        except Exception: pass
 
     # self-heal engine — реагує на devs
-    if devs:
+    if devs and mutations_enabled:
         try:
             import importlib.util
             spec = importlib.util.spec_from_file_location(
@@ -554,21 +555,23 @@ def cycle(dry_run=True, verbose=True):
                 print(f"  {G}✓{N} selfheal: {r['healed']} вилікувано")
         except Exception: pass
 
-    # completion engine — доводить все до 100%
-    try:
-        import completion
-        c_res = completion.run(verbose=False)
-        if c_res["after"] > c_res["before"]:
-            # є покращення → sync commit
-            try:
-                import sync
-                sync.commit(f"completion: {c_res['before']}% → {c_res['after']}%")
-                if sync.cfg().get("auto_push"):
-                    sync.push()
-            except Exception: pass
-    except Exception: pass
+    # Completion and Git sync are mutating operations and are disabled in diagnostic mode.
+    if mutations_enabled:
+        try:
+            import completion
+            c_res = completion.run(verbose=False)
+            if c_res["after"] > c_res["before"]:
+                try:
+                    import sync
+                    sync.commit("completion: {}% -> {}%".format(c_res["before"], c_res["after"]))
+                    if sync.cfg().get("auto_push"):
+                        sync.push()
+                except Exception: pass
+        except Exception: pass
 
-    return {"ok": True, "deviations": len(devs), "actions": len(actions_taken),
+    return {"ok": not bool(devs), "phase": "cycle", "regressions": devs,
+            "improvements": improvements, "actions": len(actions_taken),
+            "mutations_enabled": mutations_enabled, "baseline_updated": approve_update,
             "baseline_count": b["count"]}
 
 def show_status():
