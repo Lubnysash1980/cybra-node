@@ -607,13 +607,15 @@
             "Termux smoke test passes",
             "PM2 executor is plan-only; mutating Parliament orchestrator is excluded from unattended ecosystem startup",
             "PM2 explicitly sets PARLAMENT_ALLOW_MUTATIONS=0 for watchdog and executor, independent of inherited environment",
-            "PM supervisor launches only shell-free argv and forces all child mutation flags off"
+            "PM supervisor launches only shell-free argv and forces all child mutation flags off",
+            "PM supervisor only accepts Python or in-root bash script entrypoints; bash -c and external paths are rejected"
           ],
           "evidence": [
             "Prior PM2 process inventory exists; current phone runtime not checked in this PR",
             "ecosystem.config.js now starts executor with plan and keeps orchestrator manual-only; CI asserts both constraints",
             "ecosystem config and CI now assert watchdog/executor mutation environment is forced off",
-            "module_300_pm supervisor uses shlex argv + shell=False, /proc PID identity checks, explicit gate and forced-off child flags; selfheal/supervisor disabled in PM config"
+            "module_300_pm supervisor uses shlex argv + shell=False, /proc PID identity checks, explicit gate and forced-off child flags; selfheal/supervisor disabled in PM config",
+            "Supervisor start_proc now validates executable, script path, working directory and argv size before Popen; dedicated regression tests cover shell and external-path rejection"
           ]
         },
         {
