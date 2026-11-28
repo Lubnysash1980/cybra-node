@@ -10,11 +10,13 @@ ROOT = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).e
 SCAN_ROOTS = ("backups", "state", "out")
 MAX_ARCHIVES = 100
 MAX_MEMBERS = 50000
-MAX_UNPACKED_BYTES = 2 * 1024**3
+MAX_UNPACKED_BYTES = 512 * 1024**2
 
 
 def audit_archive(path: Path) -> dict:
     try:
+        if path.stat().st_size > 512 * 1024**2:
+            return {"path": str(path), "safe": False, "reason": "archive_size_limit_exceeded"}
         count = 0
         total = 0
         unsafe = []
