@@ -67,7 +67,7 @@ class SevenLevelTests(unittest.TestCase):
                 tasks = list((root / "tasks").glob("LEVEL-*.json"))
                 self.assertEqual(state["level"], 1)
                 self.assertEqual(len(tasks), 1)
-                self.assertIn("review-only", tasks[0].read_text())
+                self.assertIn("Review-only", tasks[0].read_text())
 
 
 if __name__ == "__main__":
