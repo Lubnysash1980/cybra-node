@@ -506,7 +506,8 @@
             "Each subpoint has validation and output",
             "No placeholders or success without evidence",
             "Every dispatched menu item has a statically present function or script target; end-to-end behavior is separately tested before full completion",
-            "Menu Tester is read-only by default, uses shell-free argv checks, and never creates placeholder handlers or Git commits"
+            "Menu Tester is read-only by default, uses shell-free argv checks, and never creates placeholder handlers or Git commits",
+            "CI rejects Menu Tester reports with STUB, FAIL, MISS or WARN classifications"
           ],
           "evidence": [
             "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending",
@@ -514,7 +515,8 @@
             "Handler audit now reports 145/145 dispatch targets present: 95 shell functions and 50 script entrypoints; static presence is not runtime proof",
             "Missing menu actions 74/75/77/78 implemented; modules 151 ad-draft and 152 read-only rollback planner added",
             "Menu actions 74/75/77/78 now have real local functions; 151 creates local ad-draft JSON; 152 is a bounded read-only archive planner",
-            "module_408_menu_tester now gates source rewrite stages, permanently blocks placeholder generation/replacement and Git commits, and has dedicated safety tests"
+            "module_408_menu_tester now gates source rewrite stages, permanently blocks placeholder generation/replacement and Git commits, and has dedicated safety tests",
+            "Menu Tester CI snapshot: 145/145 static OK, 0 STUB, 0 FAIL, 0 MISS, 0 WARN; this is static classification, not end-to-end runtime proof"
           ]
         },
         {
