@@ -371,12 +371,14 @@
             "Policy/permission blocks route to human or Parliament assistance",
             "Retry budget and duplicate suppression tested",
             "Job Controller rejects shell command strings and preserves queued jobs when recovery is blocked",
-            "Repeated detector findings are deduplicated by stable issue identity; failed/awaiting tasks are not silently duplicated"
+            "Repeated detector findings are deduplicated by stable issue identity; failed/awaiting tasks are not silently duplicated",
+            "Failed-task retries stop at three attempts; malformed retry metadata fails closed to manual assistance"
           ],
           "evidence": [
             "Recovery queue added; automated repair/apply is intentionally not enabled",
             "Job Controller shell-free execution and report-only default covered by CI; Parliament-bound per-job authorization remains pending",
-            "Task Engine now fingerprints type/target/source and suppresses duplicate non-terminal tasks; tests cover open and terminal task behavior"
+            "Task Engine now fingerprints type/target/source and suppresses duplicate non-terminal tasks; tests cover open and terminal task behavior",
+            "NEURO recovery classifier enforces MAX_REPAIR_ATTEMPTS=3 and routes exhausted/invalid retry counts to human or Parliament assistance"
           ]
         },
         {
