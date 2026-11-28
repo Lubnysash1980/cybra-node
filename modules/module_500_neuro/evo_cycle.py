@@ -148,10 +148,10 @@ def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
                       "reason": reason, "attempts": int(task.get("attempts", task.get("retry_count", 0)) or 0)})
     return queue
 
-def _json_command(script: Path, *args: str, timeout: int = 120) -> dict[str, Any]:
+def _json_command(script: Path, *args: str, timeout: int = 120, output_limit: int = 12000) -> dict[str, Any]:
     if not script.is_file():
         return {"ok": False, "error": f"missing component: {script}"}
-    result = _run([sys.executable, str(script), *args], timeout=timeout)
+    result = _run([sys.executable, str(script), *args], timeout=timeout, output_limit=output_limit)
     if not result["ok"]:
         return result
     try:
@@ -213,7 +213,7 @@ def run_evo_gate() -> dict[str, Any]:
 def run_scale_probe() -> dict[str, Any]:
     """Read-only bit/byte/pixel metadata and hierarchical storage inventory."""
     script = MODULES / "module_500_neuro" / "scale_probe.py"
-    result = _json_command(script, "--json", timeout=180)
+    result = _json_command(script, "--json", timeout=180, output_limit=2_000_000)
     if not result.get("ok"):
         return result
     payload = result["result"]
