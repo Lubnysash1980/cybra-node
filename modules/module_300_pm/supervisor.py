@@ -56,6 +56,7 @@ def _expand(s):
     return os.path.expandvars(os.path.expanduser(s))
 
 def log(msg, level="info"):
+    PM_LOG.parent.mkdir(parents=True, exist_ok=True)
     ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     line = f"[{ts}] [{level}] {msg}"
     print(line, flush=True)
@@ -75,11 +76,16 @@ def load_state():
     except Exception: return {"procs": {}}
 
 def save_state(s):
-    tmp = str(STATE) + ".tmp"
-    Path(tmp).write_text(json.dumps(s, indent=2, ensure_ascii=False))
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_name(STATE.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        json.dump(s, stream, ensure_ascii=False, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
     os.replace(tmp, STATE)
 
 def log_metric(m):
+    METRICS.parent.mkdir(parents=True, exist_ok=True)
     m["ts"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with open(METRICS, "a") as f: f.write(json.dumps(m) + "\n")
 
