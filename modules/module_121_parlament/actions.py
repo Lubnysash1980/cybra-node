@@ -1,10 +1,10 @@
 """Реєстр дій парламенту.
 Кожна дія: id, name, level (auto|vote|veto), fn, check_ids (для яких проблем)
 """
-import subprocess, os, shutil, stat, time, json
+import subprocess, os, shutil, stat, time, json, re, shlex, sys
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 LOG = H / "modules/module_121_parlament/data/exec_log.jsonl"
 
 def _log(entry):
@@ -13,43 +13,69 @@ def _log(entry):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 def _run(cmd, timeout=180):
+    """Run an argument vector without a shell."""
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)[:400]
     except subprocess.TimeoutExpired:
         return 124, "timeout"
+    except OSError as exc:
+        return 127, str(exc)[:400]
+
+
+def _inside_root(path):
+    try:
+        resolved = Path(path).expanduser().resolve(strict=True)
+        resolved.relative_to(H)
+        return resolved
+    except (OSError, ValueError):
+        return None
 
 # ─── фікси (кожен повертає (ok, msg)) ───────────────────────
 def _chmod_key(path):
-    p = Path(path)
-    if not p.exists(): return False, f"не існує: {path}"
+    p = _inside_root(path)
+    if p is None or not p.is_file() or not (p.is_relative_to(H / "keys") or p.is_relative_to(H / "config")):
+        return False, "відхилено: key path must be an existing file inside CYBRA keys/config"
     os.chmod(p, 0o600)
-    return True, f"chmod 600 {path}"
+    return True, f"chmod 600 {p.relative_to(H)}"
 
 def _chmod_exec(path):
-    p = Path(path)
-    if not p.exists(): return False, f"не існує: {path}"
+    p = _inside_root(path)
+    if p is None or not p.is_file() or p.suffix != ".sh":
+        return False, "відхилено: executable target must be an existing .sh file inside CYBRA"
     os.chmod(p, stat.S_IMODE(p.stat().st_mode) | 0o755)
-    return True, f"chmod +x {path}"
+    return True, f"chmod +x {p.relative_to(H)}"
 
 def _rm_dead_pid(path):
-    p = Path(path)
-    if p.exists(): p.unlink(); return True, f"видалено {path}"
+    p = _inside_root(path)
+    if p is None or p.parent != (H / "run").resolve() or p.suffix != ".pid":
+        return False, "відхилено: PID target must be a .pid file directly inside CYBRA/run"
+    if p.exists():
+        p.unlink()
+        return True, f"видалено {p.relative_to(H)}"
     return True, "не існував"
 
 def _install_pkg(pkg):
-    rc, out = _run(f"pkg install -y {pkg}", timeout=300)
+    if not isinstance(pkg, str) or not re.fullmatch(r"[A-Za-z0-9+_.-]{1,80}", pkg):
+        return False, "invalid package name"
+    rc, out = _run(["pkg", "install", "-y", pkg], timeout=300)
     return rc == 0, f"pkg {pkg} rc={rc}"
 
 def _pip_install(mod):
-    rc, out = _run(f"pip install --quiet {mod}", timeout=300)
-    return rc == 0, f"pip {mod} rc={rc}"
+    try:
+        packages = shlex.split(mod) if isinstance(mod, str) else []
+    except ValueError:
+        packages = []
+    if not packages or any(not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", p) for p in packages):
+        return False, "invalid Python package list"
+    rc, out = _run([sys.executable, "-m", "pip", "install", "--quiet", *packages], timeout=300)
+    return rc == 0, f"pip {', '.join(packages)} rc={rc}"
 
 def _restart_autonode():
     m = H / "modules/module_114_autonode/main.sh"
     if not m.exists(): return False, "модуль 114 відсутній"
-    _run(f"bash {m} stop", 20)
-    rc, _ = _run(f"bash {m} start", 20)
+    _run(["bash", str(m), "stop"], 20)
+    rc, _ = _run(["bash", str(m), "start"], 20)
     return rc == 0, f"autonode restart rc={rc}"
 
 def _cleanup_logs():
@@ -64,12 +90,19 @@ def _cleanup_logs():
     return True, f"видалено {removed} старих"
 
 def _git_commit(msg):
-    repo = H if (H/".git").exists() else None
-    if not repo: return False, "немає .git"
+    repo = H
+    if not (repo / ".git").exists():
+        return False, "немає git repository"
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
-    _run(f'git -C {repo} add -A', 30)
-    rc, _ = _run(f'git -C {repo} commit -m "parlament: {msg or ts}" --allow-empty', 30)
-    return rc == 0, f"git commit rc={rc}"
+    title = str(msg or ts).replace("\\n", " ")[:120]
+    staged = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--quiet"],
+                            capture_output=True, text=True, check=False, shell=False)
+    if staged.returncode == 0:
+        return False, "немає заздалегідь staged файлів; git add -A заборонено"
+    if staged.returncode != 1:
+        return False, "не вдалося перевірити staged diff"
+    rc, out = _run(["git", "-C", str(repo), "commit", "-m", f"parliament: {title}"], 30)
+    return rc == 0, f"git commit rc={rc}: {out}"
 
 def _restore_tui():
     bin_dir = H / "modules/module_19_contract_tui_menu/bin"
@@ -77,7 +110,7 @@ def _restore_tui():
                   key=lambda p: p.stat().st_mtime, reverse=True)
     if not baks: return False, "немає бекапів"
     src = baks[0]; dst = bin_dir / "cybra_menu.sh"
-    rc, _ = _run(f"bash -n {src}", 10)
+    rc, _ = _run(["bash", "-n", str(src)], 10)
     if rc != 0: return False, f"бекап {src.name} зламаний"
     shutil.copy2(dst, f"{dst}.before_restore.{int(time.time())}")
     shutil.copy2(src, dst)
@@ -160,7 +193,7 @@ ACTIONS = {
     },
     "undo_last": {
         "name": "Відкотити останню дію",
-        "level": "auto",
+        "level": "veto",
         "fn": lambda target: _do_undo_last(),
     },
     # ─── VETO (тільки founder + кворум) ───
