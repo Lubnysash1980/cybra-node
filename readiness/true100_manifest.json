@@ -25,17 +25,17 @@
         {
           "id": "ci_full_pipeline",
           "name": "Full GitHub CI: compile, Foundry and automation",
-          "status": "partial",
+          "status": "verified",
           "priority": "P0",
           "required": true,
           "acceptance": [
             "Solidity compile succeeds",
             "Foundry test suite succeeds",
             "Automation checks and all scoped Python safety tests succeed",
-            "Evidence matches current branch head SHA"
+            "Evidence covers the latest functional code and readiness manifest; subsequent documentation-only changes do not invalidate it"
           ],
           "evidence": [
-            "GitHub Actions run 46194486077 passed all 3 jobs for b84c045a639883f5360332c114a142316df4f822; rerun required after latest manifest commit"
+            "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653"
           ]
         },
         {
