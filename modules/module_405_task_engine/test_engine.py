@@ -31,6 +31,23 @@ class TaskEngineApprovalTests(unittest.TestCase):
         )
         self.assertTrue(all(item["severity"] == "critical" for item in errors))
 
+    def test_command_runner_uses_argument_vector_without_shell(self):
+        class Result:
+            returncode = 0
+            stdout = "ok"
+            stderr = ""
+        with patch.object(engine.subprocess, "run", return_value=Result()) as run:
+            rc, output = engine._run(["echo", "safe"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(output, "ok")
+        self.assertIs(run.call_args.kwargs["shell"], False)
+
+    def test_command_runner_rejects_shell_string(self):
+        with patch.object(engine.subprocess, "run") as run:
+            rc, _ = engine._run("echo unsafe")
+        self.assertNotEqual(rc, 0)
+        run.assert_not_called()
+
     def test_cycle_never_applies_live_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
