@@ -118,6 +118,26 @@ class EvoCycleTests(unittest.TestCase):
             self.assertFalse(pending["ok"])
             self.assertEqual(pending["pending_approval_or_sandbox"], 1)
 
+
+    def test_task_engine_rejects_stale_stats_report(self):
+        import os
+        import time
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp) / "module_405_task_engine"
+            module.mkdir()
+            (module / "engine.py").write_text("# engine")
+            data = module / "data"
+            data.mkdir()
+            stats_path = data / "stats.json"
+            stats_path.write_text(json.dumps({"results": {"created": 0, "tested": 0, "applied": 0,
+                "failed": 0, "skipped": 0, "duplicates": 0}}))
+            old = time.time() - 60
+            os.utime(stats_path, (old, old))
+            with patch.object(mod, "MODULES", Path(tmp)), patch.object(mod, "_run", return_value={"ok": True}):
+                result = mod.run_task_engine(1)
+            self.assertFalse(result["ok"])
+            self.assertIn("stale", result["error"])
+
     def test_scale_probe_requires_complete_scan(self):
         payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 10}},
                    "levels": [{"level": 0, "files": 2}], "groups": {},
