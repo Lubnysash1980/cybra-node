@@ -155,11 +155,15 @@ jobs:
           node - <<'NODE'
           const { apps } = require("./ecosystem.config.js");
           const names = new Set(apps.map(app => app.name));
-          for (const name of ["cybra-autonode", "cybra-watchdog", "cybra-orchestrator", "cybra-executor"]) {
+          for (const name of ["cybra-autonode", "cybra-watchdog", "cybra-executor"]) {
             if (!names.has(name)) throw new Error("Missing PM2 app: " + name);
           }
+          if (names.has("cybra-orchestrator")) throw new Error("Mutating orchestrator must remain manual-only");
           const executor = apps.find(app => app.name === "cybra-executor");
           if (executor.autorestart !== false) throw new Error("One-shot executor must not autorestart");
+          if (!Array.isArray(executor.args) || executor.args[0] !== "plan") {
+            throw new Error("PM2 executor must use read-only plan mode");
+          }
           for (const app of apps) {
             if (!app.script || !app.cwd || !app.out_file || !app.error_file) {
               throw new Error("Incomplete PM2 app config: " + app.name);
