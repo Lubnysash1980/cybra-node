@@ -93,8 +93,9 @@ def classify(mid, action):
     m = re.search(r'(?:bash|sh)\s+"?([^\s"]+)"?', action)
     if m:
         f = m.group(1)
-        f = f.replace("$HOME/", str(Path.home())+"/").replace("$H/", str(H)+"/")
-        f = f.replace("${HOME}/", str(Path.home())+"/")
+        f = f.replace("$HOME/CYBRA/", str(H)+"/").replace("${HOME}/CYBRA/", str(H)+"/")
+        f = f.replace("$HOME/", str(Path.home())+"/").replace("${HOME}/", str(Path.home())+"/")
+        f = f.replace("$H/", str(H)+"/")
         p = Path(f)
         if not p.exists():
             return "MISS", f"немає: {p.name}"
