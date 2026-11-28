@@ -21,13 +21,17 @@ class RollbackPlanTests(unittest.TestCase):
 
     def test_safe_archive_is_only_a_plan_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "safe.tar.gz"
+            backups = Path(tmp) / "backups"
+            backups.mkdir()
+            path = backups / "safe.tar.gz"
             self.make_tar(path, "CYBRA/state.json")
             result = mod.audit_archive(path)
             self.assertTrue(result["safe"])
             plan = mod.build_plan(Path(tmp))
             self.assertFalse(plan["restore_performed"])
             self.assertEqual(plan["mode"], "plan_only")
+            self.assertEqual(plan["archives_found"], 1)
+            self.assertEqual(plan["safe_candidates"], 1)
 
     def test_path_traversal_archive_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
