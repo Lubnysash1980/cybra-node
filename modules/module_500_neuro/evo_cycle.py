@@ -148,6 +148,41 @@ def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
                       "reason": reason, "attempts": int(task.get("attempts", task.get("retry_count", 0)) or 0)})
     return queue
 
+def _json_command(script: Path, *args: str, timeout: int = 120) -> dict[str, Any]:
+    if not script.is_file():
+        return {"ok": False, "error": f"missing component: {script}"}
+    result = _run([sys.executable, str(script), *args], timeout=timeout)
+    if not result["ok"]:
+        return result
+    try:
+        payload = json.loads(result["stdout"])
+        return {"ok": True, "result": payload}
+    except ValueError:
+        return {"ok": False, "error": "component returned invalid JSON",
+                "stdout": result["stdout"][-2000:]}
+
+def run_operability_controller() -> dict[str, Any]:
+    """Read-only centralized controller check; never invokes auto_fix()."""
+    script = MODULES / "module_320_controllers" / "controllers.py"
+    result = _json_command(script, "json", timeout=120)
+    if not result.get("ok"):
+        return result
+    items = result["result"]
+    return {"ok": all(bool(x.get("ok")) for x in items),
+            "checked": len(items), "passed": sum(bool(x.get("ok")) for x in items),
+            "failed": [x for x in items if not x.get("ok")], "items": items}
+
+def run_executor_plan() -> dict[str, Any]:
+    """Ask Parliament executor for a plan only; never execute actions in the cycle."""
+    script = MODULES / "module_121_parlament" / "executor.py"
+    result = _json_command(script, "plan", timeout=120)
+    if not result.get("ok"):
+        return result
+    payload = result["result"]
+    return {"ok": True, "mode": payload.get("mode"),
+            "total": payload.get("total"), "counts": payload.get("counts"),
+            "items": payload.get("items", [])}
+
 def run_it_audit() -> dict[str, Any]:
     script = MODULES / "module_121_parlament" / "it_audit.py"
     if not script.is_file():
@@ -186,13 +221,15 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     mapping = map_tasks_to_commits(tasks, index)
     recovery = classify_recovery(tasks)
     audit = run_it_audit()
+    controllers = run_operability_controller()
+    executor = run_executor_plan()
     gate = run_evo_gate()
     engine = run_task_engine(limit) if include_task_engine else {"ok": True, "skipped": True}
     report = {
         "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
         "components": {
             "neuro": "staged-patch-only; Parliament approval required",
-            "parliament_it": audit, "task_engine": engine, "evo_3pct_gate": gate,
+            "parliament_it": audit, "operability_controller": controllers, "executor_plan": executor,\n            "task_engine": engine, "evo_3pct_gate": gate,
             "git_commit_index": {"ok": index.get("ok"), "commits_indexed": len(index.get("commits", [])),
                                  "error": index.get("error")},
         },
@@ -202,7 +239,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
         "recovery": {"items": len(recovery), "by_category": {
             key: sum(x["category"] == key for x in recovery)
             for key in sorted({x["category"] for x in recovery})}, "queue": recovery},
-        "progress": {"cycle_complete": bool(audit["ok"] and gate["ok"] and index["ok"] and engine["ok"]),
+        "progress": {"cycle_complete": bool(audit["ok"] and controllers["ok"] and executor["ok"] and gate["ok"] and index["ok"] and engine["ok"]),
                      "live_apply": False, "restart_performed": False,
                      "next_step": "NEURO generate -> Parliament propose/approve -> NEURO apply"},
         "safety": {"source_mutation": False, "auto_approval": False, "wallet_or_contract_actions": False,
@@ -215,7 +252,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     (STATE / "recovery_queue.json").write_text(json.dumps(recovery, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(STATE / "latest.json"), "tasks": report["tasks"]["total"],
                       "mapped": report["tasks"]["mapped_to_commits"], "recovery_items": len(recovery),
-                      "it_audit_ok": audit["ok"], "evo_gate": gate["state"],
+                      "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],\n                      "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
                       "task_engine_ok": engine["ok"], "cycle_complete": report["progress"]["cycle_complete"]},
                      ensure_ascii=False, indent=2))
     return report
