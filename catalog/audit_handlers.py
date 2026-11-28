@@ -25,24 +25,10 @@ def dispatch_blocks(source: str) -> dict[int, str]:
     stop = source.find("0|q|Q|exit|quit)", start)
     block = source[start:stop if stop >= 0 else len(source)]
     result: dict[int, str] = {}
-    current = None
-    lines: list[str] = []
     for line in block.splitlines():
-        match = re.match(r"^\s*(\d+)\)\s*(.*)$", line)
+        match = re.match(r"^\s*(\d+)\)\s*(.*?)\s*;;\s*$", line)
         if match:
-            if current is not None:
-                result[current] = "\n".join(lines)
-            current = int(match.group(1))
-            lines = [match.group(2)]
-            continue
-        if current is not None:
-            lines.append(line)
-            if re.search(r";;\s*$", line):
-                result[current] = "\n".join(lines)
-                current = None
-                lines = []
-    if current is not None:
-        result[current] = "\n".join(lines)
+            result[int(match.group(1))] = match.group(2)
     return result
 
 
