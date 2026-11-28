@@ -41,6 +41,8 @@ The Parliament Orchestrator is **manual-only** and is excluded from the default 
 - The PM2 executor is configured as `plan`, never `auto`.
 - `executor.py auto` blocks auto-level actions unless `PARLAMENT_ALLOW_MUTATIONS=1` is explicitly set.
 - A one-member/solo Parliament no longer auto-votes yes or executes vote/veto proposals. Proposals remain open for an explicit recorded decision.
+- Watchdog self-audit computes roadmap candidates but does not rewrite `config/roadmap.json` or `docs/ROADMAP.md` unless `PARLAMENT_ALLOW_MUTATIONS=1`.
+- Parliament audit, roadmap, gap, todo and stream modules honor `CYBRA_ROOT`; imports no longer create persistent directories as a side effect.
 
 Run the safety suite:
 
