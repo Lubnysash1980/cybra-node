@@ -39,6 +39,7 @@ class ScaleProbeTests(unittest.TestCase):
                 mod.ROOT, mod.SCAN_ROOTS = old_root, old_roots
             self.assertEqual(report["units"]["size"]["bytes"], 10)
             self.assertEqual(report["levels"][0]["bits"], 80)
+            self.assertEqual(report["levels"][1]["directories"], 3)
             self.assertEqual(report["groups"]["module"]["files"], 1)
             self.assertEqual(report["groups"]["data_storage"]["files"], 1)
             self.assertTrue(report["read_only"])
