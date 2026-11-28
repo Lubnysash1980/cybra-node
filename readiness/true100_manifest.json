@@ -216,11 +216,13 @@
             "IT audit 17/17 or newer full suite passes",
             "Voting server hardening tests pass",
             "Health repair is report-only",
-            "Mutating Parliament Orchestrator commands are blocked by default and require an explicit operator gate"
+            "Mutating Parliament Orchestrator commands are blocked by default and require an explicit operator gate",
+            "Read-only IT audit statically checks executor no-self-approval and manual-only orchestrator/PM2 plan mode"
           ],
           "evidence": [
             "Earlier GitHub automation report: 17/17 PASS; latest PR CI all jobs passed",
-            "Orchestrator run/daemon/install/integration/scheduler mutation paths gated; PM2 excludes its daemon; dedicated safety tests added"
+            "Orchestrator run/daemon/install/integration/scheduler mutation paths gated; PM2 excludes its daemon; dedicated safety tests added",
+            "IT audit now includes executor/orchestrator safety checks and requires their regression tests"
           ]
         },
         {
