@@ -31,6 +31,14 @@ class TaskEngineApprovalTests(unittest.TestCase):
         )
         self.assertTrue(all(item["severity"] == "critical" for item in errors))
 
+
+    def test_task_json_persistence_is_atomic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "nested" / "task.json"
+            engine._write_json_atomic(target, {"id": "T-atomic", "status": "created"})
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["id"], "T-atomic")
+            self.assertFalse(target.with_name("task.json.tmp").exists())
+
     def test_command_runner_uses_argument_vector_without_shell(self):
         class Result:
             returncode = 0
