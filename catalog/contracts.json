@@ -2111,16 +2111,34 @@
       "description": "Ізольована read-only панель еволюції: baseline, щоденні створення файлів, реєстр модулів, PM2 лише для читання; автоматичний restart MANUAL_ONLY.",
       "source": "evolution_dashboard/server.py",
       "handler": "evolution_dashboard/main.sh"
+    },
+    {
+      "id": "automation-151",
+      "name": "Advertising Contract Draft",
+      "type": "automation-module",
+      "status": "present-needs-validation",
+      "description": "Creates a local JSON advertising-contract draft with validated dates/budget and atomic persistence. No signatures, payment requests or blockchain actions.",
+      "source": "modules/module_151_ad_contract/main.py",
+      "handler": "modules/module_151_ad_contract/main.sh"
+    },
+    {
+      "id": "automation-152",
+      "name": "EVO Rollback Planner",
+      "type": "automation-module",
+      "status": "present-needs-validation",
+      "description": "Read-only backup archive audit with path/link/size bounds. Plan-only; never extracts or restores files.",
+      "source": "modules/module_152_rollback_evo/main.py",
+      "handler": "modules/module_152_rollback_evo/main.sh"
     }
   ],
   "summary": {
-    "totalEntries": 182,
+    "totalEntries": 184,
     "legacyMenuActions": 163,
     "soliditySources": 14,
     "deployedVerified": 0,
     "proposals": 0,
     "targetCount": 500,
-    "automationModules": 5
+    "automationModules": 7
   },
   "updatedAt": "2026-11-28"
 }
