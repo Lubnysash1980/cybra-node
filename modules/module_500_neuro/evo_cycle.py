@@ -200,9 +200,11 @@ def run_evo_gate() -> dict[str, Any]:
             return {"ok": False, "state": "baseline_missing", "threshold_pct": 3.0,
                     "deviations": [], "message": "No trusted EVO baseline; fail closed"}
         current = metrics.collect()
-        deviations = evolve.detect(current, baseline)
+        assessment = evolve.assess(current, baseline)
+        deviations = assessment["regressions"]
         return {"ok": not bool(deviations), "state": "pass" if not deviations else "blocked",
-                "threshold_pct": 3.0, "deviations": deviations,
+                "threshold_pct": assessment["threshold_pct"], "deviations": deviations,
+                "improvements": assessment["improvements"],
                 "metrics_keys": sorted(current.keys())}
     except Exception as exc:
         return {"ok": False, "state": "error", "threshold_pct": 3.0,
