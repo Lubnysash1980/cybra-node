@@ -29,5 +29,6 @@ jobs:
           bash -n termux/cybra-sync.sh
           bash -n termux/cybra-autoupdate-loop.sh
           bash -n termux/install-termux.sh
+          bash -n termux/cybra-menu.sh
           bash -n termux/boot/cybra
           echo "Termux shell syntax: OK"
