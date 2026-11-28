@@ -32,10 +32,11 @@ module.exports = {
   apps: [
     app("cybra-autonode", "modules/module_114_autonode/daemon.py"),
     app("cybra-watchdog", "modules/module_121_parlament/watchdog.sh", ["daemon"], "bash"),
-    app("cybra-orchestrator", "modules/module_121_parlament/orchestrator.py",
-        ["daemon", "--interval", "600"]),
-    // executor.py auto is a one-shot task; PM2 must not restart it in a loop.
+    // Orchestrator daemon is manual-only: its scheduler can install modules,
+    // modify TUI integration, execute auto-fixes, advance jobs and deploy.
+    // Do not launch it unattended from PM2.
+    // Executor runs a read-only plan; never use the mutating "auto" command here.
     app("cybra-executor", "modules/module_121_parlament/executor.py",
-        ["auto"], PYTHON, { autorestart: false, max_restarts: 0 })
+        ["plan"], PYTHON, { autorestart: false, max_restarts: 0 })
   ]
 };
