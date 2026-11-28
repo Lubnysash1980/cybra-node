@@ -1,6 +1,6 @@
 # CYBRA TRUE_100 — completion scope and evidence register
 
-This is the authoritative inventory of the known project goals gathered from the repository and prior explicit requests. It is deliberately broader than the current NEURO/Parliament PR.
+This is the authoritative inventory of the known project goals gathered from the repository and prior explicit requests. It is deliberately broader than the current NEURO/Parliament PR. The live item count and current percentage are generated from `readiness/true100_manifest.json`; do not hard-code them in project logic.
 
 ## Rule
 
