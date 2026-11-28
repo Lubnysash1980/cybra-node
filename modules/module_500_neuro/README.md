@@ -12,7 +12,7 @@ python3 modules/module_500_neuro/evo_cycle.py scan
 python3 modules/module_500_neuro/evo_cycle.py status
 ```
 
-The controller connects the Parliament IT audit, Task Engine, Git task-to-commit mapping, failed/stale/blocked task classification, and the read-only EVO 3% gate. It writes:
+The controller connects the Parliament IT audit, centralized operability controllers, Parliament executor plan-only mode, Task Engine, Git task-to-commit mapping, failed/stale/blocked task classification, and the read-only EVO 3% gate. The executor is queried in plan-only mode; no Parliament action is executed by the coordinator. Controller auto-fix is report-only and routes repairs back through NEURO/Parliament. It writes:
 - `neuro/cycle/latest.json` — last complete cycle report;
 - `neuro/cycle/commit_map.json` — task records associated with commits by task ID, explicit SHA, or exact target path;
 - `neuro/cycle/recovery_queue.json` — unfinished tasks routed to NEURO repair, stale revalidation, or human/Parliament assistance.
@@ -37,5 +37,5 @@ NEURO owns the Golden Dump, changed-file/full-suite tests, EVO 3% gate, explicit
 - Only existing source files under `modules/module_*/` can be changed by NEURO.
 - No secrets, configs, wallet files, user data, PM2 state, or arbitrary paths.
 - No automatic merge to main.
-- The coordinator does not claim a cycle is complete unless its audit, Task Engine, Git index, and 3% gate all pass.
+- The coordinator does not claim a cycle is complete unless its audit, operability controllers, executor plan, Task Engine, Git index, and 3% gate all pass.
 - Termux/PM2 runtime health still requires a device smoke test.
