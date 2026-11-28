@@ -25,7 +25,7 @@
         {
           "id": "ci_full_pipeline",
           "name": "Full GitHub CI: compile, Foundry and automation",
-          "status": "verified",
+          "status": "partial",
           "priority": "P0",
           "required": true,
           "acceptance": [
@@ -35,7 +35,7 @@
             "Evidence matches current branch head SHA"
           ],
           "evidence": [
-            "GitHub Actions run 46194486077: all 3 jobs success for b84c045a639883f5360332c114a142316df4f822"
+            "GitHub Actions run 46194486077 passed all 3 jobs for b84c045a639883f5360332c114a142316df4f822; rerun required after latest manifest commit"
           ]
         },
         {
