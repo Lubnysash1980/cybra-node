@@ -32,6 +32,9 @@ REQUIRED = [
     MODULE / "tests" / "test_orchestrator_safety.py",
     MODULE / "tests" / "test_self_audit_safety.py",
     MODULE / "tests" / "test_deployer_safety.py",
+    ROOT / "modules" / "module_300_pm" / "test_supervisor_safety.py",
+    ROOT / "modules" / "module_300_pm" / "supervisor.py",
+    ROOT / "config" / "pm_processes.json",
     MODULE / "deployer.py",
     MODULE / "self_audit.py",
     MODULE / "roadmap.py",
@@ -142,6 +145,19 @@ def safety_static_checks() -> list[dict]:
                         "output": "testnet transaction path requires explicit opt-in independent of config"})
     except Exception as exc:
         results.append({"name": "testnet_deployer_explicit_gate", "ok": False, "output": str(exc)})
+
+    try:
+        pm_source = (ROOT / "modules" / "module_300_pm" / "supervisor.py").read_text(encoding="utf-8")
+        pm_cfg = json.loads((ROOT / "config" / "pm_processes.json").read_text(encoding="utf-8"))
+        pm_safe = ('CYBRA_ALLOW_PM_ACTIONS' in pm_source and 'shell=False' in pm_source
+                   and 'bash", "-c"' not in pm_source and 'pgrep' not in pm_source
+                   and not pm_cfg["processes"]["supervisor"].get("enabled", True)
+                   and not pm_cfg["processes"]["selfheal"].get("enabled", True))
+        results.append({"name": "pm_supervisor_shell_free_and_disabled",
+                        "ok": pm_safe,
+                        "output": "PM supervisor is shell-free, gated, and unattended self-heal/supervisor are disabled"})
+    except Exception as exc:
+        results.append({"name": "pm_supervisor_shell_free_and_disabled", "ok": False, "output": str(exc)})
     return results
 
 
