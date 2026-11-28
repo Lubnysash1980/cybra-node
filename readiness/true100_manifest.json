@@ -215,10 +215,12 @@
           "acceptance": [
             "IT audit 17/17 or newer full suite passes",
             "Voting server hardening tests pass",
-            "Health repair is report-only"
+            "Health repair is report-only",
+            "Mutating Parliament Orchestrator commands are blocked by default and require an explicit operator gate"
           ],
           "evidence": [
-            "Earlier GitHub automation report: 17/17 PASS; latest PR CI all jobs passed"
+            "Earlier GitHub automation report: 17/17 PASS; latest PR CI all jobs passed",
+            "Orchestrator run/daemon/install/integration/scheduler mutation paths gated; PM2 excludes its daemon; dedicated safety tests added"
           ]
         },
         {
