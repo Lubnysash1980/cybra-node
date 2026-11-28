@@ -200,8 +200,8 @@ jobs:
           assert inventory["totalDisplayedItems"] == len(inventory["items"])
           assert len({x["id"] for x in catalog["items"]}) == len(catalog["items"]), "duplicate catalog IDs"
           print(f"CATALOG_OK items={len(catalog['items'])} MENU_OK dispatch={len(dispatch)}")
-          python3 catalog/audit_handlers.py --check
           PY
+          python3 catalog/audit_handlers.py --check
       - name: Test adaptive seven-level complexity controller
         run: python3 bin/test_cybra_7levels.py -v
       - name: Run NEURO and menu tester unit tests
