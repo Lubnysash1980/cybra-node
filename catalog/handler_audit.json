@@ -2,19 +2,17 @@
   "schema": "cybra.menu-handler-audit.v1",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "a80214688ccf89da6d963de03b8e17fdaf623993"
+    "blobSha": "13a48226034fbcc68618755a1d266ce4f6fd8054"
   },
   "summary": {
     "menu_items": 146,
     "dispatch_cases": 145,
     "dispatch_items": 145,
-    "static_handler_present": 139,
-    "missing_or_unverified": 6,
+    "static_handler_present": 145,
+    "missing_or_unverified": 0,
     "handler_status_counts": {
-      "static_function_present": 91,
-      "missing_function_definition": 4,
-      "static_script_present": 48,
-      "missing_script": 2,
+      "static_function_present": 95,
+      "static_script_present": 50,
       "no_handler_expected": 1
     }
   },
@@ -22,8 +20,8 @@
     "total": 163,
     "mapped_to_menu": 140,
     "without_menu_entry": 23,
-    "static_handler_present": 134,
-    "missing_handler": 6
+    "static_handler_present": 140,
+    "missing_handler": 0
   },
   "items": [
     {
@@ -333,13 +331,13 @@
     },
     {
       "id": 74,
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_search_contract"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_search_contract"
     },
     {
       "id": 75,
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_autofill_contract"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_autofill_contract"
     },
     {
       "id": 76,
@@ -348,13 +346,13 @@
     },
     {
       "id": 77,
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_check_payment"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_check_payment"
     },
     {
       "id": 78,
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_custom_terms"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_custom_terms"
     },
     {
       "id": 79,
@@ -713,12 +711,12 @@
     },
     {
       "id": 151,
-      "handlerStatus": "missing_script",
+      "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_151_ad_contract/main.sh"
     },
     {
       "id": 152,
-      "handlerStatus": "missing_script",
+      "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_152_rollback_evo/main.sh"
     },
     {
@@ -760,6 +758,6 @@
   "limitations": [
     "Static wiring only; no menu action was executed.",
     "A present function/script is not proof that its behavior works end-to-end.",
-    "Missing handlers remain explicitly incomplete; no placeholder is promoted to working."
+    "Rollback module is a plan-only archive audit; it does not restore files."
   ]
 }
