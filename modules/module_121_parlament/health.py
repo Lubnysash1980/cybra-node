@@ -42,7 +42,9 @@ def health_parliament():
             ok, _ = controller_gate.check()
             if not ok:
                 score -= 25; issues.append("контролери не 100%")
-        except Exception: pass
+        except Exception as e:
+            score -= 25
+            issues.append(f"controller gate error: {e}")
     except Exception as e:
         score = 0; issues.append(f"parliament error: {e}")
     return max(0, score), issues
@@ -84,7 +86,9 @@ def health_system():
         if comp < 100:
             score -= int((100 - comp) / 2)
             issues.append(f"completion: {comp}%")
-    except Exception: pass
+    except Exception as e:
+        score -= 10
+        issues.append(f"completion check error: {e}")
     # процеси
     for name, pat in [("autonode","autonode/daemon.py"),
                      ("watchdog","parlament/watchdog"),
@@ -158,7 +162,8 @@ if __name__ == "__main__":
         G='\033[32m'; N='\033[0m'
         print(f"\n  {G}Лікування:{N}")
         for name, msg in actions:
-            print(f"    ✓ {name}: {msg}")
+            mark = "✓" if name == "safe" else "🔒"
+            print(f"    {mark} {name}: {msg}")
         print()
     elif cmd == "json":
         print(json.dumps(health_all(), indent=2, ensure_ascii=False))
