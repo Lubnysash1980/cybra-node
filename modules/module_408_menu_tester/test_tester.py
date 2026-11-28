@@ -71,19 +71,25 @@ class MenuTesterSafetyTests(unittest.TestCase):
         self.assertIs(run.call_args.kwargs["shell"], False)
 
     def test_source_mutations_blocked_by_default(self):
-        with patch.dict(tester.os.environ, {}, clear=True), \\
-             patch.object(tester.TUI, "read_text", return_value=""), \\
-             patch.object(tester.TUI, "write_text") as write:
-            self.assertIn("blocked", tester.fix_stage_1()[1])
-            self.assertIn("blocked", tester.fix_stage_2()[1])
-            self.assertIn("blocked", tester.fix_stage_6()[1])
-            self.assertIn("blocked", tester.fix_stage_7()[1])
-        write.assert_not_called()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cybra_menu.sh"
+            path.write_text("unchanged", encoding="utf-8")
+            original = tester.TUI
+            tester.TUI = path
+            try:
+                with patch.dict(tester.os.environ, {}, clear=True):
+                    self.assertIn("blocked", tester.fix_stage_1()[1])
+                    self.assertIn("blocked", tester.fix_stage_2()[1])
+                    self.assertIn("blocked", tester.fix_stage_6()[1])
+                    self.assertIn("blocked", tester.fix_stage_7()[1])
+                self.assertEqual(path.read_text(encoding="utf-8"), "unchanged")
+            finally:
+                tester.TUI = original
 
     def test_placeholder_generation_and_git_commit_are_never_enabled(self):
-        self.assertIn("prohibited", tester.fix_stage_3()[1])
-        self.assertIn("prohibited", tester.fix_stage_4()[1])
-        self.assertIn("never", tester.fix_stage_8()[1])
+        self.assertIn("blocked", tester.fix_stage_3()[1])
+        self.assertIn("blocked", tester.fix_stage_4()[1])
+        self.assertIn("blocked", tester.fix_stage_8()[1])
 
     def test_read_only_stage_requires_zero_stubs_and_warnings(self):
         report = {"counts": {"FAIL": 0, "MISS": 0, "STUB": 1, "WARN": 0}}
