@@ -675,10 +675,10 @@ print_menu() {
 
     printf '%s\n' "${C_MAGENTA}  ─── РОЗШИРЕНІ ───${C_RESET}"
     printf '  🟢 %s[74]%s Пошук контракту\n' "$C_BOLD" "$C_RESET"
-    printf '  🟢 %s[75]%s Auto-fill контракту\n' "$C_BOLD" "$C_RESET"
+    printf '  🟢 %s[75]%s Розбір рахунку (preview)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[76]%s AI прогін умов\n' "$C_BOLD" "$C_RESET"
-    printf '  🟢 %s[77]%s Перевірка платежів\n' "$C_BOLD" "$C_RESET"
-    printf '  🟢 %s[78]%s Додаткові умови\n' "$C_BOLD" "$C_RESET"
+    printf '  🟢 %s[77]%s Статус платежу (read-only)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟢 %s[78]%s Додати умову (backup)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[79]%s Watchdog (супервізор)\n' "$C_BOLD" "$C_RESET"
     printf '\n'
 
@@ -778,8 +778,8 @@ print_menu() {
     printf '\n'
     printf '\n'
     printf '  ─── НОВІ ПУНКТИ ───\n'
-    printf '  🟢 %s[151]%s Реклама (Ad Contract)\n' "$C_BOLD" "$C_RESET"
-    printf '  🟢 %s[152]%s Відкат до чистої ноти EVO\n' "$C_BOLD" "$C_RESET"
+    printf '  🟢 %s[151]%s Створити чернетку Ad Contract\n' "$C_BOLD" "$C_RESET"
+    printf '  🟢 %s[152]%s План відкату EVO (read-only)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[154]%s Менеджер посилань (Тунель)\n' "$C_BOLD" "$C_RESET"
     printf '\n'
     printf '%s\n' "${C_MAGENTA}  ─── NEURO / AUTOMATION ───${C_RESET}"
