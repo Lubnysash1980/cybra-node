@@ -71,6 +71,48 @@ def verify_item(item: dict, source: str, blocks: dict[int, str]) -> dict:
     return {"id": item_id, "handlerStatus": status, "handlerEvidence": evidence}
 
 
+def sync_catalog() -> None:
+    """Refresh handler evidence and legacy mappings from the actual menu source."""
+    source_bytes = MENU.read_bytes()
+    source = source_bytes.decode("utf-8")
+    inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+    contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+    blocks = dispatch_blocks(source)
+    verified = [verify_item(item, source, blocks) for item in inventory["items"]]
+    for item, evidence in zip(inventory["items"], verified):
+        item["handlerStatus"] = evidence["handlerStatus"]
+        item["handlerEvidence"] = evidence["handlerEvidence"]
+    inventory.setdefault("source", {})["blobSha"] = git_blob_sha(source_bytes)
+
+    menu_by_id = {int(item["id"]): item for item in inventory["items"]}
+    for item in contracts["items"]:
+        if item.get("type") != "legacy-menu-action":
+            continue
+        menu_item = menu_by_id.get(int(item["id"].split("-")[-1]))
+        if menu_item:
+            item["name"] = menu_item.get("name")
+            item["handler"] = menu_item.get("handler")
+            item["handlerStatus"] = menu_item.get("handlerStatus")
+            item["menuItemId"] = int(menu_item["id"])
+            present = item["handlerStatus"] in {"static_function_present", "static_script_present"}
+            item["status"] = "static-handler-present" if present else "missing-handler"
+        else:
+            item["handler"] = None
+            item["handlerStatus"] = "no_current_menu_entry"
+            item["status"] = "catalog-only-no-menu-entry"
+
+    summary = contracts.setdefault("summary", {})
+    summary["totalEntries"] = len(contracts["items"])
+    summary["legacyMenuActions"] = sum(x.get("type") == "legacy-menu-action" for x in contracts["items"])
+    summary["soliditySources"] = sum(x.get("type") == "solidity-source" for x in contracts["items"])
+    summary["automationModules"] = sum(x.get("type") == "automation-module" for x in contracts["items"])
+    summary["deployedVerified"] = sum(bool(x.get("deployment", {}).get("verified")) for x in contracts["items"])
+    summary["proposals"] = sum(x.get("type") == "proposal" for x in contracts["items"])
+
+    INVENTORY.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    CONTRACTS.write_text(json.dumps(contracts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def build_report() -> dict:
     source_bytes = MENU.read_bytes()
     source = source_bytes.decode("utf-8")
@@ -124,6 +166,8 @@ def main() -> int:
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    if args.write:
+        sync_catalog()
     report = build_report()
     if args.write:
         REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -137,7 +181,17 @@ def main() -> int:
             return 1
         inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
         contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
-        menu_by_id = {int(x["id"]): x for x in inventory["items"]}
+        if inventory.get("source", {}).get("blobSha") != report["source"]["blobSha"]:
+            print("menu inventory source SHA is stale")
+            return 1
+        inventory_by_id = {int(x["id"]): x for x in inventory["items"]}
+        for evidence in report["items"]:
+            item = inventory_by_id.get(int(evidence["id"]))
+            if (not item or item.get("handlerStatus") != evidence["handlerStatus"]
+                    or item.get("handlerEvidence") != evidence["handlerEvidence"]):
+                print(f"menu inventory handler status is stale: {evidence['id']}")
+                return 1
+        menu_by_id = inventory_by_id
         for item in contracts["items"]:
             if item.get("type") != "legacy-menu-action":
                 continue
