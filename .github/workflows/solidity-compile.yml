@@ -204,6 +204,7 @@ jobs:
           print(f"CATALOG_OK items={len(catalog['items'])} MENU_OK dispatch={len(dispatch)}")
           PY
           python3 catalog/audit_handlers.py --check
+          python3 modules/module_408_menu_tester/tester.py test
       - name: Test adaptive seven-level complexity controller
         run: python3 bin/test_cybra_7levels.py -v
       - name: Run NEURO and menu tester unit tests
