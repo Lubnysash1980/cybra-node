@@ -20,6 +20,16 @@ def _mutations_allowed():
     return os.environ.get("CYBRA_ALLOW_MENU_TESTER_MUTATIONS") == "1"
 
 
+def _atomic_write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        stream.write(content)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
 def _run(cmd, timeout=10):
     if not isinstance(cmd, (list, tuple)) or not cmd or any(not isinstance(x, str) for x in cmd):
         return 1, "argv must be a non-empty string list"
@@ -148,7 +158,7 @@ def fix_stage_1():
     for a, b in [("CYBRA/CYBRA", "CYBRA"), ("$HOME/CYBRA/CYBRA", "$HOME/CYBRA")]:
         c = s.count(a)
         if c: s = s.replace(a, b); n += c
-    if n: TUI.write_text(s)
+    if n: _atomic_write(TUI, s)
     return n, f"замін: {n}"
 
 def fix_stage_2():
@@ -169,7 +179,7 @@ def fix_stage_2():
             seen[mid] = True
         out.append(line)
     if removed:
-        TUI.write_text("\n".join(out))
+        _atomic_write(TUI, "\n".join(out))
     return removed, f"видалено дублікатів: {removed}"
 
 def fix_stage_3():
@@ -193,7 +203,7 @@ def fix_stage_6():
     if not _mutations_allowed(): return 0, "blocked: explicit mutation gate required"
     PUB = H / "public/modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
     if PUB.exists():
-        PUB.write_text(TUI.read_text())
+        _atomic_write(PUB, TUI.read_text())
         return 0, "PUB синхронізовано"
     return 0, "PUB відсутній"
 
