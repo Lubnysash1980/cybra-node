@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 SPEC = importlib.util.spec_from_file_location("cybra_evolve", HERE / "evolve.py")
 evolve = importlib.util.module_from_spec(SPEC)
