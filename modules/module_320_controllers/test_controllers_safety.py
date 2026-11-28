@@ -69,7 +69,7 @@ class ControllerSafetyTests(unittest.TestCase):
                 ok, message = controllers.c_backend()
             self.assertTrue(ok)
             self.assertIn("1/1 online", message)
-            kill.assert_called_once_with(2345)
+            kill.assert_called_once_with(2345, 0)
 
     def test_backend_rejects_pid_with_unrelated_command_line(self):
         import json
