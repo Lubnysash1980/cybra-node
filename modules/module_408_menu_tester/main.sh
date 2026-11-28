@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-D="$HOME/CYBRA/modules/module_408_menu_tester"
+D="${CYBRA_ROOT:-$HOME/CYBRA}/modules/module_408_menu_tester"
 B=$'\e[36m'; G=$'\e[32m'; Y=$'\e[33m'; N=$'\e[0m'
 while :; do
   clear
