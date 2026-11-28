@@ -3,7 +3,7 @@
 import json, os, re, subprocess, sys, time
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 TUI = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
 D = Path(__file__).resolve().parent
