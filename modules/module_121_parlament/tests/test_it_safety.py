@@ -70,7 +70,7 @@ class ParliamentITSafetyTests(unittest.TestCase):
     def test_git_commit_never_stages_everything(self):
         source = (MODULE_DIR / "actions.py").read_text(encoding="utf-8")
         self.assertNotIn("git add -A", source)
-        self.assertIn("git diff", source)
+        self.assertIn('"diff", "--cached", "--quiet"', source)
 
 
 
