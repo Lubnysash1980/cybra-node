@@ -128,6 +128,7 @@ jobs:
             modules/module_405_task_engine \
             modules/module_408_menu_tester \
             modules/module_500_neuro \
+            modules/module_96_evo7 \
             modules/module_114_autonode \
             modules/module_121_parlament \
             evolution_dashboard/server.py
@@ -189,6 +190,7 @@ jobs:
         run: python3 bin/test_cybra_7levels.py -v
       - name: Run NEURO and menu tester unit tests
         run: |
+          python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v
