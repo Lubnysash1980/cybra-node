@@ -25,6 +25,7 @@ STATE = NEURO_DIR / "cycle"
 TASK_DIR = MODULES / "module_405_task_engine" / "data" / "tasks"
 PARLIAMENT_TASK_DIR = MODULES / "module_121_parlament" / "data" / "tasks"
 MAX_TASKS = 5000
+MAX_REPAIR_ATTEMPTS = 3
 TASK_ID_RE = re.compile(r"\bT-\d+-[a-f0-9]{8}\b", re.I)
 TERMINAL = {"done", "completed", "applied", "closed", "resolved"}
 FAILED = {"failed", "test_failed", "error", "crashed", "cancelled", "abandoned"}
@@ -118,6 +119,15 @@ def map_tasks_to_commits(tasks: list[dict[str, Any]], index: dict[str, Any]) -> 
                        "mapping_status": "mapped" if matches else "unmapped"})
     return mapped
 
+def _attempt_count(task: dict[str, Any]) -> int:
+    raw = task.get("attempts", task.get("retry_count", 0))
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError, OverflowError):
+        # Invalid retry metadata must not reset the retry budget.
+        return MAX_REPAIR_ATTEMPTS
+
+
 def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Create assistance recommendations without mutating historical task records."""
     queue = []
@@ -128,13 +138,17 @@ def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         issue = task.get("issue") if isinstance(task.get("issue"), dict) else {}
         target = str(task.get("target") or issue.get("target") or "")
         record = task.get("_record_path")
+        attempts = _attempt_count(task)
         category, action, reason = "review", "manual_review", "status requires inspection"
-        if status in BLOCKED or any(x in status for x in ("permission", "limit", "constraint", "veto")):
+        if status in FAILED or any(x in status for x in ("fail", "crash", "timeout")):
+            if attempts >= MAX_REPAIR_ATTEMPTS:
+                category, action, reason = "blocked_assistance", "retry_budget_exhausted_manual_review", "repair retry budget exhausted; request human/Parliament assistance"
+            else:
+                category, action, reason = "neuro_repair_candidate", "create_new_neuro_patch_and_parliament_proposal", "retry only after diagnosis; source changes require NEURO + Parliament approval"
+        elif status in BLOCKED or any(x in status for x in ("permission", "limit", "constraint", "veto")):
             category, action, reason = "blocked_assistance", "request_required_approval_or_missing_input", "blocked by policy, permission, vote, or external prerequisite; do not bypass"
         elif status in STALE or any(x in status for x in ("obsolete", "irrelevant", "deprecated")):
             category, action, reason = "stale_revalidation", "revalidate_scope_and_acceptance_criteria", "re-check whether the task is still relevant before reopening"
-        elif status in FAILED or any(x in status for x in ("fail", "crash", "timeout")):
-            category, action, reason = "neuro_repair_candidate", "create_new_neuro_patch_and_parliament_proposal", "retry only after diagnosis; source changes require NEURO + Parliament approval"
         elif status in {"created", "new", "pending", "in_progress", "running", "awaiting_approval", "skip_no_sandbox"}:
             category, action, reason = "unfinished", "resume_from_last_verified_checkpoint", "preserve prior evidence and continue from last verified stage"
         if category == "neuro_repair_candidate" and target:
@@ -145,7 +159,7 @@ def classify_recovery(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 category, action, reason = "stale_revalidation", "revalidate_missing_target", "target file no longer exists; do not recreate blindly"
         queue.append({"task_id": task["_task_id"], "record": record, "status": status,
                       "target": target, "category": category, "next_action": action,
-                      "reason": reason, "attempts": int(task.get("attempts", task.get("retry_count", 0)) or 0)})
+                      "reason": reason, "attempts": attempts})
     return queue
 
 def _json_command(script: Path, *args: str, timeout: int = 120, output_limit: int = 12000) -> dict[str, Any]:
