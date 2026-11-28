@@ -50,6 +50,8 @@ class PMSupervisorSafetyTests(unittest.TestCase):
             args, kwargs = popen.call_args
             self.assertEqual(args[0], ["python3", "worker.py", "--label", "hello world"])
             self.assertIs(kwargs["shell"], False)
+            self.assertEqual(kwargs["env"]["PARLAMENT_ALLOW_MUTATIONS"], "0")
+            self.assertEqual(kwargs["env"]["CYBRA_ALLOW_TESTNET_DEPLOY"], "0")
             self.assertEqual((root / "run" / "worker.pid").read_text(), "12345")
 
     def test_pid_file_reuse_is_not_accepted_without_command_identity(self):
