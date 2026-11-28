@@ -107,44 +107,59 @@ def _dev_pct(current, base):
         return 0 if current == 0 else 100
     return (current - base) / abs(base) * 100
 
-def detect(current, baseline):
-    """Повертає список відхилень."""
+def assess(current, baseline):
+    """Classify changes in both directions using each metric's configured good direction."""
     c = cfg()
-    metrics_cfg = c["metrics"]
+    threshold = float(c.get("threshold_pct", 3.0))
     base_m = baseline.get("metrics", {})
-    out = []
-    for key, mc in metrics_cfg.items():
-        if key not in current or current[key] is None: continue
-        if key not in base_m or base_m[key] is None: continue
-        cur = current[key]; b = base_m[key]
-        # для bool — просто порівнюємо
-        if isinstance(cur, bool) or isinstance(b, bool):
-            if cur != b:
-                out.append({"metric": key, "current": cur, "baseline": b,
-                            "deviation_pct": 100.0, "dir": mc["dir"],
-                            "severity": "warn", "weight": mc["weight"]})
+    improvements, regressions = [], []
+    for key, mc in c["metrics"].items():
+        if key not in current or current[key] is None or key not in base_m or base_m[key] is None:
             continue
-        try:
-            cur_f = float(cur); b_f = float(b)
-        except Exception: continue
-        # Ігноруємо дрібні абсолютні зміни (< min_delta) — це шум
-        min_delta = c.get("min_abs_delta", {}).get(key, 0)
-        if min_delta and abs(cur_f - b_f) < min_delta:
+        cur, base = current[key], base_m[key]
+        direction = mc.get("dir", "stable")
+        if direction == "stable" or cur == base:
             continue
-        dev = _dev_pct(cur_f, b_f)
-        # визначаємо чи це погане відхилення
-        is_bad = (
-            (mc["dir"] == "up_good" and dev < -c["threshold_pct"]) or
-            (mc["dir"] == "down_good" and dev > c["threshold_pct"])
-        )
-        if is_bad:
-            sev = "critical" if abs(dev) > c["critical_pct"] else "warn"
-            out.append({
-                "metric": key, "current": cur, "baseline": b,
-                "deviation_pct": round(dev, 2), "dir": mc["dir"],
-                "severity": sev, "weight": mc["weight"]
-            })
-    return out
+        if isinstance(cur, bool) or isinstance(base, bool):
+            if direction == "up_good":
+                improved = bool(cur) and not bool(base)
+            elif direction == "down_good":
+                improved = not bool(cur) and bool(base)
+            else:
+                continue
+            deviation = 100.0
+        else:
+            try:
+                cur_f, base_f = float(cur), float(base)
+            except (TypeError, ValueError):
+                continue
+            min_delta = c.get("min_abs_delta", {}).get(key, 0)
+            if min_delta and abs(cur_f - base_f) < min_delta:
+                continue
+            deviation = _dev_pct(cur_f, base_f)
+            if direction == "up_good":
+                improved = deviation >= threshold
+            elif direction == "down_good":
+                improved = deviation <= -threshold
+            else:
+                continue
+        entry = {"metric": key, "current": cur, "baseline": base,
+                 "deviation_pct": round(deviation, 2), "dir": direction,
+                 "weight": mc.get("weight", 1.0)}
+        if improved:
+            improvements.append({**entry, "kind": "improvement"})
+        else:
+            bad = ((direction == "up_good" and deviation <= -threshold) or
+                   (direction == "down_good" and deviation >= threshold))
+            if bad:
+                entry["severity"] = "critical" if abs(deviation) > float(c.get("critical_pct", 15.0)) else "warn"
+                regressions.append({**entry, "kind": "regression"})
+    return {"threshold_pct": threshold, "improvements": improvements,
+            "regressions": regressions}
+
+def detect(current, baseline):
+    """Backward-compatible regression-only view used by existing safety gates."""
+    return assess(current, baseline)["regressions"]
 
 # ═══════════════════════════════════════════════════════════════
 # ACTIONS при відхиленні
@@ -476,7 +491,9 @@ def cycle(dry_run=True, verbose=True):
         return {"ok": True, "phase": "baseline_init", "approved": True}
 
     # 3. detect
-    devs = detect(m, baseline)
+    assessment = assess(m, baseline)
+    devs = assessment["regressions"]
+    improvements = assessment["improvements"]
     if verbose:
         if devs:
             print(f"  {Y}виявлено відхилень: {len(devs)}{N}")
@@ -504,7 +521,8 @@ def cycle(dry_run=True, verbose=True):
                          "action":aid, "ok":ok, "msg":msg})
 
     # 5. A rolling baseline is only committed after a separate explicit approval.
-    approve_update = os.environ.get("CYBRA_APPROVE_BASELINE_UPDATE") == "1"
+    approve_update = (os.environ.get("CYBRA_APPROVE_BASELINE_UPDATE") == "1"
+                      and bool(improvements) and not devs)
     b = update_baseline(m, hist, persist=approve_update)
     if verbose:
         if approve_update:
@@ -512,8 +530,9 @@ def cycle(dry_run=True, verbose=True):
         else:
             print(f"  {DIM}candidate baseline computed; trusted baseline unchanged{N}")
 
-    save_log({"kind":"cycle", "metrics":m, "deviations":devs,
-             "actions":actions_taken, "baseline": b["metrics"]})
+    save_log({"kind":"cycle", "metrics":m, "regressions":devs,
+             "improvements":improvements, "actions":actions_taken,
+             "baseline": b["metrics"], "baseline_updated": approve_update})
     # git-tracked metrics
     try:
         import metrics_git
