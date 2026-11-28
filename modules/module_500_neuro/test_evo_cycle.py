@@ -85,6 +85,19 @@ class EvoCycleTests(unittest.TestCase):
         self.assertEqual(mod.classify_recovery([{"_task_id":"T-5-eeee5555","status":"done"}]), [])
 
 
+
+    def test_cycle_complete_requires_all_gates_and_empty_recovery_queue(self):
+        passed = {"ok": True}
+        executor = {"ok": True, "mode": "plan_only"}
+        engine = {"ok": True, "executed": True}
+        self.assertTrue(mod.cycle_is_complete(passed, passed, executor, passed, passed, engine, passed, []))
+        self.assertFalse(mod.cycle_is_complete(passed, passed, executor, passed, passed, engine, passed,
+                                               [{"task_id": "T-open"}]))
+        self.assertFalse(mod.cycle_is_complete(passed, passed, executor, passed, passed,
+                                               {"ok": True, "skipped": True}, passed, []))
+        self.assertFalse(mod.cycle_is_complete(passed, passed, {"ok": True, "mode": "run"},
+                                               passed, passed, engine, passed, []))
+
     def test_task_engine_requires_valid_stats_and_no_pending_work(self):
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "module_405_task_engine"
