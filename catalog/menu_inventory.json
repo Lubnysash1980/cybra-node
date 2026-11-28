@@ -4,7 +4,7 @@
   "branch": "feature/cybra-readonly-contract-catalog-20261128",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "a80214688ccf89da6d963de03b8e17fdaf623993"
+    "blobSha": "13a48226034fbcc68618755a1d266ce4f6fd8054"
   },
   "generatedAt": "2026-11-28",
   "totalDisplayedItems": 146,
@@ -506,16 +506,16 @@
       "name": "Пошук контракту",
       "handler": "action_search_contract",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_search_contract"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_search_contract"
     },
     {
       "id": 75,
-      "name": "Auto-fill контракту",
+      "name": "Розбір рахунку (preview)",
       "handler": "action_autofill_contract",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_autofill_contract"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_autofill_contract"
     },
     {
       "id": 76,
@@ -527,19 +527,19 @@
     },
     {
       "id": 77,
-      "name": "Перевірка платежів",
+      "name": "Статус платежу (read-only)",
       "handler": "action_check_payment",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_check_payment"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_check_payment"
     },
     {
       "id": 78,
-      "name": "Додаткові умови",
+      "name": "Додати умову (backup)",
       "handler": "action_custom_terms",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_function_definition",
-      "handlerEvidence": "action_custom_terms"
+      "handlerStatus": "static_function_present",
+      "handlerEvidence": "definition+dispatch:action_custom_terms"
     },
     {
       "id": 79,
@@ -1111,18 +1111,18 @@
     },
     {
       "id": 151,
-      "name": "Реклама (Ad Contract)",
+      "name": "Створити чернетку Ad Contract",
       "handler": "bash \"$HOME/CYBRA/modules/module_151_ad_contract/main.sh\"",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_script",
+      "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_151_ad_contract/main.sh"
     },
     {
       "id": 152,
-      "name": "Відкат до чистої ноти EVO",
+      "name": "План відкату EVO (read-only)",
       "handler": "bash \"$HOME/CYBRA/modules/module_152_rollback_evo/main.sh\"",
       "status": "dispatch-wired-unverified",
-      "handlerStatus": "missing_script",
+      "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_152_rollback_evo/main.sh"
     },
     {
