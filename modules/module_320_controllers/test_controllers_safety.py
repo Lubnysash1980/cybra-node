@@ -18,6 +18,57 @@ class ControllerSafetyTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertIn("no mutation performed", result[0][2])
 
+
+    def test_level_controller_requires_passing_unit_suite(self):
+        with patch.object(controllers, "M", Path("/repo/modules")):
+            with patch.object(controllers, "_run", return_value=(0, "OK")) as run:
+                ok, message = controllers.c_level()
+        self.assertTrue(ok)
+        self.assertIn("tests passed", message)
+        self.assertEqual(run.call_args.args[0][1:4], ["-m", "unittest", "discover"])
+
+    def test_exoskeleton_requires_matching_protected_hashes(self):
+        import hashlib
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "critical.py"
+            target.write_text("safe")
+            state = root / "modules" / "module_97_evo_controller" / "data" / "shell.json"
+            state.parent.mkdir(parents=True)
+            digest = hashlib.sha256(b"safe").hexdigest()
+            state.write_text(json.dumps({"protected": {"critical.py": {"hash": digest}}}))
+            with patch.object(controllers, "H", root), patch.object(controllers, "M", root / "modules"):
+                self.assertTrue(controllers.c_exoskeleton()[0])
+                target.write_text("changed")
+                self.assertFalse(controllers.c_exoskeleton()[0])
+
+    def test_signature_controller_fails_closed_on_invalid_json(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            evidence = root / "modules" / "module_19_contract_tui_menu" / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "C-INV-bad.json").write_text("{broken")
+            with patch.object(controllers, "H", root):
+                ok, message = controllers.c_signatures()
+        self.assertFalse(ok)
+        self.assertIn("invalid contract", message)
+
+    def test_signature_controller_fails_closed_on_unknown_status(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            evidence = root / "modules" / "module_19_contract_tui_menu" / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "C-INV-x.json").write_text(json.dumps({"cid": "x", "status": "mystery"}))
+            with patch.object(controllers, "H", root):
+                ok, message = controllers.c_signatures()
+        self.assertFalse(ok)
+        self.assertIn("invalid contract", message)
+
     def test_command_runner_disables_shell(self):
         class Result:
             returncode = 0
