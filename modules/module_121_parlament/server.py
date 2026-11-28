@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parliament as P
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8770
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else int(os.environ.get("PRL_PORT", "8770"))
 MAX_BODY = 16_384
 PID_RE = re.compile(r"PRP-[0-9]{14}-[a-f0-9]{6}\Z")
 ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\Z")
