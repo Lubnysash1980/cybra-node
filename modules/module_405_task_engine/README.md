@@ -10,6 +10,9 @@ The engine detects component issues, creates task records, copies supported targ
 - Terminal tasks may be recreated if the same issue is detected again.
 - Task records carry an issue fingerprint and an attempt counter.
 - Missing targets are not recreated blindly; they must be revalidated.
+- Sandbox source selection uses a fixed allowlist for known controller, health, menu and diagnostic components; task-provided paths are never used as copy sources.
+- Python and shell files receive syntax checks; JSON files receive parse checks. Scripts are not executed as part of sandbox audit.
+- The open-task index is built once per cycle (up to 50,000 records) to avoid repeated full-directory scans.
 - A failed sandbox test is recorded and never applied.
 
 ## Checks
