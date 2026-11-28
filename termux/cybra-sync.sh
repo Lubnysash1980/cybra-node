@@ -4,8 +4,9 @@ set -Eeuo pipefail
 ROOT="${CYBRA_HOME:-$HOME/CYBRA}"
 BRANCH="${CYBRA_BRANCH:-feature/cybra-readonly-contract-catalog-20261128}"
 REMOTE="${CYBRA_REMOTE:-origin}"
-LOG="$ROOT/logs/github-sync.log"
-BACKUPS="$ROOT/backups/pre-git-update"
+STATE="$HOME/.cybra"
+LOG="$STATE/logs/github-sync.log"
+BACKUPS="$HOME/CYBRA_BACKUPS/pre-git-update"
 mkdir -p "$(dirname "$LOG")" "$BACKUPS"
 log(){ printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 fail(){ log "ERROR: $*"; exit 1; }
