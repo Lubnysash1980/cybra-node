@@ -27,6 +27,32 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIs(run.call_args.kwargs["shell"], False)
 
+
+    def test_successful_cycle_does_not_overwrite_baseline(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "state.json"
+            metrics = {"controllers_ok": 8, "controllers_total": 8, "health": 100,
+                       "completion": 100, "processes_offline": 0, "disk_free_mb": 1000}
+            good_controllers = ([{"id": "signatures", "ok": True}],)
+            with patch.object(worker, "STATE", state_path), \
+                 patch.object(worker, "gate_status", return_value=(True, {})), \
+                 patch.object(worker, "sic_snapshot", return_value={}), \
+                 patch.object(worker, "load_mapping", return_value={"items": {}}), \
+                 patch.object(worker, "snapshot", return_value=metrics), \
+                 patch.object(worker, "load_baseline", return_value={"metrics": metrics}), \
+                 patch.object(worker, "detect_deviation", return_value=[]), \
+                 patch.object(worker, "check_controllers", return_value=(True, good_controllers[0])), \
+                 patch.object(worker, "check_health", return_value={"overall": 100}), \
+                 patch.object(worker, "check_completion", return_value=100), \
+                 patch.object(worker, "check_processes", return_value=0), \
+                 patch.object(worker, "_log"), \
+                 patch.object(worker, "save_baseline") as save:
+                result = worker.cycle(max_heal_rounds=1, verbose=False)
+            self.assertTrue(result["all_ok"])
+            save.assert_not_called()
+
+
     def test_worker_actions_disabled_by_default(self):
         with patch.dict(worker.os.environ, {}, clear=True):
             self.assertFalse(worker._worker_actions_allowed())
