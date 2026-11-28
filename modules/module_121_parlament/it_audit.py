@@ -70,6 +70,20 @@ def safety_static_checks() -> list[dict]:
                         "output": "loopback, no static file fallback, safe title rendering, bounded body and PID validation"})
     except Exception as exc:
         results.append({"name": "voting_server_hardening", "ok": False, "output": str(exc)})
+    try:
+        actions_source = (MODULE / "actions.py").read_text(encoding="utf-8")
+        watchdog_source = (MODULE / "watchdog.sh").read_text(encoding="utf-8")
+        actions_ok = ("shell=True" not in actions_source and
+                      "git add -A" not in actions_source and
+                      '"level": "veto"' in actions_source)
+        watchdog_ok = ('"${PARLAMENT_ALLOW_MUTATIONS:-0}" = "1"' in watchdog_source and
+                       'python3 "$D/health.py" check' in watchdog_source)
+        results.append({"name": "action_execution_guards", "ok": actions_ok,
+                        "output": "no shell=True, no bulk staging, undo requires veto"})
+        results.append({"name": "watchdog_safe_default", "ok": watchdog_ok,
+                        "output": "diagnostic-only default; mutations require explicit opt-in"})
+    except Exception as exc:
+        results.append({"name": "action_execution_guards", "ok": False, "output": str(exc)})
     return results
 
 
