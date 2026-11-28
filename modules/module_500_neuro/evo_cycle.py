@@ -210,6 +210,19 @@ def run_evo_gate() -> dict[str, Any]:
         return {"ok": False, "state": "error", "threshold_pct": 3.0,
                 "deviations": [], "message": f"{type(exc).__name__}: {exc}"}
 
+def run_scale_probe() -> dict[str, Any]:
+    """Read-only bit/byte/pixel metadata and hierarchical storage inventory."""
+    script = MODULES / "module_500_neuro" / "scale_probe.py"
+    result = _json_command(script, "--json", timeout=180)
+    if not result.get("ok"):
+        return result
+    payload = result["result"]
+    return {"ok": not payload.get("scan_errors") and not payload.get("limits", {}).get("files_truncated"),
+            "schema": payload.get("schema"), "units": payload.get("units"),
+            "levels": payload.get("levels"), "groups": payload.get("groups"),
+            "largest_modules": payload.get("largest_modules"),
+            "scan_errors": payload.get("scan_errors", [])}
+
 def run_task_engine(limit: int) -> dict[str, Any]:
     script = MODULES / "module_405_task_engine" / "engine.py"
     if not script.is_file():
@@ -227,12 +240,13 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     executor = run_executor_plan()
     gate = run_evo_gate()
     engine = run_task_engine(limit) if include_task_engine else {"ok": True, "skipped": True}
+    scale = run_scale_probe()
     report = {
         "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
         "components": {
             "neuro": "staged-patch-only; Parliament approval required",
             "parliament_it": audit, "operability_controller": controllers, "executor_plan": executor,
-            "task_engine": engine, "evo_3pct_gate": gate,
+            "task_engine": engine, "scale_probe": scale, "evo_3pct_gate": gate,
             "git_commit_index": {"ok": index.get("ok"), "commits_indexed": len(index.get("commits", [])),
                                  "error": index.get("error")},
         },
@@ -242,7 +256,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
         "recovery": {"items": len(recovery), "by_category": {
             key: sum(x["category"] == key for x in recovery)
             for key in sorted({x["category"] for x in recovery})}, "queue": recovery},
-        "progress": {"cycle_complete": bool(audit["ok"] and controllers["ok"] and executor["ok"] and gate["ok"] and index["ok"] and engine["ok"]),
+        "progress": {"cycle_complete": bool(audit["ok"] and controllers["ok"] and executor["ok"] and gate["ok"] and index["ok"] and engine["ok"] and scale["ok"]),
                      "live_apply": False, "restart_performed": False,
                      "next_step": "NEURO generate -> Parliament propose/approve -> NEURO apply"},
         "safety": {"source_mutation": False, "auto_approval": False, "wallet_or_contract_actions": False,
@@ -257,7 +271,9 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
                       "mapped": report["tasks"]["mapped_to_commits"], "recovery_items": len(recovery),
                       "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],
                       "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
-                      "task_engine_ok": engine["ok"], "cycle_complete": report["progress"]["cycle_complete"]},
+                      "task_engine_ok": engine["ok"], "scale_probe_ok": scale["ok"],
+                      "scale_files": scale.get("levels", [{}])[0].get("files") if scale.get("levels") else None,
+                      "cycle_complete": report["progress"]["cycle_complete"]},
                      ensure_ascii=False, indent=2))
     return report
 
