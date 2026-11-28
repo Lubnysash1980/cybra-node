@@ -20,9 +20,15 @@ class ControllerSafetyTests(unittest.TestCase):
 
 
     def test_level_controller_requires_passing_unit_suite(self):
-        with patch.object(controllers, "M", Path("/repo/modules")):
-            with patch.object(controllers, "_run", return_value=(0, "OK")) as run:
-                ok, message = controllers.c_level()
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp) / "module_96_evo7"
+            module.mkdir()
+            (module / "level_controller.py").write_text("# controller")
+            (module / "test_level_controller.py").write_text("# tests")
+            with patch.object(controllers, "M", Path(tmp)):
+                with patch.object(controllers, "_run", return_value=(0, "OK")) as run:
+                    ok, message = controllers.c_level()
         self.assertTrue(ok)
         self.assertIn("tests passed", message)
         self.assertEqual(run.call_args.args[0][1:4], ["-m", "unittest", "discover"])
