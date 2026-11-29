@@ -33,6 +33,8 @@ LEVELS = {
 def classify_complexity(ram_pct: float | None, cpu_pct: float | None,
                         disk_pct: float | None, workload_pct: float | None = None) -> tuple[int, float]:
     values = (ram_pct, cpu_pct, disk_pct, workload_pct)
+    if any(isinstance(value, bool) for value in values):
+        return 1, 100.0
     try:
         numbers = [float(value) for value in values]
     except (TypeError, ValueError, OverflowError):
