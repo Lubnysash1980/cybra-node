@@ -100,6 +100,23 @@ class ScaleProbeTests(unittest.TestCase):
             finally:
                 mod.ROOT = old_root
 
+    def test_scan_aggregates_pixel_bits_without_decoding_images(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "catalog").mkdir()
+            png = root / "catalog" / "image.png"
+            png.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00" * 8 +
+                            struct.pack(">II", 12, 8) + bytes([8, 6]))
+            old_root, old_roots = mod.ROOT, mod.SCAN_ROOTS
+            try:
+                mod.ROOT = root
+                mod.SCAN_ROOTS = ("catalog",)
+                report = mod.scan()
+            finally:
+                mod.ROOT, mod.SCAN_ROOTS = old_root, old_roots
+            self.assertEqual(report["levels"][0]["pixel_count"], 96)
+            self.assertEqual(report["levels"][0]["uncompressed_pixel_bits"], 3072)
+
     def test_scan_limit_is_reported_as_truncated(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
