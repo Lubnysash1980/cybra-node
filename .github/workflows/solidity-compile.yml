@@ -34,6 +34,8 @@ on:
       - "readiness/**"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
+      - "bin/cybra-7levels-pm2.py"
+      - "bin/test_cybra_7levels.py"
 
 jobs:
   compile:
