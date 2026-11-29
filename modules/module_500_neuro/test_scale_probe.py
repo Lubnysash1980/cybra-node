@@ -17,6 +17,20 @@ class ScaleProbeTests(unittest.TestCase):
         self.assertEqual(result["unit"], "MiB")
         self.assertEqual(result["value"], 1.0)
 
+    def test_workload_bytes_raise_complexity_level(self):
+        telemetry = {"telemetry_complete": True, "ram_pct": 20,
+                     "cpu_pct": 15, "disk_pct": 30}
+        low = mod.derive_complexity(1024, 1024 * 1024, telemetry)
+        high = mod.derive_complexity(950 * 1024, 1024 * 1024, telemetry)
+        self.assertEqual(low["level"], 7)
+        self.assertEqual(high["level"], 1)
+        self.assertEqual(high["workload_pct_of_available_ram"], 90.599)
+
+    def test_missing_or_stale_telemetry_fails_closed(self):
+        result = mod.derive_complexity(1024, 1024 * 1024, None)
+        self.assertEqual(result["level"], 1)
+        self.assertFalse(result["telemetry_complete"])
+
     def test_png_pixel_dimensions_are_metadata_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.png"
