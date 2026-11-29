@@ -188,8 +188,8 @@ def process_raw(raw):
             # Keep item in processing for crash recovery; retry after a short delay.
             log(f"event {eid} failed attempt {attempts}/{MAX_ATTEMPTS}: {exc}")
             time.sleep(min(2 ** attempts, 30))
-            ack(raw)
             redis("LPUSH", QUEUE, json.dumps(event, ensure_ascii=False))
+            ack(raw)
 
 def main():
     LOG.parent.mkdir(parents=True, exist_ok=True)
