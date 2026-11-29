@@ -14,7 +14,7 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
   - 14 Solidity source files (source presence is not deployment proof).
   - 5 automation modules awaiting validation.
 - TUI audit: 146 displayed items, 145 dispatch cases, 0 duplicate dispatch IDs.
-- Solidity test files: 11, tracked separately from deployable source.
+- Solidity test files: 12, tracked separately from deployable source.
 - Confirmed on-chain deployments in the catalog audit: 0.
 - Remaining catalog capacity: 318 records, to be added only when each item has a real source, purpose, and status.
 - Existing static read-only UI: `catalog/index.html`, data: `catalog/contracts.json`, menu inventory: `catalog/menu_inventory.json`.
@@ -34,7 +34,15 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 | Node / PM2 | `docs/CYBRA_NODE_MAP.md`, `docs/CYBRA_NODE_INVENTORY.json`, `ecosystem.config.js` | 4 PM2 source entries and 8 control-plane components mapped; live Termux state unknown | Expand recursive file/dependency map; reconcile against a backed-up PM2 snapshot only; do not restart, stop, delete, or rewrite PM2 |
 | Domain connection | No live DNS/TLS/HTTP verification in this repository audit | Unverified | Verify DNS, TLS, reverse proxy and health endpoint before claiming connected |
 
-## Node mapping findings (2026-11-29)\n\n- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.\n- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.\n- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.\n- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.\n- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.\n- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.\n- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.\n\n## Required evidence labels
+## Node mapping findings (2026-11-29)\n\n- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.\n- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.\n- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.\n- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.\n- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.\n- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.\n- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.\n\n## Contract mapping findings (2026-11-29)
+
+- Structured source inventory: `docs/CYBRA_CONTRACT_INVENTORY.json`; human-readable map: `docs/CYBRA_CONTRACT_MAP.md`.
+- Exact Solidity paths mapped: 10 files in `src/` and 4 in `modules/module_124_timelock`, `module_125_anchor`, `module_137_escrow`, and `module_147_reputation_v2`.
+- Recursive tree scan found 12 Solidity test files (the existing catalog README count of 11 was corrected); no tests were executed in this mapping pass.
+- V2Pool/V3Pool: no obvious PancakeSwap/V2/V3/pool/router/factory/quoter/position-manager paths found in the tracked tree path scan. Content-level search and historical branch reconciliation remain open; do not infer implementation or deployment.
+- Token module path located: `modules/module_133_tokens/`; source/runtime/on-chain state still requires mapping.
+
+## Required evidence labels
 
 - `source-present`: file exists in Git.
 - `static-check-passed`: parser/linter/schema check passed.
