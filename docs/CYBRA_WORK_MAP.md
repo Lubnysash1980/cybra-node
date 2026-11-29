@@ -113,3 +113,12 @@ This map records what was verified in GitHub files during this pass. It does not
 - Confirmed placeholder handlers: module 217's dispatch/optimization actions and module 232's route-optimization actions print placeholders rather than implementing nearest-driver or road-route algorithms.
 - Main ecosystem config declares substantially more PM2 processes than the four-process recovery inventory, and uses a different root expression. These are branch/configuration differences; neither proves the phone's live process table.
 - Taxi runtime, Redis connectivity, geolocation, routing provider, payments, and live dispatch remain unverified. Do not restart or modify production PM2 from this mapping result.
+
+
+## Taxi implementation gate (2026-11-30)
+
+- Added `docs/CYBRA_TAXI_IMPLEMENTATION_GATES.md` on this feature branch.
+- Inspected the exact main-branch taxi worker, modules 217/232 and PM2 ecosystem source. Confirmed destructive `RPOP`, weak event-shape validation, glob-based module lookup, swallowed Redis errors, and placeholder dispatch/routing actions.
+- The implementation-gates document specifies atomic claim/ack, at-least-once delivery with idempotent handlers, dead-lettering, event schema, exact-path allowlisting, nearest-driver acceptance tests and a route-provider contract.
+- Important branch boundary: these taxi runtime source files are confirmed on `main` but are not present at the same paths on this mapping branch. No claim is made that their code has been repaired. Next step is a reviewed, isolated source transplant followed by tests; do not merge the divergent PancakeSwap V3 branch or touch live PM2.
+- Evidence status remains: source-present only; no taxi patch tests or Termux runtime verification have been performed.
