@@ -156,6 +156,7 @@ def scan() -> dict:
     files = []
     errors = []
     directory_count = 0
+    scan_truncated = False
 
     def walk_error(exc):
         errors.append({"path": getattr(exc, "filename", None) or "unknown", "error": type(exc).__name__})
@@ -173,8 +174,9 @@ def scan() -> dict:
                 for name in sorted(names):
                     candidates.append(Path(current) / name)
                     if len(candidates) + len(files) >= MAX_FILES:
+                        scan_truncated = True
                         break
-                if len(candidates) + len(files) >= MAX_FILES:
+                if scan_truncated:
                     break
         for path in candidates:
             try:
@@ -211,13 +213,13 @@ def scan() -> dict:
         "schema": "cybra.scale-probe.v1",
         "root": str(ROOT),
         "read_only": True,
-        "limits": {"max_files": MAX_FILES, "files_truncated": len(files) >= MAX_FILES},
+        "limits": {"max_files": MAX_FILES, "files_truncated": scan_truncated or len(files) >= MAX_FILES},
         "units": {"base": 1024, "size": size_unit(total_bytes)},
         "complexity": complexity,
         "levels": [
             {"level": 0, "name": "raw_bits_and_pixels", "files": len(files),
              "bits": total_bytes * 8, "image_files": image_count, "pixel_count": pixels,
-             "note": "pixel dimensions are metadata-only for PNG/GIF; no pixel decoding"},
+             "note": "pixel dimensions are metadata-only for PNG/GIF/JPEG; no pixel decoding"},
             {"level": 1, "name": "file_and_directory", "directories": total_dirs,
              "files": len(files), "bytes": total_bytes},
             {"level": 2, "name": "module", "groups": dict(sorted(module_totals.items()))},
