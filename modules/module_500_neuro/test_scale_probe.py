@@ -32,6 +32,13 @@ class ScaleProbeTests(unittest.TestCase):
         self.assertEqual(result["level"], 1)
         self.assertFalse(result["telemetry_complete"])
 
+    def test_boolean_resource_metrics_are_invalid(self):
+        telemetry = {"telemetry_complete": True, "ram_pct": True,
+                     "cpu_pct": 10, "disk_pct": 20}
+        result = mod.derive_complexity(1024, 1024 * 1024, telemetry)
+        self.assertEqual(result["level"], 1)
+        self.assertFalse(result["telemetry_complete"])
+
     def test_png_pixel_dimensions_are_metadata_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.png"
