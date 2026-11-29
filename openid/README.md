@@ -1,42 +1,59 @@
 # CYBRA GitHub OAuth / OpenID
 
-GitHub OAuth login and first-time user registration for the CYBRA node. The server stores a minimal local user profile in `openid/data/users.json`; it does not store GitHub access tokens.
+GitHub OAuth login and first-time registration for the CYBRA node.
 
 ## Requirements
-- Node.js 18+ (Node 20+ recommended)
-- GitHub OAuth App
+- Node.js 18+ (Node 20+ recommended; the service uses the built-in fetch API).
+- A GitHub OAuth App.
 
-## Configure
-1. From the repository root, copy `openid/.env.example` to `openid/.env`.
-2. Create an OAuth App in GitHub Developer settings.
-3. Set the callback URL to exactly `BASE_URL/auth/github/callback`.
-4. Fill in `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and a random `JWT_SECRET` of at least 32 characters.
-5. Keep `openid/.env` private; never commit credentials.
+## Local setup in Termux
+From the repository root:
 
-## Run in Termux
 ```sh
 cd ~/CYBRA
-npm install
 cp openid/.env.example openid/.env
-nano openid/.env
+node -e "const fs=require('fs'),c=require('crypto');const p='openid/.env';let s=fs.readFileSync(p,'utf8');s=s.replace(/^JWT_SECRET=.*$/m,'JWT_SECRET='+c.randomBytes(48).toString('hex'));fs.writeFileSync(p,s,{mode:0o600});"
+chmod 600 openid/.env
+```
+
+Edit `openid/.env` and set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. For local-only testing keep:
+
+- `BASE_URL=http://127.0.0.1:8787`
+- GitHub OAuth App callback URL: `http://127.0.0.1:8787/auth/github/callback`
+
+Install and run:
+
+```sh
+npm install
 npm run oauth
 ```
 
 In another Termux session:
+
 ```sh
-curl -i http://127.0.0.1:8787/health
+curl -fsS http://127.0.0.1:8787/health
 ```
 
-Open `http://127.0.0.1:8787/auth/github` in a browser to register or sign in.
-- `GET /health` — health check
-- `GET /auth/github` — start OAuth
-- `GET /auth/github/callback` — validate OAuth response and create/update local user
-- `GET /api/me` — authenticated profile
-- `POST /auth/logout` — clear session cookie
+Open `http://127.0.0.1:8787/` in the same device browser and select **Увійти або зареєструватися через GitHub**. A localhost callback is suitable only for local testing; GitHub must be able to reach the callback URL from the browser's network path. If the OAuth provider cannot reach localhost, deploy behind a properly configured HTTPS reverse proxy or trusted tunnel.
 
-## Security and deployment
-- OAuth state is signed and checked on callback; requests are rate-limited.
-- GitHub access token is used server-side only to read the profile and is not persisted or returned.
-- Session is an HttpOnly, SameSite=Lax cookie; HTTPS deployments also set Secure.
-- Local bind is `127.0.0.1`. For public use, deploy behind HTTPS with a reviewed reverse proxy; do not expose the Termux development server directly.
-- This module authenticates GitHub identity. CYBRA roles, node permissions, and contract permissions must be implemented separately before granting privileged access.
+## Public deployment
+- Set `BASE_URL` to the exact public HTTPS origin, without a path or trailing route.
+- Set the GitHub OAuth App callback URL to `BASE_URL/auth/github/callback` exactly.
+- Set `HOST=127.0.0.1` when a reverse proxy runs on the same machine. Only bind to `0.0.0.0` when the deployment network and firewall are deliberately configured.
+- Keep `openid/.env` private and never commit OAuth credentials.
+- Back up `openid/data/users.json` securely; it contains account profile records.
+
+## Routes
+- `GET /health` — health check.
+- `GET /auth/github` — start OAuth.
+- `GET /auth/github/callback` — validate state, exchange code, and create/update the local user.
+- `GET /api/me` — authenticated profile.
+- `POST /auth/logout` — clear session cookie.
+
+## Security notes
+- OAuth state is HMAC-signed and checked on callback.
+- The GitHub access token is used only server-side and is not stored.
+- Sessions use HttpOnly, SameSite=Lax cookies; HTTPS deployments also set Secure.
+- Session JWTs are restricted to HS256 and validated for issuer and audience.
+- User records are written with restrictive local file permissions.
+- This module authenticates GitHub identity only. Do not grant node, wallet, contract, or administrator privileges until a separate authorization/roles policy is implemented and reviewed.
