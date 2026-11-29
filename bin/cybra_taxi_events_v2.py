@@ -70,10 +70,9 @@ def persist_result(event: dict, result: dict) -> None:
               "processed_at": datetime.now(timezone.utc).isoformat(),
               "result": result}
     payload = json.dumps(record, ensure_ascii=False, separators=(",", ":"))
-    # Persist audit/result before acknowledging the processing-list item.
-    redis("RPUSH", RESULTS, payload)
-    redis("SET", DONE_PREFIX + event["id"], "1", "EX", "2592000")
-    redis("HDEL", RETRY_KEY, event["id"])
+    # Persist result, dedupe marker and retry cleanup atomically before queue acknowledgement.
+    script = "redis.call('RPUSH', KEYS[1], ARGV[1]); redis.call('SET', KEYS[2], '1', 'EX', ARGV[2]); redis.call('HDEL', KEYS[3], ARGV[3]); return 1"
+    redis("EVAL", script, "3", RESULTS, DONE_PREFIX + event["id"], RETRY_KEY, payload, "2592000", event["id"])
 
 def process_raw(raw: str) -> bool:
     try:
