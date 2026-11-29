@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import struct
+from datetime import datetime, timezone
 from collections import defaultdict
 from pathlib import Path
 
@@ -83,6 +84,61 @@ def image_pixels(path: Path) -> int | None:
     return None
 
 
+def derive_complexity(total_bytes: int, available_ram_bytes: int | None,
+                      telemetry: dict | None) -> dict:
+    """Recommend a bounded level from measured workload footprint + fresh server telemetry."""
+    keys = ("ram_pct", "cpu_pct", "disk_pct")
+    valid = (isinstance(telemetry, dict)
+             and telemetry.get("telemetry_complete") is True
+             and all(isinstance(telemetry.get(key), (int, float))
+                     and 0 <= float(telemetry[key]) <= 100 for key in keys))
+    if not valid:
+        return {"level": 1, "name": "SAFE_MINIMAL", "pressure_pct": 100.0,
+                "workload_pct_of_available_ram": None, "telemetry_complete": False,
+                "reason": "missing_or_invalid_resource_telemetry"}
+    if not isinstance(available_ram_bytes, int) or available_ram_bytes <= 0:
+        return {"level": 1, "name": "SAFE_MINIMAL", "pressure_pct": 100.0,
+                "workload_pct_of_available_ram": None, "telemetry_complete": False,
+                "reason": "available_ram_unavailable"}
+    workload_pct = min(100.0, max(0, total_bytes) / available_ram_bytes * 100.0)
+    pressure = max(*(float(telemetry[key]) for key in keys), workload_pct)
+    thresholds = ((92, 1), (85, 2), (78, 3), (70, 4), (62, 5), (52, 6))
+    level = next((candidate for limit, candidate in thresholds if pressure >= limit), 7)
+    names = {1: "SAFE_MINIMAL", 2: "LOW", 3: "GUARDED", 4: "NORMAL",
+             5: "ADVANCED", 6: "HIGH", 7: "MAX"}
+    return {"level": level, "name": names[level], "pressure_pct": round(pressure, 1),
+            "workload_pct_of_available_ram": round(workload_pct, 3),
+            "telemetry_complete": True, "reason": "resource_and_workload_pressure"}
+
+
+def read_available_ram_bytes() -> int | None:
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def read_level_telemetry() -> dict | None:
+    path = ROOT / "state" / "7levels_state.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        stamp = data.get("updated")
+        if not isinstance(stamp, str):
+            return None
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds()
+        if age < 0 or age > 180:
+            return None
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def classify(path: Path) -> str:
     parts = path.parts
     if parts and parts[0] == "modules":
@@ -150,12 +206,14 @@ def scan() -> dict:
 
     total_bytes = sum(size for _, size, _ in files)
     total_dirs = directory_count
+    complexity = derive_complexity(total_bytes, read_available_ram_bytes(), read_level_telemetry())
     return {
         "schema": "cybra.scale-probe.v1",
         "root": str(ROOT),
         "read_only": True,
         "limits": {"max_files": MAX_FILES, "files_truncated": len(files) >= MAX_FILES},
         "units": {"base": 1024, "size": size_unit(total_bytes)},
+        "complexity": complexity,
         "levels": [
             {"level": 0, "name": "raw_bits_and_pixels", "files": len(files),
              "bits": total_bytes * 8, "image_files": image_count, "pixel_count": pixels,
