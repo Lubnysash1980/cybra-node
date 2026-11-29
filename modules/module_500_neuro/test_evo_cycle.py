@@ -161,7 +161,7 @@ class EvoCycleTests(unittest.TestCase):
                 patch.object(mod, "run_it_audit", return_value={"ok": True}),
                 patch.object(mod, "run_operability_controller", return_value={"ok": True}),
                 patch.object(mod, "run_executor_plan", return_value={"ok": True, "mode": "plan_only"}),
-                patch.object(mod, "run_evo_gate", return_value={"ok": True}),
+                patch.object(mod, "run_evo_gate", return_value={"ok": True, "state": "pass"}),
                 patch.object(mod, "run_scale_probe", return_value={"ok": True, "complexity": {"level": 1}, "levels": []}),
                 patch.object(mod, "run_task_engine", side_effect=AssertionError("L1 must not start Task Engine")),
             ]
