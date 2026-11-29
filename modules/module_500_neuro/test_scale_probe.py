@@ -50,7 +50,7 @@ class ScaleProbeTests(unittest.TestCase):
     def test_png_pixel_dimensions_are_metadata_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.png"
-            path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8))
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8) + bytes([8, 6]))
             self.assertEqual(mod.image_pixels(path), 96)
             metadata = mod.image_metadata(path)
             self.assertEqual(metadata["bits_per_pixel"], 32)
