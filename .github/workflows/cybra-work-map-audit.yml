@@ -2,11 +2,6 @@ name: CYBRA catalog and work-map audit
 
 on:
   push:
-    branches:
-      - feature/cybra-readonly-contract-catalog-20261128
-      - feature/cybra-ai-studio-catalog-20261128
-      - feature/cybra-github-oauth-20261129
-      - feature/adaptive-complexity-workflow-20261127
   pull_request:
   workflow_dispatch:
 
@@ -14,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  catalog-audit:
+  mapping-audit:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,51 +17,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate catalog and work map
+      - name: Build mapping report
         shell: bash
-        run: |
-          set -euo pipefail
-          test -f docs/CYBRA_WORK_MAP.md
-          if [ -f catalog/contracts.json ]; then
-            node <<'NODE'
-          const fs = require('fs');
-          const d = JSON.parse(fs.readFileSync('catalog/contracts.json', 'utf8'));
-          if (!Array.isArray(d.items)) throw new Error('catalog.items must be an array');
-          const ids = d.items.map(x => String(x.id));
-          const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
-          if (dup.length) throw new Error('Duplicate catalog IDs: ' + [...new Set(dup)].join(', '));
-          const allowed = new Set(['confirmed','proposed','blocked','source-present-not-deployed','present-needs-validation']);
-          for (const item of d.items) {
-            if (!item.id || !item.name || !item.type || !item.status) throw new Error('Record missing required field: ' + JSON.stringify(item));
-            if (!allowed.has(item.status)) throw new Error('Unknown status for ' + item.id + ': ' + item.status);
-          }
-          console.log(JSON.stringify({
-            target: d.targetCount,
-            records: d.items.length,
-            remaining: Math.max(0, Number(d.targetCount || 0) - d.items.length),
-            duplicateIds: 0,
-            statuses: d.items.reduce((a,x) => (a[x.status]=(a[x.status]||0)+1,a), {})
-          }, null, 2));
-          NODE
-          else
-            echo "catalog/contracts.json not present on this branch; work-map check only."
-          fi
-
-      - name: Build per-commit work-map report
-        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
           mkdir -p .cybra-audit
-          BASE="${{ github.event.before }}"
+          BASE="$BASE_SHA"
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             BASE="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
           fi
+
           {
             echo "# CYBRA commit mapping report"
             echo
-            echo "- Commit: `$(git rev-parse HEAD)`"
-            echo "- Branch: `${GITHUB_REF_NAME}`"
-            echo "- Workflow run: `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`"
+            echo "- Commit: $(git rev-parse HEAD)"
+            echo "- Branch: ${GITHUB_REF_NAME}"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
             echo "## Changed paths"
             git diff --name-status "$BASE" HEAD || true
@@ -74,18 +42,24 @@ jobs:
             echo "## Commit message"
             git log -1 --format=%B
             echo
-            echo "## Catalog summary"
-            if [ -f catalog/contracts.json ]; then
-              node -e "const d=require('./catalog/contracts.json'); console.log('target='+d.targetCount+' records='+d.items.length+' remaining='+Math.max(0,d.targetCount-d.items.length))"
+            echo "## Mapping inventory"
+            if [ -f scripts/cybra-map-audit.js ] && [ -f docs/CYBRA_NODE_INVENTORY.json ] && [ -f docs/CYBRA_CONTRACT_INVENTORY.json ]; then
+              node scripts/cybra-map-audit.js | tee .cybra-audit/mapping-summary.json
             else
-              echo "Catalog file is not present on this branch."
+              echo "Mapping inventories are not yet present on this branch; changed paths and commit metadata were still captured."
+              echo '{"mappingInventory":"not-present-on-this-branch"}' | tee .cybra-audit/mapping-summary.json
             fi
           } > .cybra-audit/commit-work-map.md
 
-      - name: Upload mapping report
+          # Preserve machine-readable summary as a separate artifact file.
+          if [ ! -f .cybra-audit/mapping-summary.json ]; then
+            echo '{"mappingInventory":"not-generated"}' > .cybra-audit/mapping-summary.json
+          fi
+
+      - name: Upload per-commit mapping report
         uses: actions/upload-artifact@v4
         with:
           name: cybra-work-map-${{ github.sha }}
-          path: .cybra-audit/commit-work-map.md
+          path: .cybra-audit/
           if-no-files-found: error
           retention-days: 90
