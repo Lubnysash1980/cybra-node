@@ -9,7 +9,7 @@ Mode: **source recovery and mapping only**. No compilation, tests, security revi
 
 The existing catalog records 14 non-test Solidity source files:
 - 10 under `src/`;
-- 4 under `modules/module_*/contracts/`.
+- 4 under exact module paths: `modules/module_124_timelock/contracts/TimeLock.sol`, `modules/module_125_anchor/contracts/Anchor.sol`, `modules/module_137_escrow/contracts/Escrow.sol`, and `modules/module_147_reputation_v2/contracts/Reputation.sol`.
 
 The catalog target of 500 is a target for **catalog records**, not a claim that 500 deployable or deployed smart contracts exist.
 
@@ -46,12 +46,12 @@ The existing catalog README identifies four additional Solidity sources by compo
 
 | Component | Known location | Exact module directory |
 |---|---|---|
-| TimeLock | `modules/module_*/contracts/` | not expanded in the current summary |
-| Anchor | `modules/module_*/contracts/` | not expanded in the current summary |
-| Escrow | `modules/module_*/contracts/` | not expanded in the current summary |
-| Reputation | `modules/module_*/contracts/` | not expanded in the current summary |
+| TimeLock | `modules/module_124_timelock/contracts/TimeLock.sol` | exact source located |
+| Anchor | `modules/module_125_anchor/contracts/Anchor.sol` | exact source located |
+| Escrow | `modules/module_137_escrow/contracts/Escrow.sol` | exact source located |
+| Reputation | `modules/module_147_reputation_v2/contracts/Reputation.sol` | exact source located |
 
-These four rows remain partially mapped until the exact module directory and filename are recorded from the repository tree. Do not invent paths.
+All four exact paths were confirmed in the recursive tracked Git tree. Their internal logic and dependencies still need file-level mapping.
 
 ## 4. Known contract relationships
 
@@ -79,7 +79,7 @@ This is a map of documented source relationships, not an independent semantic or
 
 ## 5. Tests and historical evidence
 
-The catalog README records 11 Solidity test files separately from deployable sources.
+The catalog README records 12 Solidity test files separately from deployable sources.
 The root project README states: `forge test` — `107 tests passed, 0 failed`.
 
 That test result is **README-reported historical evidence**; it was not rerun in this mapping-only pass and must not be presented as a current test run.
@@ -113,12 +113,12 @@ For every source, extend the inventory with:
 10. deployment evidence fields, left empty until independently confirmed;
 11. mapping status: `source-located`, `partially-mapped`, `test-reference-located`, or `deployment-evidence-pending`.
 
-## 8. Mapping-only next sequence
+## 8. V2Pool / V3Pool path-scan result\n\nThe recursive tracked-tree path scan at commit `8c63eb7196a7b243b5cec995700d3eede3a5658b` found no file paths containing `pancake`, `v2 pool`, `v3`, `pool`, `router`, `factory`, `quoter`, `position`, or `liquidity`. This is not a proof that no relevant implementation exists under a differently named file or in another branch. Content-level search and historical-branch reconciliation remain open.\n\nStructured source inventory: [`docs/CYBRA_CONTRACT_INVENTORY.json`](./CYBRA_CONTRACT_INVENTORY.json).\n\n## 9. Mapping-only next sequence
 
-1. Expand the four module contract paths to exact filenames.
+1. Map imports, inheritance, constructor roles and external calls for the four module contracts.
 2. Map imports, interfaces, inheritance and cross-contract calls for all 14 sources.
 3. Associate the 11 test files with their target contracts.
-4. Map V2Pool and V3Pool as separate integration surfaces; do not count SDK references as deployed pool contracts.
+4. V2Pool/V3Pool: no PancakeSwap/V2/V3/pool/router/factory/quoter/position-manager paths were found in the tracked tree path scan. Search file contents and historical branches before concluding code is absent; do not count SDK references as deployed pool contracts.
 5. Reconcile token, factory, router, quoter and position-manager source references.
 6. Link each contract record to the 500-item catalog without duplicating menu actions or test files.
 
