@@ -29,6 +29,10 @@ class SevenLevelTests(unittest.TestCase):
         self.assertEqual(levels.classify_complexity(20, 20, 20, 95), (1, 95.0))
         self.assertEqual(levels.classify_complexity(20, 20, 20, 70), (4, 70.0))
 
+    def test_malformed_telemetry_fails_closed(self):
+        self.assertEqual(levels.classify_complexity("unknown", 10, 20, 0), (1, 100.0))
+        self.assertEqual(levels.classify_complexity(10, 10, 20, float("nan")), (1, 100.0))
+
     def test_missing_telemetry_fails_closed(self):
         self.assertEqual(levels.classify_complexity(None, None, None), (1, 100.0))
 
