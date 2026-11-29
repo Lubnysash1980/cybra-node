@@ -44,6 +44,9 @@ class SevenLevelTests(unittest.TestCase):
             module.mkdir(parents=True)
             (module / "a.py").write_bytes(b"1234")
             (module / "b.py").write_bytes(b"56")
+            outside = root / "outside.bin"
+            outside.write_bytes(b"x" * 1000)
+            (module / "linked.bin").symlink_to(outside)
             with patch.multiple(levels, ROOT=root, WORKLOAD_MAX_FILES=100):
                 self.assertEqual(levels.read_workload_bytes(), 6)
             with patch.multiple(levels, ROOT=root, WORKLOAD_MAX_FILES=1):
