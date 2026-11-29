@@ -49,9 +49,10 @@ def redis(*args, check=True):
         ["redis-cli", "--raw", *map(str, args)],
         capture_output=True, text=True, timeout=8
     )
-    if proc.returncode != 0 or (check and proc.stderr.strip()):
-        raise RuntimeError(proc.stderr.strip() or f"redis-cli exit {proc.returncode}")
-    return proc.stdout.rstrip("\n")
+    output = proc.stdout.rstrip("\n")
+    if proc.returncode != 0 or proc.stderr.strip() or output.startswith("ERR "):
+        raise RuntimeError(proc.stderr.strip() or output or f"redis-cli exit {proc.returncode}")
+    return output
 
 def claim():
     # LMOVE is atomic. RPOPLPUSH is the compatible fallback for older Redis.
