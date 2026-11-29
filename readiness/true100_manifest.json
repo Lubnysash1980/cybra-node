@@ -302,11 +302,13 @@
           "acceptance": [
             "Seven-level controller automated tests pass",
             "Level transitions and rollback boundaries tested",
-            "Workload footprint is measured as bytes relative to available RAM and combined with RAM/CPU/disk pressure; incomplete scans or missing telemetry fail closed to L1"
+            "Workload footprint is measured as bytes relative to available RAM and combined with RAM/CPU/disk pressure; incomplete scans or missing telemetry fail closed to L1",
+            "The PM2 complexity monitor itself records workload bytes, available RAM, and workload/RAM ratio; unreadable or truncated scans fail closed to L1"
           ],
           "evidence": [
             "Latest PR CI: seven-level controller check passed",
-            "GitHub Actions runs 46250201284 and 46250193822: compile, Foundry tests, and automation checks all passed for seven-level workload-aware controller commit 85804b674a385da48721dc8f982dd8c58ea290c6"
+            "GitHub Actions runs 46250201284 and 46250193822: compile, Foundry tests, and automation checks all passed for seven-level workload-aware controller commit 85804b674a385da48721dc8f982dd8c58ea290c6",
+            "GitHub Actions runs 46250494735 and 46250499859: all three jobs passed for bounded workload scanning, telemetry persistence, unreadable-path fail-closed behavior, and adaptive level transitions at db492879c6e882236df86a0a66c425a1710e2302"
           ]
         },
         {
