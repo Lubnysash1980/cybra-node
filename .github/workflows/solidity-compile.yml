@@ -217,6 +217,27 @@ jobs:
           PY
       - name: Test adaptive seven-level complexity controller
         run: python3 bin/test_cybra_7levels.py -v
+      - name: Run live hierarchical scale probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 modules/module_500_neuro/scale_probe.py --json > /tmp/cybra-scale-report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/cybra-scale-report.json").read_text())
+          assert report.get("schema") == "cybra.scale-probe.v1"
+          assert report.get("read_only") is True
+          assert len(report.get("levels", [])) == 8
+          assert report.get("limits", {}).get("files_truncated") is False
+          assert not report.get("scan_errors")
+          complexity = report.get("complexity", {})
+          assert 1 <= complexity.get("level", 0) <= 7
+          assert complexity.get("telemetry_complete") is False or complexity.get("level") in range(1, 8)
+          print("SCALE_PROBE_OK files={} bytes={} complexity=L{} {}".format(
+              report["levels"][0]["files"], report["units"]["size"]["bytes"],
+              complexity["level"], complexity["name"]))
+          PY
       - name: Run NEURO and menu tester unit tests
         run: |
           python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
