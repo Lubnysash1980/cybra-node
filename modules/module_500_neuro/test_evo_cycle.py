@@ -140,7 +140,7 @@ class EvoCycleTests(unittest.TestCase):
 
     def test_scale_probe_requires_complete_scan(self):
         payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 10}},
-                   "levels": [{"level": i} for i in range(8)], "groups": {},
+                   "levels": [{"level": i} for i in range(8)], "groups": {}, "complexity": {"level": 4, "name": "NORMAL"},
                    "largest_modules": [], "scan_errors": [],
                    "limits": {"files_truncated": False}}
         with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
@@ -151,7 +151,7 @@ class EvoCycleTests(unittest.TestCase):
 
     def test_scale_probe_rejects_incomplete_level_schema(self):
         payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 1}},
-                   "levels": [{"level": 0}], "groups": {}, "scan_errors": [],
+                   "levels": [{"level": 0}], "groups": {}, "complexity": {"level": 1, "name": "SAFE_MINIMAL"}, "scan_errors": [],
                    "limits": {"files_truncated": False}}
         with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
             result = mod.run_scale_probe()
@@ -159,7 +159,7 @@ class EvoCycleTests(unittest.TestCase):
 
     def test_scale_probe_truncation_blocks_cycle_gate(self):
         payload = {"schema": "cybra.scale-probe.v1", "units": {"size": {"bytes": 0}}, "levels": [{"level": i} for i in range(8)],
-                   "groups": {}, "largest_modules": [], "scan_errors": [],
+                   "groups": {}, "complexity": {"level": 1, "name": "SAFE_MINIMAL"}, "largest_modules": [], "scan_errors": [],
                    "limits": {"files_truncated": True}}
         with patch.object(mod, "_json_command", return_value={"ok": True, "result": payload}):
             result = mod.run_scale_probe()
