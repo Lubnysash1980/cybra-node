@@ -106,7 +106,6 @@ class ScaleProbeTests(unittest.TestCase):
             (root / "catalog").mkdir()
             png = root / "catalog" / "image.png"
             png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8) + bytes([8, 6]))
-                            struct.pack(">II", 12, 8) + bytes([8, 6]))
             old_root, old_roots = mod.ROOT, mod.SCAN_ROOTS
             try:
                 mod.ROOT = root
