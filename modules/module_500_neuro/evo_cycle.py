@@ -305,10 +305,12 @@ def run_task_engine(limit: int) -> dict[str, Any]:
 
 def task_limit_for_complexity(requested: int, level: int, scale_ok: bool = True) -> int:
     """Bound Task Engine work by measured server complexity; L1 never starts it."""
-    if not scale_ok or not isinstance(level, int) or isinstance(level, bool) or not 1 <= level <= 7:
+    if (not scale_ok or not isinstance(level, int) or isinstance(level, bool)
+            or not 1 <= level <= 7 or not isinstance(requested, int)
+            or isinstance(requested, bool)):
         return 0
     limits = {1: 0, 2: 1, 3: 3, 4: 5, 5: 10, 6: 20, 7: 50}
-    return min(max(0, int(requested)), limits[level])
+    return min(max(0, requested), limits[level])
 
 
 def cycle_is_complete(audit: dict[str, Any], controllers: dict[str, Any],
