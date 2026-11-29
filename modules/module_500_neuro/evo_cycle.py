@@ -339,11 +339,15 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     complexity = scale.get("complexity") if isinstance(scale, dict) else {}
     complexity_level = complexity.get("level", 1) if isinstance(complexity, dict) else 1
     effective_limit = task_limit_for_complexity(limit, complexity_level, scale.get("ok", False))
-    if include_task_engine and effective_limit > 0:
+    if not include_task_engine:
+        effective_limit = 0
+        engine = {"ok": False, "skipped": True, "effective_limit": 0,
+                  "reason": "Task Engine disabled by caller"}
+    elif effective_limit > 0:
         engine = run_task_engine(effective_limit)
     else:
-        engine = {"ok": False, "skipped": True, "effective_limit": effective_limit,
-                  "reason": "Task Engine skipped by L1/invalid scale evidence or caller"}
+        engine = {"ok": False, "skipped": True, "effective_limit": 0,
+                  "reason": "Task Engine skipped by L1 or invalid scale evidence"}
     report = {
         "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
         "components": {
