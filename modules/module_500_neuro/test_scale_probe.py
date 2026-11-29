@@ -24,7 +24,7 @@ class ScaleProbeTests(unittest.TestCase):
         high = mod.derive_complexity(950 * 1024, 1024 * 1024, telemetry)
         self.assertEqual(low["level"], 7)
         self.assertEqual(high["level"], 1)
-        self.assertEqual(high["workload_pct_of_available_ram"], 90.599)
+        self.assertEqual(high["workload_pct_of_available_ram"], 92.773)
 
     def test_missing_or_stale_telemetry_fails_closed(self):
         result = mod.derive_complexity(1024, 1024 * 1024, None)
