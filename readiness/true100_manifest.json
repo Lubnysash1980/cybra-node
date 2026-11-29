@@ -128,14 +128,16 @@
             "Identify the intended upstream repository from trusted project history",
             "Add valid .gitmodules URL only after identity is confirmed",
             "Verify pinned submodule commit exists and is reachable",
-            "CI checkout/cleanup completes without submodule metadata warnings"
+            "CI checkout/cleanup completes without submodule metadata warnings",
+            "Every gitlink is enumerated with its pinned SHA and URL status; unknown remotes remain explicit blockers rather than guessed"
           ],
           "evidence": [
             "GitHub tree reports git_module as a submodule with no submodule_git_url; .gitmodules is absent. Do not invent a remote URL.",
             "Pinned gitlink SHA b7873a391bc4677d57a38db1d49db0497e8ae7ba resolves to a commit in this same repository; its tree has no nested git_module entry",
             "Added .gitmodules URL pointing to the verified same-repository upstream and a CI step that shallow-initializes the pinned commit and verifies its SHA; latest CI confirmation pending",
             "Restored forge-std submodule URL from verified upstream foundry-rs/forge-std and made CI validate it before using the pinned commit; metrics_git still has an unidentified gitlink remote and is intentionally unresolved",
-            "CI run 46251705494 successfully initialized and verified git_module at b7873a391bc4677d57a38db1d49db0497e8ae7ba; forge-std metadata is valid and the pinned dependency test passes. metrics_git remains the sole unconfigured gitlink; CI cleanup warning identifies that exact path"
+            "CI run 46251705494 successfully initialized and verified git_module at b7873a391bc4677d57a38db1d49db0497e8ae7ba; forge-std metadata is valid and the pinned dependency test passes. metrics_git remains the sole unconfigured gitlink; CI cleanup warning identifies that exact path",
+            "Read-only bin/audit_submodules.py and CI tests now enumerate all 3 gitlinks: git_module and lib/forge-std configured; metrics_git explicitly reported missing_url. Automation check passed in run 46252078236"
           ]
         }
       ]
@@ -287,7 +289,8 @@
             "Job Controller and Controller Worker use argv-only subprocess calls; automatic recovery/healing is disabled unless explicitly opted in",
             "Hierarchical scale probe validates all eight report levels and fails closed on incomplete/truncated scans",
             "Job Controller validates argv, timeout and retry bounds; completion/failure state is atomically persisted",
-            "Pixel metadata is extracted from PNG, GIF and JPEG headers without decoding image content"
+            "Pixel metadata is extracted from PNG, GIF and JPEG headers without decoding image content",
+            "Scale reports include both decimal kbit/Mbit/Gbit/Tbit and binary Kibit/Mibit/Gibit/Tibit units in addition to byte units"
           ],
           "evidence": [
             "Shell-free runner and report-only auto-fix added; full controller accuracy unverified",
@@ -295,7 +298,8 @@
             "Scale probe integration now validates schema, eight levels, byte totals, groups, and complete traversal before passing",
             "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests",
             "Scale probe JPEG SOF header parser added with synthetic header regression test",
-            "Live CI scale-probe execution scanned 1,117 files / 17,905,684 bytes and reported bounded L1 SAFE_MINIMAL when current device telemetry was unavailable; no heavy-work recommendation was inferred"
+            "Live CI scale-probe execution scanned 1,117 files / 17,905,684 bytes and reported bounded L1 SAFE_MINIMAL when current device telemetry was unavailable; no heavy-work recommendation was inferred",
+            "Scale probe bit-unit tests and live CI scan passed; current live scan reports 1,119 files / 17,931,140 bytes and fails closed to L1 without fresh runner telemetry (run 46252078236 automation-checks)"
           ]
         },
         {
