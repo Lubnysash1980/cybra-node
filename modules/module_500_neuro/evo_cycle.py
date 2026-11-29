@@ -303,6 +303,14 @@ def run_task_engine(limit: int) -> dict[str, Any]:
             "error": None if failed == 0 and pending == 0 else
                      f"Task Engine has failed={failed}, pending/skipped={pending}"}
 
+def task_limit_for_complexity(requested: int, level: int, scale_ok: bool = True) -> int:
+    """Bound Task Engine work by measured server complexity; L1 never starts it."""
+    if not scale_ok or not isinstance(level, int) or isinstance(level, bool) or not 1 <= level <= 7:
+        return 0
+    limits = {1: 0, 2: 1, 3: 3, 4: 5, 5: 10, 6: 20, 7: 50}
+    return min(max(0, int(requested)), limits[level])
+
+
 def cycle_is_complete(audit: dict[str, Any], controllers: dict[str, Any],
                       executor: dict[str, Any], gate: dict[str, Any],
                       index: dict[str, Any], engine: dict[str, Any],
@@ -327,8 +335,15 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
     controllers = run_operability_controller()
     executor = run_executor_plan()
     gate = run_evo_gate()
-    engine = run_task_engine(limit) if include_task_engine else {"ok": True, "skipped": True}
     scale = run_scale_probe()
+    complexity = scale.get("complexity") if isinstance(scale, dict) else {}
+    complexity_level = complexity.get("level", 1) if isinstance(complexity, dict) else 1
+    effective_limit = task_limit_for_complexity(limit, complexity_level, scale.get("ok", False))
+    if include_task_engine and effective_limit > 0:
+        engine = run_task_engine(effective_limit)
+    else:
+        engine = {"ok": False, "skipped": True, "effective_limit": effective_limit,
+                  "reason": "Task Engine skipped by L1/invalid scale evidence or caller"}
     report = {
         "schema": "cybra.evo-cycle.v1", "created_at": _now(), "root": str(ROOT),
         "components": {
@@ -346,6 +361,8 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
             key: sum(x["category"] == key for x in recovery)
             for key in sorted({x["category"] for x in recovery})}, "queue": recovery},
         "progress": {"cycle_complete": cycle_is_complete(audit, controllers, executor, gate, index, engine, scale, recovery),
+                     "complexity_level": complexity_level, "task_engine_limit_requested": limit,
+                     "task_engine_limit_effective": effective_limit,
                      "live_apply": False, "restart_performed": False,
                      "next_step": "NEURO generate -> Parliament propose/approve -> NEURO apply"},
         "safety": {"source_mutation": False, "auto_approval": False, "wallet_or_contract_actions": False,
@@ -363,6 +380,7 @@ def cycle(limit: int = 10, include_task_engine: bool = True) -> dict[str, Any]:
                       "it_audit_ok": audit["ok"], "controllers_ok": controllers["ok"],
                       "executor_plan_ok": executor["ok"], "evo_gate": gate["state"],
                       "task_engine_ok": engine["ok"], "scale_probe_ok": scale["ok"],
+                      "complexity_level": complexity_level, "task_engine_limit_effective": effective_limit,
                       "scale_files": scale.get("levels", [{}])[0].get("files") if scale.get("levels") else None,
                       "cycle_complete": report["progress"]["cycle_complete"]},
                      ensure_ascii=False, indent=2))
