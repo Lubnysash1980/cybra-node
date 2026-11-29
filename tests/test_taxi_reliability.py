@@ -12,16 +12,18 @@ route = load("taxi_route", "bin/cybra_taxi_route.py")
 
 class WorkerValidationTests(unittest.TestCase):
     def event(self):
-        return {"schema_version":1,"id":"evt-1","type":"ride.created","source":"test",
-                "occurred_at":"2026-11-30T12:00:00Z","data":{"ride_id":"ride-1"}}
+        return {"schema_version":1,"id":"evt-1","type":"ai.matched","source":"test",
+                "occurred_at":"2026-11-30T12:00:00Z","data":{"ride_id":"ride-1","rider_lat":50.45,"rider_lon":30.52}}
     def test_valid_event(self): self.assertEqual(worker.valid_event(self.event()), (True, ""))
     def test_reject_array(self): self.assertFalse(worker.valid_event([])[0])
     def test_reject_unknown_type(self):
         e=self.event(); e["type"]="wallet.transfer"; self.assertFalse(worker.valid_event(e)[0])
     def test_reject_missing_ride_id(self):
-        e=self.event(); e["data"]={}; self.assertFalse(worker.valid_event(e)[0])
+        e=self.event(); e["data"]={"rider_lat":50.45,"rider_lon":30.52}; self.assertFalse(worker.valid_event(e)[0])
     def test_reject_bad_version(self):
         e=self.event(); e["schema_version"]=2; self.assertFalse(worker.valid_event(e)[0])
+    def test_reject_missing_coordinates(self):
+        e=self.event(); e["data"].pop("rider_lat"); self.assertFalse(worker.valid_event(e)[0])
 
 class DispatchTests(unittest.TestCase):
     def test_zero_distance(self): self.assertAlmostEqual(dispatch.haversine_km(50,30,50,30),0,places=6)
