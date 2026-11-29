@@ -32,10 +32,13 @@ def parse_gitlinks(raw: str) -> list[dict]:
 def parse_submodule_config(raw: str) -> dict[str, dict]:
     modules: dict[str, dict] = {}
     for line in raw.splitlines():
-        parts = line.split(None, 1)
-        if len(parts) != 2:
-            continue
-        key, value = parts
+        if "=" in line:
+            key, value = line.split("=", 1)
+        else:
+            parts = line.split(None, 1)
+            if len(parts) != 2:
+                continue
+            key, value = parts
         prefix = "submodule."
         if not key.startswith(prefix):
             continue
