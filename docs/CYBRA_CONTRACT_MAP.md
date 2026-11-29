@@ -115,7 +115,11 @@ For every source, extend the inventory with:
 
 ## 8. V2Pool / V3Pool path-scan result
 
-The recursive tracked-tree path scan at commit `8c63eb7196a7b243b5cec995700d3eede3a5658b` found no file paths containing `pancake`, `v2 pool`, `v3`, `pool`, `router`, `factory`, `quoter`, `position`, or `liquidity`. This is not a proof that no relevant implementation exists under a differently named file or in another branch. Content-level search and historical-branch reconciliation remain open.\n\nStructured source inventory: [`docs/CYBRA_CONTRACT_INVENTORY.json`](./CYBRA_CONTRACT_INVENTORY.json).\n\n## 9. Mapping-only next sequence
+The recursive tracked-tree path scan at commit `8c63eb7196a7b243b5cec995700d3eede3a5658b` found no file paths containing `pancake`, `v2 pool`, `v3`, `pool`, `router`, `factory`, `quoter`, `position`, or `liquidity`. This is not a proof that no relevant implementation exists under a differently named file or in another branch. Content-level search and historical-branch reconciliation remain open.
+
+Structured source inventory: [`docs/CYBRA_CONTRACT_INVENTORY.json`](./CYBRA_CONTRACT_INVENTORY.json).
+
+## 9. Mapping-only next sequence
 
 1. Map imports, inheritance, constructor roles and external calls for the four module contracts.
 2. Map imports, interfaces, inheritance and cross-contract calls for all 14 sources.
