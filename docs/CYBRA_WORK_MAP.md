@@ -27,7 +27,7 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 | Read-only catalog panel | `catalog/index.html` | Present | Validate JSON loading, counts, filters, mobile layout |
 | TUI/menu handlers | `docs/CYBRA_MENU_RECONCILIATION.json`, `catalog/menu_inventory.json` | 140 IDs overlap; 23 legacy IDs absent from current menu; 6 current menu IDs are not in legacy catalog; 20 legacy handler paths absent from tree | Recover/relocate missing handlers and reconcile 5 menu-only entries without deleting or renumbering entries |
 | Solidity contracts | 14 non-test Solidity sources | Source present; compilation/deployment not proven by this catalog | Run pinned compiler/tests; review access control, reentrancy, accounting; deployment requires independent chain/address/tx evidence |
-| V2Pool / PancakeSwap | `docs/CYBRA_CONTRACT_INVENTORY.json` path-scan record | No obvious V2/V3/PancakeSwap integration paths located in the tracked tree path scan; content-level and historical-branch search remain open | Locate V2 factory/router/pair and V3 factory/pool/quoter/position-manager sources before claiming implementation |
+| V2Pool / PancakeSwap | `docs/CYBRA_POOL_INTEGRATION_MAP.md`, `docs/CYBRA_CONTRACT_INVENTORY.json` | V2 not located in inspected branches; V3 read-only audit module found on separate diverged branch, not integrated | Search V2 history; review and selectively integrate the four V3 audit files without merging the 166-commit divergence |
 | Token development | repository has token-related Solidity sources | Not equivalent to live token or liquidity | Verify chain ID, source, tests, token address, pool and transaction evidence independently |
 | NEURO / 500 module | `modules/module_500_neuro/README.md` | Guarded patch workflow present; requires baseline and Parliament approval | Verify baseline, tests, proposal/apply gates; NEURO must not self-approve or deploy |
 | GitHub OAuth | `feature/cybra-github-oauth-20261129:openid/server.js`, branch package scripts | Code present; live callback not verified | Add integration tests; verify cookie/state handling, proxy/base URL, GitHub callback and user persistence without exposing secrets |
@@ -61,6 +61,13 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 - Recursive tree scan found 12 Solidity test files (the existing catalog README count of 11 was corrected); no tests were executed in this mapping pass.
 - V2Pool/V3Pool: no obvious PancakeSwap/V2/V3/pool/router/factory/quoter/position-manager paths found in the tracked tree path scan. Content-level search and historical branch reconciliation remain open; do not infer implementation or deployment.
 - Token module path located: `modules/module_133_tokens/`; source/runtime/on-chain state still requires mapping.
+
+## Pool integration branch finding (2026-11-29)
+
+- `feature/pancakeswap-v3-readonly-audit` contains `modules/module_153_pancakeswap_v3_audit/` with README, read-only audit helper, launcher and four test cases.
+- The module audits transaction/receipt and ERC-20/ERC-721 Transfer logs; it does not create or manage a pool and has no transaction-send path.
+- Branch comparison: V3 branch is 8 commits ahead / 166 behind the primary catalog branch and contains 9 changed files. Do not merge the whole branch; only consider a four-file module transplant after separate review.
+- No dedicated V2 factory/router/pair module has been located yet. See `docs/CYBRA_POOL_INTEGRATION_MAP.md`.
 
 ## Required evidence labels
 
