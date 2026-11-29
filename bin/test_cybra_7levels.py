@@ -13,17 +13,21 @@ SPEC.loader.exec_module(levels)
 class SevenLevelTests(unittest.TestCase):
     def test_pressure_maps_to_seven_levels(self):
         cases = [
-            ((95, 10, 20), 1),
-            ((88, 10, 20), 2),
-            ((80, 10, 20), 3),
-            ((72, 10, 20), 4),
-            ((64, 10, 20), 5),
-            ((54, 10, 20), 6),
-            ((40, 20, 30), 7),
+            ((95, 10, 20, 0), 1),
+            ((88, 10, 20, 0), 2),
+            ((80, 10, 20, 0), 3),
+            ((72, 10, 20, 0), 4),
+            ((64, 10, 20, 0), 5),
+            ((54, 10, 20, 0), 6),
+            ((40, 20, 30, 0), 7),
         ]
         for metrics, expected in cases:
             with self.subTest(metrics=metrics):
                 self.assertEqual(levels.classify_complexity(*metrics)[0], expected)
+
+    def test_workload_footprint_can_reduce_complexity(self):
+        self.assertEqual(levels.classify_complexity(20, 20, 20, 95), (1, 95.0))
+        self.assertEqual(levels.classify_complexity(20, 20, 20, 70), (4, 70.0))
 
     def test_missing_telemetry_fails_closed(self):
         self.assertEqual(levels.classify_complexity(None, None, None), (1, 100.0))
