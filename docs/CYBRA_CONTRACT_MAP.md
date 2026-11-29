@@ -113,11 +113,13 @@ For every source, extend the inventory with:
 10. deployment evidence fields, left empty until independently confirmed;
 11. mapping status: `source-located`, `partially-mapped`, `test-reference-located`, or `deployment-evidence-pending`.
 
-## 8. V2Pool / V3Pool path-scan result\n\nThe recursive tracked-tree path scan at commit `8c63eb7196a7b243b5cec995700d3eede3a5658b` found no file paths containing `pancake`, `v2 pool`, `v3`, `pool`, `router`, `factory`, `quoter`, `position`, or `liquidity`. This is not a proof that no relevant implementation exists under a differently named file or in another branch. Content-level search and historical-branch reconciliation remain open.\n\nStructured source inventory: [`docs/CYBRA_CONTRACT_INVENTORY.json`](./CYBRA_CONTRACT_INVENTORY.json).\n\n## 9. Mapping-only next sequence
+## 8. V2Pool / V3Pool path-scan result
+
+The recursive tracked-tree path scan at commit `8c63eb7196a7b243b5cec995700d3eede3a5658b` found no file paths containing `pancake`, `v2 pool`, `v3`, `pool`, `router`, `factory`, `quoter`, `position`, or `liquidity`. This is not a proof that no relevant implementation exists under a differently named file or in another branch. Content-level search and historical-branch reconciliation remain open.\n\nStructured source inventory: [`docs/CYBRA_CONTRACT_INVENTORY.json`](./CYBRA_CONTRACT_INVENTORY.json).\n\n## 9. Mapping-only next sequence
 
 1. Map imports, inheritance, constructor roles and external calls for the four module contracts.
 2. Map imports, interfaces, inheritance and cross-contract calls for all 14 sources.
-3. Associate the 11 test files with their target contracts.
+3. Associate the 12 test files with their target contracts.
 4. V2Pool/V3Pool: no PancakeSwap/V2/V3/pool/router/factory/quoter/position-manager paths were found in the tracked tree path scan. Search file contents and historical branches before concluding code is absent; do not count SDK references as deployed pool contracts.
 5. Reconcile token, factory, router, quoter and position-manager source references.
 6. Link each contract record to the 500-item catalog without duplicating menu actions or test files.
