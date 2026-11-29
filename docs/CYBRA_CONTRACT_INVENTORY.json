@@ -217,14 +217,14 @@
       "name": "PancakeSwap V2 pool integration",
       "status": "not-located-in-tracked-path-scan",
       "evidence": "Full tracked tree path scan found no path containing pancake, v2 pool, pair, router, or factory terms. No V2 pool implementation or integration source was identified in this pass.",
-      "next": "Search file contents and historical branches for factory/router/pair ABI, addresses and RPC adapters."
+      "next": "Search historical branches and file contents for factory/router/pair ABI, addresses and RPC adapters; do not assume this V3 audit module provides V2 support."
     },
     {
       "id": "POOL-V3",
       "name": "PancakeSwap V3 pool integration",
-      "status": "not-located-in-tracked-path-scan",
-      "evidence": "Full tracked tree path scan found no path containing pancake, v3, pool, quoter, position manager or liquidity terms. No V3 pool implementation or integration source was identified in this pass.",
-      "next": "Search file contents and historical branches for factory/pool/quoter/NonfungiblePositionManager interfaces, addresses and RPC adapters."
+      "status": "read-only-audit-found-on-separate-branch-not-integrated",
+      "evidence": "Dedicated module modules/module_153_pancakeswap_v3_audit exists on feature/pancakeswap-v3-readonly-audit at a2ab3f0a4bfe21c04713d3f9063da85a13a1f11c. It is a read-only transaction/receipt and Transfer-log audit helper; it is not present in the primary catalog branch and is not a V3 pool manager.",
+      "next": "Review and transplant only the four module files in a controlled commit; then map factory/pool/quoter/position-manager ABI/address calls separately."
     }
   ],
   "tokenModule": {
@@ -254,5 +254,6 @@
     "No deployment or chain transaction was executed.",
     "Source presence does not imply compile success, security, or deployment.",
     "V2/V3 status is based on tracked path-name scan only; code content and historical branch search remain open."
-  ]
+  ],
+  "branchIntegrationMap": "docs/CYBRA_POOL_INTEGRATION_MAP.md"
 }
