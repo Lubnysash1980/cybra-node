@@ -25,14 +25,14 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 |---|---|---|---|
 | 500-item catalog | `catalog/contracts.json`, `catalog/README.md` | 182/500 inventoried | Reconcile real module/source tree; add only unique, source-backed records; never pad with invented contracts |
 | Read-only catalog panel | `catalog/index.html` | Present | Validate JSON loading, counts, filters, mobile layout |
-| TUI/menu handlers | menu inventory reports 146 displayed / 145 dispatch cases | Static dispatch audit exists; runtime unverified | Check every handler path and execute safe non-mutating tests |
+| TUI/menu handlers | `docs/CYBRA_MENU_RECONCILIATION.json`, `catalog/menu_inventory.json` | 140 IDs overlap; 23 legacy IDs absent from current menu; 6 current menu IDs are not in legacy catalog; 20 legacy handler paths absent from tree | Recover/relocate missing handlers and reconcile 5 new menu-only modules without deleting or renumbering entries |
 | Solidity contracts | 14 non-test Solidity sources | Source present; compilation/deployment not proven by this catalog | Run pinned compiler/tests; review access control, reentrancy, accounting; deployment requires independent chain/address/tx evidence |
 | V2Pool / PancakeSwap | `docs/CYBRA_CONTRACT_INVENTORY.json` path-scan record | No obvious V2/V3/PancakeSwap integration paths located in the tracked tree path scan; content-level and historical-branch search remain open | Locate V2 factory/router/pair and V3 factory/pool/quoter/position-manager sources before claiming implementation |
 | Token development | repository has token-related Solidity sources | Not equivalent to live token or liquidity | Verify chain ID, source, tests, token address, pool and transaction evidence independently |
 | NEURO / 500 module | `modules/module_500_neuro/README.md` | Guarded patch workflow present; requires baseline and Parliament approval | Verify baseline, tests, proposal/apply gates; NEURO must not self-approve or deploy |
 | GitHub OAuth | `feature/cybra-github-oauth-20261129:openid/server.js`, branch package scripts | Code present; live callback not verified | Add integration tests; verify cookie/state handling, proxy/base URL, GitHub callback and user persistence without exposing secrets |
 | Node / PM2 | `docs/CYBRA_NODE_MAP.md`, `docs/CYBRA_NODE_INVENTORY.json`, `ecosystem.config.js` | 4 PM2 source entries and 8 control-plane components mapped; live Termux state unknown | Expand recursive file/dependency map; reconcile against a backed-up PM2 snapshot only; do not restart, stop, delete, or rewrite PM2 |
-| Domain connection | No live DNS/TLS/HTTP verification in this repository audit | Unverified | Verify DNS, TLS, reverse proxy and health endpoint before claiming connected |
+| Module recovery | `docs/CYBRA_MODULE_INVENTORY.json` | 84 module directories / 82 unique numeric IDs; duplicate IDs 111 and 412; 51 modules contain test-path entries | Map dependencies, actual test harnesses and source-backed readiness; reconcile duplicate IDs before renaming |\n| Domain connection | No live DNS/TLS/HTTP verification in this repository audit | Unverified | Verify DNS, TLS, reverse proxy and health endpoint before claiming connected |
 
 ## Node mapping findings (2026-11-29)
 
@@ -43,6 +43,15 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 - Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.
 - Module 114/121 READMEs are generated placeholders; source paths were mapped separately.
 - Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.
+
+## Module and menu recovery findings (2026-11-29)
+
+- The tracked tree contains 84 `modules/module_*` directories, all with README and at least one mapped entrypoint; this is file presence, not readiness.
+- There are 82 unique numeric module IDs. IDs 111 and 412 are duplicated by two differently named module directories each.
+- 51 module directories contain test-path entries; 4 contain Solidity source files. The inventory lists exact entrypoints, test paths, Solidity paths, state/snapshot presence and file counts.
+- The 163 legacy catalog actions and 146 current menu inventory records overlap on 140 numeric IDs. There are 23 legacy-only IDs and 6 menu-only IDs (including exit item 0).
+- Of the 23 legacy-only entries, 20 point to handler paths absent from the tracked tree and 3 have paths present but are not represented in the current menu inventory. This is a recovery queue, not proof that the functionality is permanently lost.
+- New detailed records: `docs/CYBRA_MODULE_INVENTORY.json` and `docs/CYBRA_MENU_RECONCILIATION.json`.
 
 ## Contract mapping findings (2026-11-29)
 
@@ -73,7 +82,7 @@ Never upgrade a status without its corresponding evidence.
 
 ## Next ordered tasks
 
-1. Validate this catalog's JSON schema, unique IDs, status vocabulary, and count arithmetic in CI.
+1. Validate catalog, node, module, menu and contract mapping inventories in CI.
 2. Reconcile the 163 legacy actions against actual handler definitions and file existence.
 3. Reconcile all 14 Solidity sources and 12 test files; run reproducible compiler/tests.
 4. Inventory V2 and V3 pool implementations independently; test read-only RPC and ABI compatibility.
