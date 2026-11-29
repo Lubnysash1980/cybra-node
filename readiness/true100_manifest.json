@@ -36,7 +36,8 @@
           ],
           "evidence": [
             "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653",
-            "GitHub Actions runs 46250201284 and 46250193822: all three jobs succeeded for controller/workload-scaling changes at 85804b674a385da48721dc8f982dd8c58ea290c6"
+            "GitHub Actions runs 46250201284 and 46250193822: all three jobs succeeded for controller/workload-scaling changes at 85804b674a385da48721dc8f982dd8c58ea290c6",
+            "GitHub Actions runs 46251709382 and 46251705494: compile, Foundry tests, and automation all passed for current readiness manifest, verified git_module and forge-std metadata, and adaptive workload gating at 8053ace1dd60ad27c74ecc0697030fbe5c8638c1"
           ]
         },
         {
@@ -133,7 +134,8 @@
             "GitHub tree reports git_module as a submodule with no submodule_git_url; .gitmodules is absent. Do not invent a remote URL.",
             "Pinned gitlink SHA b7873a391bc4677d57a38db1d49db0497e8ae7ba resolves to a commit in this same repository; its tree has no nested git_module entry",
             "Added .gitmodules URL pointing to the verified same-repository upstream and a CI step that shallow-initializes the pinned commit and verifies its SHA; latest CI confirmation pending",
-            "Restored forge-std submodule URL from verified upstream foundry-rs/forge-std and made CI validate it before using the pinned commit; metrics_git still has an unidentified gitlink remote and is intentionally unresolved"
+            "Restored forge-std submodule URL from verified upstream foundry-rs/forge-std and made CI validate it before using the pinned commit; metrics_git still has an unidentified gitlink remote and is intentionally unresolved",
+            "CI run 46251705494 successfully initialized and verified git_module at b7873a391bc4677d57a38db1d49db0497e8ae7ba; forge-std metadata is valid and the pinned dependency test passes. metrics_git remains the sole unconfigured gitlink; CI cleanup warning identifies that exact path"
           ]
         }
       ]
