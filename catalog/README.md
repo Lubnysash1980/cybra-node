@@ -10,6 +10,8 @@ Static, read-only catalog interface.
 - Solidity source files cataloged: 14.
 - Automation modules cataloged: 5 (`present-needs-validation`; not deployment-confirmed).
 - Current TUI inventory: 146 displayed items, 145 dispatch cases; duplicate dispatch IDs: 0.
+- Current tracked module tree: 84 module directories / 82 unique numeric IDs; duplicate IDs 111 and 412 are recorded in `docs/CYBRA_MODULE_INVENTORY.json`.
+- Legacy/current menu reconciliation: 140 matching numeric IDs, 23 legacy-only IDs and 6 current-menu-only IDs; 20 legacy handler paths are absent from this tree snapshot. See `docs/CYBRA_MENU_RECONCILIATION.json`.
 - Confirmed on-chain deployments: 0 in this repository audit.
 - Solidity test files found separately: 12 (including `test/UntestedModules.t.sol`). Test files are not counted as deployable contracts.
 
