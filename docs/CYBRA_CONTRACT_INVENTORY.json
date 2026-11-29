@@ -9,7 +9,7 @@
     "legacyMenuActions": 163,
     "soliditySourceFiles": 14,
     "automationModules": 5,
-    "solidityTestFiles": 11,
+    "solidityTestFiles": 12,
     "remainingCatalogRecords": 318,
     "confirmedDeploymentsInCatalogAudit": 0,
     "rule": "Menu actions, automation modules, test files and Solidity source files are separate record classes; none is deployment proof."
