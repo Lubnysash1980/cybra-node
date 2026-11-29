@@ -56,6 +56,8 @@ class SevenLevelTests(unittest.TestCase):
                 read_ram_pct=lambda: 20.0,
                 read_cpu_pct=lambda: 10.0,
                 read_disk_pct=lambda: 15.0,
+                read_workload_bytes=lambda: 1024,
+                read_available_ram_bytes=lambda: 1024 * 1024,
             ):
                 levels.save_state({"level": 1, "pending_level": None, "pending_count": 0})
                 first = levels.sample()
@@ -63,6 +65,8 @@ class SevenLevelTests(unittest.TestCase):
                 second = levels.sample()
                 self.assertEqual(second["level"], 7)
                 self.assertEqual(second["level_name"], "MAX")
+                self.assertEqual(second["workload_bytes"], 1024)
+                self.assertEqual(second["workload_pct"], 0.098)
 
     def test_critical_transition_creates_review_only_task(self):
         with tempfile.TemporaryDirectory() as tmp:
