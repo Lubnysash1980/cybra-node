@@ -52,6 +52,9 @@ class ScaleProbeTests(unittest.TestCase):
             path = Path(tmp) / "sample.png"
             path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + struct.pack(">II", 12, 8))
             self.assertEqual(mod.image_pixels(path), 96)
+            metadata = mod.image_metadata(path)
+            self.assertEqual(metadata["bits_per_pixel"], 32)
+            self.assertEqual(metadata["pixel_bits"], 3072)
 
 
     def test_jpeg_pixel_dimensions_are_metadata_only(self):
@@ -62,6 +65,20 @@ class ScaleProbeTests(unittest.TestCase):
                       struct.pack(">HH", 7, 9) + bytes([1]))
             path.write_bytes(header)
             self.assertEqual(mod.image_pixels(path), 63)
+            metadata = mod.image_metadata(path)
+            self.assertEqual(metadata["bits_per_pixel"], 8)
+            self.assertEqual(metadata["pixel_bits"], 504)
+
+    def test_gif_pixel_depth_is_read_from_logical_screen_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.gif"
+            # GIF89a, 10x5, global color table, 8-bit palette indices.
+            header = b"GIF89a" + struct.pack("<HH", 10, 5) + bytes([0x87, 0, 0])
+            path.write_bytes(header)
+            metadata = mod.image_metadata(path)
+            self.assertEqual(metadata["pixels"], 50)
+            self.assertEqual(metadata["bits_per_pixel"], 8)
+            self.assertEqual(metadata["pixel_bits"], 400)
 
     def test_level_telemetry_must_be_fresh(self):
         with tempfile.TemporaryDirectory() as tmp:
