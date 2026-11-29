@@ -11,7 +11,7 @@ Static, read-only catalog interface.
 - Automation modules cataloged: 5 (`present-needs-validation`; not deployment-confirmed).
 - Current TUI inventory: 146 displayed items, 145 dispatch cases; duplicate dispatch IDs: 0.
 - Confirmed on-chain deployments: 0 in this repository audit.
-- Solidity test files found separately: 11. Test files are not counted as deployable contracts.
+- Solidity test files found separately: 12 (including `test/UntestedModules.t.sol`). Test files are not counted as deployable contracts.
 
 ## Solidity source discovery
 
