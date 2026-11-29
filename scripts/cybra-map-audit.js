@@ -12,6 +12,7 @@ const required = [
   "docs/CYBRA_CONTRACT_INVENTORY.json",
   "docs/CYBRA_MODULE_INVENTORY.json",
   "docs/CYBRA_MENU_RECONCILIATION.json",
+  "docs/CYBRA_POOL_INTEGRATION_MAP.md",
   "catalog/contracts.json",
   "catalog/README.md"
 ];
@@ -81,6 +82,10 @@ if (menuMap.counts?.legacyCatalogActions !== 163 || menuMap.counts?.currentMenuI
   throw new Error("Legacy/current menu reconciliation counts do not match the mapped source data");
 }
 
+if (contractMap.integrations?.find(x => x.id === "POOL-V3")?.status !== "read-only-audit-found-on-separate-branch-not-integrated") {
+  throw new Error("V3 branch-only audit status missing from contract inventory");
+}
+
 const report = {
   catalog: {
     target: catalog.targetCount,
@@ -101,6 +106,7 @@ const report = {
     withTestFiles: moduleMap.summary.modulesWithTestFiles
   },
   menu: menuMap.counts,
+  poolMap: "docs/CYBRA_POOL_INTEGRATION_MAP.md",
   contracts: {
     soliditySources: contractMap.soliditySources.length,
     testFiles: contractMap.testFiles.length,
