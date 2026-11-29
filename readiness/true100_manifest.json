@@ -132,7 +132,8 @@
           "evidence": [
             "GitHub tree reports git_module as a submodule with no submodule_git_url; .gitmodules is absent. Do not invent a remote URL.",
             "Pinned gitlink SHA b7873a391bc4677d57a38db1d49db0497e8ae7ba resolves to a commit in this same repository; its tree has no nested git_module entry",
-            "Added .gitmodules URL pointing to the verified same-repository upstream and a CI step that shallow-initializes the pinned commit and verifies its SHA; latest CI confirmation pending"
+            "Added .gitmodules URL pointing to the verified same-repository upstream and a CI step that shallow-initializes the pinned commit and verifies its SHA; latest CI confirmation pending",
+            "Restored forge-std submodule URL from verified upstream foundry-rs/forge-std and made CI validate it before using the pinned commit; metrics_git still has an unidentified gitlink remote and is intentionally unresolved"
           ]
         }
       ]
