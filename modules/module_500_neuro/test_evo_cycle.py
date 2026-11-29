@@ -178,6 +178,37 @@ class EvoCycleTests(unittest.TestCase):
             self.assertEqual(report["progress"]["task_engine_limit_effective"], 0)
             self.assertFalse(report["progress"]["cycle_complete"])
 
+    def test_caller_can_disable_task_engine_without_false_effective_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_dir = root / "tasks"
+            parliament_dir = root / "parliament_tasks"
+            task_dir.mkdir()
+            parliament_dir.mkdir()
+            patches = [
+                patch.object(mod, "STATE", root / "cycle"),
+                patch.object(mod, "TASK_DIR", task_dir),
+                patch.object(mod, "PARLIAMENT_TASK_DIR", parliament_dir),
+                patch.object(mod, "git_commit_index", return_value={"ok": True, "commits": []}),
+                patch.object(mod, "run_it_audit", return_value={"ok": True}),
+                patch.object(mod, "run_operability_controller", return_value={"ok": True}),
+                patch.object(mod, "run_executor_plan", return_value={"ok": True, "mode": "plan_only"}),
+                patch.object(mod, "run_evo_gate", return_value={"ok": True, "state": "pass"}),
+                patch.object(mod, "run_scale_probe", return_value={"ok": True, "complexity": {"level": 7}, "levels": []}),
+                patch.object(mod, "run_task_engine", side_effect=AssertionError("caller disabled Task Engine")),
+            ]
+            for item in patches:
+                item.start()
+            try:
+                report = mod.cycle(limit=20, include_task_engine=False)
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+            engine = report["components"]["task_engine"]
+            self.assertTrue(engine["skipped"])
+            self.assertEqual(engine["effective_limit"], 0)
+            self.assertEqual(engine["reason"], "Task Engine disabled by caller")
+
     def test_task_engine_requires_valid_stats_and_no_pending_work(self):
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "module_405_task_engine"
