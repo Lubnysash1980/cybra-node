@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reliable, opt-in Taxi event worker. Requires redis-cli and an isolated Redis DB for testing."""
+"""Reliable, opt-in Taxi event worker. Run exactly one instance; requires redis-cli."""
 from __future__ import annotations
 import argparse, json, os, subprocess, sys, time
 from datetime import datetime, timezone
@@ -13,15 +13,12 @@ RESULTS = os.environ.get("CYBRA_TAXI_RESULTS", QUEUE + ":processed")
 DEAD = os.environ.get("CYBRA_TAXI_DEAD", QUEUE + ":dead")
 DONE_PREFIX = os.environ.get("CYBRA_TAXI_DONE_PREFIX", "cybra:taxi:event:done:")
 MAX_RETRIES = int(os.environ.get("CYBRA_TAXI_MAX_RETRIES", "5"))
+RETRY_KEY = os.environ.get("CYBRA_TAXI_RETRY_KEY", "cybra:taxi:event:retries")
 REDIS_CLI = os.environ.get("REDIS_CLI", "redis-cli")
 
 # Exact, reviewed paths only. No globbing or numeric-directory guessing.
 EVENT_HANDLERS = {
-    "ride.created": ("modules/module_200_book_ride/main.sh", "create"),
-    "ride.cancelled": ("modules/module_201_cancel_ride/main.sh", "cancel"),
-    "ride.accepted": ("modules/module_212_accept_ride/main.sh", "accept"),
-    "ride.completed": ("modules/module_213_complete_ride/main.sh", "complete"),
-    "ai.matched": ("modules/module_217_dispatch_nearest/main.sh", "dispatch"),
+    "ai.matched": ("bin/cybra_taxi_dispatch.py", "dispatch"),
 }
 
 def redis(*args: str, timeout: int = 5) -> str:
@@ -40,17 +37,15 @@ def valid_event(obj: Any) -> tuple[bool, str]:
     if not isinstance(source, str) or not source.strip() or len(source) > 128: return False, "source must be 1..128 chars"
     if not isinstance(data, dict): return False, "data must be an object"
     if not isinstance(obj.get("occurred_at"), str) or not obj["occurred_at"].strip(): return False, "occurred_at is required"
-    required = {
-        "ride.created": ("ride_id",),
-        "ride.cancelled": ("ride_id",),
-        "ride.accepted": ("ride_id",),
-        "ride.completed": ("ride_id",),
-        "ai.matched": ("ride_id",),
-    }[etype]
+    required = {"ai.matched": ("ride_id",)}[etype]
     for key in required:
         value = data.get(key)
         if not isinstance(value, str) or not value.strip() or len(value) > 128:
             return False, f"data.{key} must be 1..128 chars"
+    if etype == "ai.matched":
+        for key in ("rider_lat", "rider_lon"):
+            if not isinstance(data.get(key), (int, float)):
+                return False, f"data.{key} must be numeric"
     return True, ""
 
 def run_handler(event: dict) -> dict:
@@ -60,8 +55,12 @@ def run_handler(event: dict) -> dict:
         raise RuntimeError(f"allowlisted handler missing: {rel}")
     data = event["data"]
     args = [action, data["ride_id"]]
-    p = subprocess.run(["bash", str(script), *args], cwd=str(ROOT),
-                       text=True, capture_output=True, timeout=30)
+    if event["type"] == "ai.matched":
+        args = [sys.executable, str(script), "dispatch", data["ride_id"],
+                str(data["rider_lat"]), str(data["rider_lon"])]
+    else:
+        args = ["bash", str(script), *args]
+    p = subprocess.run(args, cwd=str(ROOT), text=True, capture_output=True, timeout=30)
     return {"status": "ok" if p.returncode == 0 else "fail",
             "returncode": p.returncode, "handler": rel,
             "stdout": p.stdout[-2000:], "stderr": p.stderr[-2000:]}
@@ -74,6 +73,7 @@ def persist_result(event: dict, result: dict) -> None:
     # Persist audit/result before acknowledging the processing-list item.
     redis("RPUSH", RESULTS, payload)
     redis("SET", DONE_PREFIX + event["id"], "1", "EX", "2592000")
+    redis("HDEL", RETRY_KEY, event["id"])
 
 def process_raw(raw: str) -> bool:
     try:
@@ -104,14 +104,27 @@ def main() -> int:
     args = ap.parse_args()
     while True:
         try:
-            raw = redis("RPOPLPUSH", QUEUE, PROCESSING)
+            # One worker instance only: recover pending work before claiming new work.
+            raw = redis("LINDEX", PROCESSING, "0")
+            if not raw:
+                raw = redis("RPOPLPUSH", QUEUE, PROCESSING)
             if raw:
                 try:
                     process_raw(raw)
                 except Exception as exc:
-                    # Keep the item in processing for recovery; never silently drop it.
-                    print(f"taxi-worker error: {exc}", file=sys.stderr, flush=True)
+                    try:
+                        parsed = json.loads(raw)
+                        eid = str(parsed.get("id", "")) if isinstance(parsed, dict) else ""
+                    except Exception:
+                        eid = ""
+                    retries = int(redis("HINCRBY", RETRY_KEY, eid or "invalid", "1"))
+                    print(f"taxi-worker error (attempt {retries}/{MAX_RETRIES}): {exc}", file=sys.stderr, flush=True)
+                    if retries >= MAX_RETRIES:
+                        redis("RPUSH", DEAD, json.dumps({"reason":"retry_exhausted","event_id":eid,"raw":raw}, ensure_ascii=False))
+                        redis("LREM", PROCESSING, "1", raw)
+                        redis("HDEL", RETRY_KEY, eid or "invalid")
                     if args.once: return 2
+                    time.sleep(min(30, retries * 2))
             elif args.once:
                 return 0
             else:
