@@ -21,6 +21,21 @@ MAX_FILES = 50000
 UNITS = (("B", 1), ("KiB", 1024), ("MiB", 1024**2), ("GiB", 1024**3), ("TiB", 1024**4))
 
 
+def bit_units(bits: int) -> dict:
+    bits = max(0, int(bits))
+    decimal_units = (("bit", 1), ("kbit", 1000), ("Mbit", 1000**2),
+                     ("Gbit", 1000**3), ("Tbit", 1000**4))
+    binary_units = (("bit", 1), ("Kibit", 1024), ("Mibit", 1024**2),
+                    ("Gibit", 1024**3), ("Tibit", 1024**4))
+    def convert(units):
+        unit, scale = units[0]
+        for candidate, factor in units:
+            if bits >= factor:
+                unit, scale = candidate, factor
+        return {"value": round(bits / scale, 3), "unit": unit}
+    return {"bits": bits, "decimal": convert(decimal_units), "binary": convert(binary_units)}
+
+
 def size_unit(value: int) -> dict:
     value = max(0, int(value))
     unit, scale = UNITS[0]
@@ -28,7 +43,7 @@ def size_unit(value: int) -> dict:
         if value >= factor:
             unit, scale = candidate, factor
     return {"bytes": value, "bits": value * 8, "unit": unit,
-            "value": round(value / scale, 3)}
+            "value": round(value / scale, 3), "bit_units": bit_units(value * 8)}
 
 
 def image_pixels(path: Path) -> int | None:
