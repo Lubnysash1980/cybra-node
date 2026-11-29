@@ -132,7 +132,7 @@ class EvoCycleTests(unittest.TestCase):
                 patch.object(mod, "run_it_audit", return_value={"ok": True}),
                 patch.object(mod, "run_operability_controller", return_value={"ok": True}),
                 patch.object(mod, "run_executor_plan", return_value={"ok": True, "mode": "plan_only"}),
-                patch.object(mod, "run_evo_gate", return_value={"ok": True}),
+                patch.object(mod, "run_evo_gate", return_value={"ok": True, "state": "pass"}),
                 patch.object(mod, "run_scale_probe", side_effect=probe),
                 patch.object(mod, "run_task_engine", side_effect=engine),
             ]
