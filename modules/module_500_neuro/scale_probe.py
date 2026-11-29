@@ -91,6 +91,7 @@ def derive_complexity(total_bytes: int, available_ram_bytes: int | None,
     valid = (isinstance(telemetry, dict)
              and telemetry.get("telemetry_complete") is True
              and all(isinstance(telemetry.get(key), (int, float))
+                     and not isinstance(telemetry.get(key), bool)
                      and 0 <= float(telemetry[key]) <= 100 for key in keys))
     if not valid:
         return {"level": 1, "name": "SAFE_MINIMAL", "pressure_pct": 100.0,
