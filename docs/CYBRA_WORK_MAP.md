@@ -1,5 +1,7 @@
 # CYBRA work map
 
+Start here: [`docs/CYBRA_RECOVERY_INDEX.md`](./CYBRA_RECOVERY_INDEX.md) — one-page recovery/mapping index.
+
 Last reconciled: 2026-11-29
 Repository: https://github.com/Lubnysash1980/cybra-node
 Scope: repository work only. This document does not claim that Termux, PM2, a domain, or any live node was changed.
