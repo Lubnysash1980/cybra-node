@@ -102,6 +102,12 @@ def read_workload_bytes() -> int | None:
     roots = ("modules", "bin", "config", "src", "test", "catalog", "readiness", "logs", "state", "backups")
     total = 0
     inspected = 0
+    complete = True
+
+    def onerror(_exc):
+        nonlocal complete
+        complete = False
+
     try:
         for name in roots:
             base = ROOT / name
@@ -111,7 +117,7 @@ def read_workload_bytes() -> int | None:
                 total += base.stat().st_size
                 inspected += 1
             elif base.is_dir() and not base.is_symlink():
-                for current, dirs, files in os.walk(base, followlinks=False):
+                for current, dirs, files in os.walk(base, followlinks=False, onerror=onerror):
                     dirs[:] = [d for d in dirs if d not in WORKLOAD_SKIP
                                and not (Path(current) / d).is_symlink()]
                     for filename in files:
@@ -125,7 +131,7 @@ def read_workload_bytes() -> int | None:
                         inspected += 1
                         if inspected >= WORKLOAD_MAX_FILES:
                             return None
-        return total
+        return total if complete else None
     except OSError:
         return None
 
