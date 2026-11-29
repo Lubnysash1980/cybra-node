@@ -44,6 +44,12 @@ NEURO owns the Golden Dump, changed-file/full-suite tests, EVO 3% gate, explicit
 - The coordinator does not claim a cycle is complete unless its audit, operability controllers, executor plan, Task Engine, Git index, and 3% gate all pass.
 - Termux/PM2 runtime health still requires a device smoke test.
 
+## Adaptive server complexity controller
+
+The existing seven-level PM2 monitor (bin/cybra-7levels-pm2.py) now includes a bounded workload-footprint scan alongside RAM, CPU, and disk pressure. It measures regular-file bytes in the source/runtime/data roots, skips symlinks and generated/vendor directories, and caps work at 50,000 files. The measured footprint is compared with currently available RAM and participates in the same L1–L7 pressure decision. If the scan is incomplete, resource telemetry is unavailable, or any required measurement is invalid, the controller fails closed to L1. Level transitions still require two consecutive confirmations; critical pressure creates a review-only task, not an automatic restart.
+
+The level monitor records workload_bytes, available_ram_bytes, and workload_pct with the resource telemetry. CI tests cover level mapping, workload-driven downshift, bounded scans, and missing telemetry. This does not authorize automatic install, deployment, process restart, or source mutation.
+
 ## Hierarchical scale probe
 
 The cycle now runs a bounded, read-only scale inventory at every diagnostic pass:
