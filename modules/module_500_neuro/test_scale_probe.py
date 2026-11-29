@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import struct
 import tempfile
 import unittest
@@ -46,6 +47,40 @@ class ScaleProbeTests(unittest.TestCase):
                       struct.pack(">HH", 7, 9) + bytes([1]))
             path.write_bytes(header)
             self.assertEqual(mod.image_pixels(path), 63)
+
+    def test_level_telemetry_must_be_fresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state" / "7levels_state.json"
+            state.parent.mkdir(parents=True)
+            old_root = mod.ROOT
+            try:
+                mod.ROOT = root
+                state.write_text('{"updated":"2000-01-01T00:00:00+00:00"}', encoding="utf-8")
+                self.assertIsNone(mod.read_level_telemetry())
+                from datetime import datetime, timezone
+                state.write_text(json.dumps({
+                    "updated": datetime.now(timezone.utc).isoformat(),
+                    "telemetry_complete": True,
+                    "ram_pct": 30, "cpu_pct": 20, "disk_pct": 40
+                }), encoding="utf-8")
+                self.assertTrue(mod.read_level_telemetry()["telemetry_complete"])
+            finally:
+                mod.ROOT = old_root
+
+    def test_scan_limit_is_reported_as_truncated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "modules").mkdir()
+            (root / "modules" / "a.py").write_text("a")
+            (root / "modules" / "b.py").write_text("b")
+            old_root, old_roots, old_limit = mod.ROOT, mod.SCAN_ROOTS, mod.MAX_FILES
+            try:
+                mod.ROOT, mod.SCAN_ROOTS, mod.MAX_FILES = root, ("modules",), 1
+                report = mod.scan()
+            finally:
+                mod.ROOT, mod.SCAN_ROOTS, mod.MAX_FILES = old_root, old_roots, old_limit
+            self.assertTrue(report["limits"]["files_truncated"])
 
     def test_scan_aggregates_module_and_storage_levels(self):
         with tempfile.TemporaryDirectory() as tmp:
