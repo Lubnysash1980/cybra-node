@@ -51,7 +51,7 @@ def image_metadata(path: Path) -> dict | None:
     try:
         with path.open("rb") as stream:
             head = stream.read(26)
-            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 26:
+            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 26 and head[12:16] == b"IHDR":
                 width, height = struct.unpack(">II", head[16:24])
                 bit_depth, color_type = head[24], head[25]
                 channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type)
