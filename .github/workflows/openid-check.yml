@@ -1,22 +1,33 @@
-name: CYBRA OpenID syntax check
+name: CYBRA node preflight
 
 on:
   push:
     paths:
       - "openid/**"
+      - "ecosystem.config.js"
+      - "scripts/**"
+      - "package.json"
       - ".github/workflows/openid-check.yml"
   pull_request:
     paths:
       - "openid/**"
+      - "ecosystem.config.js"
+      - "scripts/**"
+      - "package.json"
       - ".github/workflows/openid-check.yml"
 
 jobs:
-  syntax:
+  preflight:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Check OpenID server syntax
-        run: node --check openid/server.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check openid/server.js
+          node --check ecosystem.config.js
+          node --check scripts/check-ecosystem.js
+      - name: Check PM2 entrypoints
+        run: node scripts/check-ecosystem.js
