@@ -108,6 +108,74 @@ class EvoCycleTests(unittest.TestCase):
         self.assertFalse(mod.cycle_is_complete(passed, passed, {"ok": True, "mode": "run"},
                                                passed, passed, engine, passed, []))
 
+    def test_cycle_measures_scale_before_running_bounded_task_engine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_dir = root / "tasks"
+            parliament_dir = root / "parliament_tasks"
+            task_dir.mkdir()
+            parliament_dir.mkdir()
+            events = []
+            scale = {"ok": True, "complexity": {"level": 3},
+                     "levels": [{"files": 0}]}
+            def probe():
+                events.append("scale")
+                return scale
+            def engine(limit):
+                events.append("engine")
+                return {"ok": True, "executed": True, "effective_limit": limit}
+            patches = [
+                patch.object(mod, "STATE", root / "cycle"),
+                patch.object(mod, "TASK_DIR", task_dir),
+                patch.object(mod, "PARLIAMENT_TASK_DIR", parliament_dir),
+                patch.object(mod, "git_commit_index", return_value={"ok": True, "commits": []}),
+                patch.object(mod, "run_it_audit", return_value={"ok": True}),
+                patch.object(mod, "run_operability_controller", return_value={"ok": True}),
+                patch.object(mod, "run_executor_plan", return_value={"ok": True, "mode": "plan_only"}),
+                patch.object(mod, "run_evo_gate", return_value={"ok": True}),
+                patch.object(mod, "run_scale_probe", side_effect=probe),
+                patch.object(mod, "run_task_engine", side_effect=engine),
+            ]
+            for item in patches:
+                item.start()
+            try:
+                report = mod.cycle(limit=20)
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+            self.assertEqual(events, ["scale", "engine"])
+            self.assertEqual(report["progress"]["task_engine_limit_effective"], 3)
+
+    def test_cycle_skips_task_engine_at_safe_minimal_level(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task_dir = root / "tasks"
+            parliament_dir = root / "parliament_tasks"
+            task_dir.mkdir()
+            parliament_dir.mkdir()
+            patches = [
+                patch.object(mod, "STATE", root / "cycle"),
+                patch.object(mod, "TASK_DIR", task_dir),
+                patch.object(mod, "PARLIAMENT_TASK_DIR", parliament_dir),
+                patch.object(mod, "git_commit_index", return_value={"ok": True, "commits": []}),
+                patch.object(mod, "run_it_audit", return_value={"ok": True}),
+                patch.object(mod, "run_operability_controller", return_value={"ok": True}),
+                patch.object(mod, "run_executor_plan", return_value={"ok": True, "mode": "plan_only"}),
+                patch.object(mod, "run_evo_gate", return_value={"ok": True}),
+                patch.object(mod, "run_scale_probe", return_value={"ok": True, "complexity": {"level": 1}, "levels": []}),
+                patch.object(mod, "run_task_engine", side_effect=AssertionError("L1 must not start Task Engine")),
+            ]
+            for item in patches:
+                item.start()
+            try:
+                report = mod.cycle(limit=20)
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+            self.assertTrue(report["components"]["task_engine"]["skipped"])
+            self.assertEqual(report["progress"]["task_engine_limit_effective"], 0)
+            self.assertFalse(report["progress"]["cycle_complete"])
+
     def test_task_engine_requires_valid_stats_and_no_pending_work(self):
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "module_405_task_engine"
