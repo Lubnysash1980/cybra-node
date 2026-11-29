@@ -1,10 +1,11 @@
 {
   "name": "cybra",
   "version": "1.0.0",
-  "description": "",
+  "description": "CYBRA modular node and GitHub OAuth authentication",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --check openid/server.js",
+    "oauth": "node openid/server.js"
   },
   "repository": {
     "type": "git",
