@@ -1,212 +1,212 @@
 #!/usr/bin/env python3
-"""TAXI EVENTS — обробник черги cybra:taxi:events.
-   Слухає події (ride.created, ride.accepted, ride.completed, payment.charged,
-   commission.paid, wallet.connected, ai.matched, rating.added, media.recorded)
-   → диспатчить у модулі 240-259 → notify + log.
+"""CYBRA taxi event worker.
+
+Delivery semantics: at-least-once with a Redis processing list, recovery on restart,
+bounded retries and a dead-letter list. Handlers must be idempotent for side effects.
 """
-import os, sys, re, json, subprocess, time
-from pathlib import Path
+import json
+import os
+import subprocess
+import time
+import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
-CYBRA = Path(os.environ["HOME"]) / "CYBRA"
-QUEUE = "cybra:taxi:events"
-RESULTS = "cybra:taxi:events:processed"
-LOG = CYBRA / "logs/taxi_events.log"
-EVENTS_LOG = CYBRA / "state/taxi/events.jsonl"
-SPEC = CYBRA / "state/taxi_premium_spec.json"
-EVENTS_LOG.parent.mkdir(parents=True, exist_ok=True)
-LOG.parent.mkdir(parents=True, exist_ok=True)
+CYBRA = Path(os.environ.get("CYBRA_HOME") or (Path.home() / "CYBRA")).expanduser()
+QUEUE = os.environ.get("CYBRA_TAXI_QUEUE", "cybra:taxi:events")
+PROCESSING = QUEUE + ":processing"
+RESULTS = QUEUE + ":processed"
+DEAD = QUEUE + ":dead"
+INVALID = QUEUE + ":invalid"
+MAX_ATTEMPTS = max(1, int(os.environ.get("CYBRA_TAXI_MAX_ATTEMPTS", "5")))
+BLOCK_SECONDS = max(1, int(os.environ.get("CYBRA_TAXI_BLOCK_SECONDS", "2")))
+LOG = CYBRA / "logs" / "taxi_events.log"
+EVENTS_LOG = CYBRA / "state" / "taxi" / "events.jsonl"
 
-# event → module number
 EVENT_MAP = {
-    "ride.created":       200,
-    "ride.accepted":      212,
-    "ride.completed":     213,
-    "ride.cancelled":     201,
-    "payment.charged":    220,
-    "payment.instant":    246,
-    "payment.commission": 247,
-    "payment.contract":   248,
-    "wallet.connected":   249,
-    "wallet.removed":     249,
-    "price.offered":      252,
-    "price.countered":    252,
-    "price.accepted":     252,
-    "price.per_km":       253,
-    "ai.matched":         254,
-    "map.marker_added":   240,
-    "map.zone_added":     241,
-    "media.recorded":     244,
-    "media.photo":        244,
-    "rating.added":       256,
-    "eco.sync":           258,
-    "theme.changed":      259,
+    "ride.created": 200, "ride.accepted": 212, "ride.completed": 213,
+    "ride.cancelled": 201, "payment.charged": 220, "payment.instant": 246,
+    "payment.commission": 247, "payment.contract": 248,
+    "wallet.connected": 249, "wallet.removed": 249,
+    "price.offered": 252, "price.countered": 252, "price.accepted": 252,
+    "price.per_km": 253, "ai.matched": 254, "map.marker_added": 240,
+    "map.zone_added": 241, "media.recorded": 244, "media.photo": 244,
+    "rating.added": 256, "eco.sync": 258, "theme.changed": 259,
 }
 
-def log(m, to_file=True):
-    t = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    line = f"[{t}] {m}"
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+def log(message):
+    line = f"[{now()}] {message}"
     print(line, flush=True)
-    if to_file:
-        with open(LOG, "a") as f: f.write(line + "\n")
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
 
-def rd(*a):
+def redis(*args, check=True):
+    proc = subprocess.run(
+        ["redis-cli", "--raw", *map(str, args)],
+        capture_output=True, text=True, timeout=8
+    )
+    if proc.returncode != 0 or (check and proc.stderr.strip()):
+        raise RuntimeError(proc.stderr.strip() or f"redis-cli exit {proc.returncode}")
+    return proc.stdout.rstrip("\n")
+
+def claim():
+    # LMOVE is atomic. RPOPLPUSH is the compatible fallback for older Redis.
     try:
-        return subprocess.run(["redis-cli", *a], capture_output=True, text=True, timeout=5).stdout.strip()
-    except: return ""
+        return redis("LMOVE", QUEUE, PROCESSING, "RIGHT", "LEFT", check=False) or None
+    except Exception:
+        return redis("RPOPLPUSH", QUEUE, PROCESSING, check=False) or None
 
-def find_module(n):
-    for pat in [f"module_{n:03d}_*", f"module_{n}_*"]:
-        for d in sorted((CYBRA/"modules").glob(pat)):
-            if d.is_dir() and (d/"main.sh").exists():
-                return d/"main.sh"
-    return None
+def ack(raw):
+    redis("LREM", PROCESSING, 1, raw)
+
+def recover_processing():
+    # Move unacknowledged work back to the head of the input queue on restart.
+    while True:
+        raw = redis("LMOVE", PROCESSING, QUEUE, "LEFT", "LEFT", check=False)
+        if not raw:
+            break
+    log("recovered unacknowledged taxi events")
+
+def resolve_module(number):
+    modules = CYBRA / "modules"
+    matches = sorted(
+        p / "main.sh" for p in modules.glob(f"module_{number:03d}_*")
+        if (p / "main.sh").is_file()
+    )
+    if len(matches) != 1:
+        raise RuntimeError(f"module {number}: expected exactly one main.sh, found {len(matches)}")
+    return matches[0]
+
+def validate_event(event):
+    if not isinstance(event, dict):
+        raise ValueError("event must be a JSON object")
+    etype = event.get("type")
+    if not isinstance(etype, str) or etype not in EVENT_MAP:
+        raise ValueError("unsupported or missing event type")
+    data = event.get("data", {})
+    if not isinstance(data, dict):
+        raise ValueError("data must be an object")
+    eid = event.get("id")
+    if eid is None:
+        # Preserve compatibility with legacy producers while assigning an explicit ID.
+        eid = str(uuid.uuid4())
+        event["id"] = eid
+    if not isinstance(eid, (str, int)) or not str(eid).strip() or len(str(eid)) > 160:
+        raise ValueError("id must be a non-empty string or integer (max 160 chars)")
+    event["data"] = data
+    event.setdefault("schema_version", 1)
+    return event
+
+def build_args(event):
+    etype, data = event["type"], event["data"]
+    if etype.startswith("ride."):
+        return [etype.split(".", 1)[1], str(data.get("ride_id", ""))]
+    if etype.startswith("payment."):
+        action = etype.split(".", 1)[1]
+        if action == "commission": return ["commission", str(data.get("amount", 0))]
+        if action == "instant": return ["instant", str(data.get("from", "")), str(data.get("to", "")), str(data.get("amount", 0))]
+        if action == "contract": return ["contract", str(data.get("amount", 0)), str(data.get("driver", "")), str(data.get("rider", ""))]
+        return [action]
+    if etype == "wallet.connected": return ["connect", str(data.get("address", "")), str(data.get("role", "rider"))]
+    if etype == "wallet.removed": return ["remove", str(data.get("address", ""))]
+    if etype in ("price.offered", "price.countered", "price.accepted"):
+        action = {"price.offered":"offer", "price.countered":"counter", "price.accepted":"accept"}[etype]
+        return [action, str(data.get("ride_id", "")), str(data.get("amount", data.get("who", "")))]
+    if etype == "price.per_km": return ["per_km", str(data.get("who", "client")), str(data.get("price", 0))]
+    if etype == "ai.matched": return ["match", str(data.get("rider_id", ""))]
+    if etype == "map.marker_added": return ["add", str(data.get("id", "")), str(data.get("lat", "")), str(data.get("lon", "")), str(data.get("note", ""))]
+    if etype == "map.zone_added": return ["zones", str(data.get("id", "")), str(data.get("lat", "")), str(data.get("lon", "")), str(data.get("radius", 200)), str(data.get("reason", "residential"))]
+    if etype == "media.recorded": return ["record", str(data.get("duration", 10))]
+    if etype == "media.photo": return ["photo"]
+    if etype == "rating.added": return ["add", str(data.get("who", "")), str(data.get("score", 5)), str(data.get("comment", ""))]
+    if etype == "eco.sync": return ["sync"]
+    if etype == "theme.changed": return ["set", str(data.get("name", "bright"))]
+    raise ValueError("no argument mapping")
 
 def dispatch_event(event):
-    """event = {type, data, ts, src}"""
-    etype = event.get("type", "")
-    data = event.get("data", {})
-    mod_n = EVENT_MAP.get(etype)
-    if not mod_n:
-        return {"status": "ignored", "reason": f"no mapping for {etype}"}
+    number = EVENT_MAP[event["type"]]
+    main = resolve_module(number)
+    args = build_args(event)
+    proc = subprocess.run(
+        ["bash", str(main), *args], cwd=str(CYBRA),
+        capture_output=True, text=True, timeout=30
+    )
+    return {"status": "ok" if proc.returncode == 0 else "fail",
+            "rc": proc.returncode, "module": number,
+            "stdout": proc.stdout[-2000:], "stderr": proc.stderr[-2000:]}
 
-    main = find_module(mod_n)
-    if not main:
-        return {"status": "fail", "reason": f"module {mod_n} not found"}
+def persist(event, result):
+    record = {"event": event, "result": result, "recorded_at": now()}
+    EVENTS_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with EVENTS_LOG.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    redis("RPUSH", RESULTS, json.dumps(result, ensure_ascii=False))
+    redis("HINCRBY", "cybra:taxi:events:stats", "total", 1)
+    redis("HINCRBY", "cybra:taxi:events:stats", "status_" + result["status"], 1)
 
-    # Map event → action + args
-    args = []
-    if etype.startswith("ride."):
-        act = etype.split(".")[1]
-        args = [str(data.get("ride_id",""))] if data.get("ride_id") else [act]
-    elif etype.startswith("payment."):
-        act = etype.split(".")[1]
-        if act == "commission":
-            args = ["commission", str(data.get("amount", 0))]
-        elif act == "instant":
-            args = ["instant", str(data.get("from","")), str(data.get("to","")), str(data.get("amount",0))]
-        elif act == "contract":
-            args = ["contract", str(data.get("amount",0)), str(data.get("driver","")), str(data.get("rider",""))]
+def process_raw(raw):
+    try:
+        event = validate_event(json.loads(raw))
+    except Exception as exc:
+        redis("RPUSH", INVALID, json.dumps({"raw": raw, "error": str(exc), "at": now()}, ensure_ascii=False))
+        ack(raw)
+        log(f"quarantined invalid event: {exc}")
+        return
+
+    eid = str(event["id"])
+    done_key = "cybra:taxi:events:done:" + eid
+    if redis("EXISTS", done_key) == "1":
+        ack(raw)
+        log(f"duplicate already completed event skipped: {eid}")
+        return
+
+    attempts_key = "cybra:taxi:events:attempts:" + eid
+    attempts = int(redis("INCR", attempts_key))
+    redis("EXPIRE", attempts_key, 604800)
+    try:
+        result = dispatch_event(event)
+        result.update({"event_id": eid, "event_type": event["type"], "ts": now(), "attempt": attempts})
+        if result["status"] != "ok":
+            raise RuntimeError(result.get("stderr") or f"handler returned {result.get('rc')}")
+        persist(event, result)
+        # Completion marker is written only after durable result persistence.
+        redis("SET", done_key, "1", "EX", 2592000)
+        ack(raw)
+        log(f"processed event {eid} ({event['type']})")
+    except Exception as exc:
+        failure = {"event_id": eid, "event_type": event["type"], "status": "fail",
+                   "attempt": attempts, "error": str(exc)[:1000], "ts": now()}
+        if attempts >= MAX_ATTEMPTS:
+            redis("RPUSH", DEAD, json.dumps({"event": event, "failure": failure}, ensure_ascii=False))
+            ack(raw)
+            log(f"dead-lettered event {eid}: {exc}")
         else:
-            args = [act]
-    elif etype == "wallet.connected":
-        args = ["connect", str(data.get("address","")), str(data.get("role","rider"))]
-    elif etype == "wallet.removed":
-        args = ["remove", str(data.get("address",""))]
-    elif etype == "price.offered":
-        args = ["offer", str(data.get("ride_id","")), str(data.get("amount",0))]
-    elif etype == "price.countered":
-        args = ["counter", str(data.get("ride_id","")), str(data.get("amount",0))]
-    elif etype == "price.accepted":
-        args = ["accept", str(data.get("ride_id","")), str(data.get("who","client"))]
-    elif etype == "price.per_km":
-        args = ["per_km", str(data.get("who","client")), str(data.get("price",0))]
-    elif etype == "ai.matched":
-        args = ["match", str(data.get("rider_id",""))]
-    elif etype == "map.marker_added":
-        args = ["add", str(data.get("id","")), str(data.get("lat",0)), str(data.get("lon",0)), str(data.get("note",""))]
-    elif etype == "map.zone_added":
-        args = ["zones", str(data.get("id","")), str(data.get("lat",0)), str(data.get("lon",0)),
-                str(data.get("radius",200)), str(data.get("reason","residential"))]
-    elif etype == "media.recorded":
-        args = ["record", str(data.get("duration",10))]
-    elif etype == "media.photo":
-        args = ["photo"]
-    elif etype == "rating.added":
-        args = ["add", str(data.get("who","")), str(data.get("score",5)), str(data.get("comment",""))]
-    elif etype == "eco.sync":
-        args = ["sync"]
-    elif etype == "theme.changed":
-        args = ["set", str(data.get("name","bright"))]
-    else:
-        args = ["list"]
-
-    try:
-        r = subprocess.run(["bash", str(main)] + args,
-                           capture_output=True, text=True, timeout=30, input="")
-        return {"status": "ok" if r.returncode == 0 else "fail",
-                "rc": r.returncode,
-                "module": mod_n,
-                "args": args,
-                "stdout": r.stdout[:300]}
-    except subprocess.TimeoutExpired:
-        return {"status": "fail", "rc": 124, "module": mod_n, "error": "timeout"}
-    except Exception as e:
-        return {"status": "fail", "module": mod_n, "error": str(e)[:200]}
-
-def notify_result(event, result):
-    """Notify через cybra_notify.sh (parliament + log + file)."""
-    etype = event.get("type", "?")
-    status = result.get("status", "?")
-    level = "info"
-    if status == "fail": level = "error"
-    elif status == "ignored": level = "info"
-
-    # 1. до загального notifier
-    try:
-        subprocess.run(["bash", str(CYBRA/"bin/cybra_notify.sh"), "send", level,
-                        f"taxi.{etype} → {status} (mod{result.get('module',0)})"],
-                       capture_output=True, timeout=5)
-    except: pass
-
-    # 2. до parliament:queue (щоб інші бачили)
-    try:
-        rd("rpush", "cybra:parliament:queue", json.dumps({
-            "id": f"taxi-{event.get('id','?')}",
-            "action": "taxi_event",
-            "contract_id": "",
-            "topic": f"taxi_{etype}",
-            "module": result.get("module", 0),
-            "status": status,
-            "ts": datetime.now(timezone.utc).isoformat(),
-        }, ensure_ascii=False))
-    except: pass
-
-def process(event):
-    etype = event.get("type", "?")
-    eid = event.get("id", f"EVT-{int(time.time())}")
-    log(f"  process: {eid} type={etype}")
-
-    result = dispatch_event(event)
-    result["event_id"] = eid
-    result["event_type"] = etype
-    result["ts"] = datetime.now(timezone.utc).isoformat()
-
-    # 1. push result в redis
-    rd("rpush", RESULTS, json.dumps(result, ensure_ascii=False))
-    rd("hincrby", "cybra:taxi:events:stats", f"type_{etype}", "1")
-    rd("hincrby", "cybra:taxi:events:stats", f"status_{result['status']}", "1")
-    rd("hincrby", "cybra:taxi:events:stats", "total", "1")
-
-    # 2. file log
-    with open(EVENTS_LOG, "a") as f:
-        f.write(json.dumps({"event": event, "result": result}, ensure_ascii=False) + "\n")
-
-    # 3. notify
-    notify_result(event, result)
-
-    log(f"  → {result['status']} mod={result.get('module','-')} rc={result.get('rc','-')}")
-    return result
+            # Keep item in processing for crash recovery; retry after a short delay.
+            log(f"event {eid} failed attempt {attempts}/{MAX_ATTEMPTS}: {exc}")
+            time.sleep(min(2 ** attempts, 30))
+            ack(raw)
+            redis("LPUSH", QUEUE, json.dumps(event, ensure_ascii=False))
 
 def main():
-    log("═══ TAXI EVENTS WORKER START ═══")
-    log(f"  queue:    {QUEUE}")
-    log(f"  mapping:  {len(EVENT_MAP)} event types")
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    recover_processing()
+    log(f"taxi worker started; CYBRA={CYBRA}; events={len(EVENT_MAP)}")
     while True:
         try:
-            raw = rd("rpop", QUEUE)
-            if not raw:
-                time.sleep(2)
-                continue
-            try:
-                event = json.loads(raw)
-            except Exception as e:
-                log(f"  bad json: {e}")
-                rd("rpush", "cybra:taxi:events:invalid", raw)
-                continue
-            process(event)
-        except Exception as e:
-            log(f"  ERR: {e}")
+            raw = claim()
+            if raw:
+                process_raw(raw)
+            else:
+                time.sleep(BLOCK_SECONDS)
+        except KeyboardInterrupt:
+            log("shutdown requested")
+            break
+        except Exception as exc:
+            log(f"worker loop error: {exc}")
             time.sleep(3)
 
 if __name__ == "__main__":
