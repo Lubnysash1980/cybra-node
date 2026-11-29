@@ -344,11 +344,13 @@
             "All configured detectors execute and report errors",
             "Tasks have stable IDs and schemas",
             "Sandbox tests run without touching live source",
-            "Task Engine status is validated from persisted stats; process exit code alone cannot imply successful work"
+            "Task Engine status is validated from persisted stats; process exit code alone cannot imply successful work",
+            "NEURO runs scale measurement before Task Engine and caps task batch by measured L1-L7 level; L1 skips Task Engine and skipped work cannot count as cycle completion"
           ],
           "evidence": [
             "Task Engine exists; detector coverage and shell-safety need full audit",
-            "NEURO coordinator reads Task Engine stats and blocks completion on failures, pending approvals, skipped sandbox work, or invalid stats schema"
+            "NEURO coordinator reads Task Engine stats and blocks completion on failures, pending approvals, skipped sandbox work, or invalid stats schema",
+            "GitHub Actions runs 46250974664 and 46250970719: all three jobs passed for scale-before-engine ordering, L1 skip, L3 batch cap, and caller-disabled Task Engine behavior at d3b15fbfec9ad959c676aba92058ffdb65afee15"
           ]
         },
         {
@@ -471,11 +473,13 @@
             "No hidden bypass of Parliament approval",
             "Cycle resumes from verified checkpoint",
             "Cycle can stop safely on any failed gate",
-            "Cycle completion requires plan_only executor mode, validated Task Engine stats, and an empty unresolved recovery queue"
+            "Cycle completion requires plan_only executor mode, validated Task Engine stats, and an empty unresolved recovery queue",
+            "Resource and workload scale evidence is collected before Task Engine; its execution budget is derived from the current seven-level recommendation"
           ],
           "evidence": [
             "Coordinator added; end-to-end live cycle not yet run",
-            "NEURO cycle completion gate now fails when Task Engine is skipped, work is pending/failed, executor is not plan_only, or recovery queue is non-empty"
+            "NEURO cycle completion gate now fails when Task Engine is skipped, work is pending/failed, executor is not plan_only, or recovery queue is non-empty",
+            "NEURO cycle now records requested/effective Task Engine limits and marks L1 or caller-disabled skips as incomplete rather than success"
           ]
         },
         {
