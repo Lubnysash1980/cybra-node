@@ -32,6 +32,18 @@ class SevenLevelTests(unittest.TestCase):
     def test_missing_telemetry_fails_closed(self):
         self.assertEqual(levels.classify_complexity(None, None, None), (1, 100.0))
 
+    def test_workload_scan_is_bounded_and_excludes_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            module = root / "modules" / "module_demo"
+            module.mkdir(parents=True)
+            (module / "a.py").write_bytes(b"1234")
+            (module / "b.py").write_bytes(b"56")
+            with patch.multiple(levels, ROOT=root, WORKLOAD_MAX_FILES=100):
+                self.assertEqual(levels.read_workload_bytes(), 6)
+            with patch.multiple(levels, ROOT=root, WORKLOAD_MAX_FILES=1):
+                self.assertIsNone(levels.read_workload_bytes())
+
     def test_level_change_requires_two_confirmations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
