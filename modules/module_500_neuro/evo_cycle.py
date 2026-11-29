@@ -257,12 +257,16 @@ def run_scale_probe() -> dict[str, Any]:
              and isinstance(levels, list) and len(levels) == 8
              and isinstance(size, dict) and isinstance(size.get("bytes"), int)
              and isinstance(payload.get("groups"), dict)
+             and isinstance(payload.get("complexity"), dict)
+             and isinstance(payload["complexity"].get("level"), int)
+             and 1 <= payload["complexity"]["level"] <= 7
              and isinstance(payload.get("scan_errors"), list)
              and not payload.get("scan_errors")
              and isinstance(payload.get("limits"), dict)
              and payload["limits"].get("files_truncated") is False)
     return {"ok": bool(valid), "schema": payload.get("schema"),
             "units": payload.get("units"), "levels": levels,
+            "complexity": payload.get("complexity"),
             "groups": payload.get("groups"),
             "largest_modules": payload.get("largest_modules"),
             "scan_errors": payload.get("scan_errors", []),
