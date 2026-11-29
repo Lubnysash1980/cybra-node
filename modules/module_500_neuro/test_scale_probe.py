@@ -116,6 +116,7 @@ class ScaleProbeTests(unittest.TestCase):
                 mod.ROOT, mod.SCAN_ROOTS = old_root, old_roots
             self.assertEqual(report["levels"][0]["pixel_count"], 96)
             self.assertEqual(report["levels"][0]["uncompressed_pixel_bits"], 3072)
+            self.assertEqual(report["levels"][0]["uncompressed_pixel_bit_units"]["decimal"]["value"], 3.072)
 
     def test_scan_limit_is_reported_as_truncated(self):
         with tempfile.TemporaryDirectory() as tmp:
