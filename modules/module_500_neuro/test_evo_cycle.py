@@ -95,6 +95,8 @@ class EvoCycleTests(unittest.TestCase):
         self.assertEqual(mod.task_limit_for_complexity(50, 7, scale_ok=False), 0)
         self.assertEqual(mod.task_limit_for_complexity(50, 99), 0)
         self.assertEqual(mod.task_limit_for_complexity(50, True), 0)
+        self.assertEqual(mod.task_limit_for_complexity("20", 7), 0)
+        self.assertEqual(mod.task_limit_for_complexity(True, 7), 0)
 
     def test_cycle_complete_requires_all_gates_and_empty_recovery_queue(self):
         passed = {"ok": True}
