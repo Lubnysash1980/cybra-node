@@ -12,6 +12,7 @@ node/snap_*/
 node/best_*.json
 node/stage_history.jsonl
 dumps/
+!dumps/
 !dumps/nohup_*/
 !dumps/web_*/
 !dumps/golden_*/
