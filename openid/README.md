@@ -3,7 +3,7 @@
 GitHub OAuth login and first-time registration for the CYBRA node.
 
 ## Requirements
-- Node.js 18+ (Node 20+ recommended; the service uses the built-in fetch API).
+- Node.js 18.17+ (Node 20+ recommended; the service uses built-in fetch and AbortSignal.timeout).
 - A GitHub OAuth App.
 
 ## Local setup in Termux
@@ -34,7 +34,7 @@ In another Termux session:
 curl -fsS http://127.0.0.1:8787/health
 ```
 
-Open `http://127.0.0.1:8787/` in the same device browser and select **Увійти або зареєструватися через GitHub**. A localhost callback is suitable only for local testing; GitHub must be able to reach the callback URL from the browser's network path. If the OAuth provider cannot reach localhost, deploy behind a properly configured HTTPS reverse proxy or trusted tunnel.
+Open `http://127.0.0.1:8787/` in the same device browser and select **Увійти або зареєструватися через GitHub**. A localhost callback is suitable for local testing when the browser and CYBRA server run on the same device. The user's browser must be able to reach the callback URL. For access from another device or over the internet, deploy behind a properly configured HTTPS reverse proxy or trusted tunnel.
 
 ## Public deployment
 - Set `BASE_URL` to the exact public HTTPS origin, without a path or trailing route.
