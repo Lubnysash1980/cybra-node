@@ -56,13 +56,14 @@ function signState(state) {
 }
 
 function verifyState(value) {
+  if (typeof value !== "string") return false;
   const parts = value.split(".");
   if (parts.length !== 2) return false;
-  const expected = signState(parts[0]);
-  return crypto.timingSafeEqual(
-    Buffer.from(value),
-    Buffer.from(expected)
-  );
+  const expected = signState(parts[0]).split(".")[1];
+  const actual = parts[1];
+  const a = Buffer.from(actual, "hex");
+  const b = Buffer.from(expected, "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function loadUsers() {
