@@ -107,6 +107,8 @@ class ScaleProbeTests(unittest.TestCase):
             self.assertEqual(report["levels"][0]["bits"], 80)
             self.assertEqual(report["levels"][1]["directories"], 3)
             self.assertEqual(report["groups"]["module"]["files"], 1)
+            self.assertEqual(report["levels"][2]["module_count"], 1)
+            self.assertEqual(report["levels"][2]["omitted_modules"], 0)
             self.assertEqual(report["groups"]["data_storage"]["files"], 1)
             self.assertTrue(report["read_only"])
 
