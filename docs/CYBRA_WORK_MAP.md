@@ -27,14 +27,16 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 | Read-only catalog panel | `catalog/index.html` | Present | Validate JSON loading, counts, filters, mobile layout |
 | TUI/menu handlers | menu inventory reports 146 displayed / 145 dispatch cases | Static dispatch audit exists; runtime unverified | Check every handler path and execute safe non-mutating tests |
 | Solidity contracts | 14 non-test Solidity sources | Source present; compilation/deployment not proven by this catalog | Run pinned compiler/tests; review access control, reentrancy, accounting; deployment requires independent chain/address/tx evidence |
-| V2Pool / PancakeSwap | package includes PancakeSwap V3 SDK; broader V2/V3 work needs source-level inventory | Not yet verified in this mapping | Inventory V2 factory/router/pair and V3 factory/quoter/position-manager code separately; read-only RPC tests first |
+| V2Pool / PancakeSwap | `docs/CYBRA_CONTRACT_INVENTORY.json` path-scan record | No obvious V2/V3/PancakeSwap integration paths located in the tracked tree path scan; content-level and historical-branch search remain open | Locate V2 factory/router/pair and V3 factory/pool/quoter/position-manager sources before claiming implementation |
 | Token development | repository has token-related Solidity sources | Not equivalent to live token or liquidity | Verify chain ID, source, tests, token address, pool and transaction evidence independently |
 | NEURO / 500 module | `modules/module_500_neuro/README.md` | Guarded patch workflow present; requires baseline and Parliament approval | Verify baseline, tests, proposal/apply gates; NEURO must not self-approve or deploy |
 | GitHub OAuth | `feature/cybra-github-oauth-20261129:openid/server.js`, branch package scripts | Code present; live callback not verified | Add integration tests; verify cookie/state handling, proxy/base URL, GitHub callback and user persistence without exposing secrets |
 | Node / PM2 | `docs/CYBRA_NODE_MAP.md`, `docs/CYBRA_NODE_INVENTORY.json`, `ecosystem.config.js` | 4 PM2 source entries and 8 control-plane components mapped; live Termux state unknown | Expand recursive file/dependency map; reconcile against a backed-up PM2 snapshot only; do not restart, stop, delete, or rewrite PM2 |
 | Domain connection | No live DNS/TLS/HTTP verification in this repository audit | Unverified | Verify DNS, TLS, reverse proxy and health endpoint before claiming connected |
 
-## Node mapping findings (2026-11-29)\n\n- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.\n- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.\n- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.\n- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.\n- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.\n- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.\n- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.\n\n## Contract mapping findings (2026-11-29)
+## Node mapping findings (2026-11-29)
+
+- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.\n- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.\n- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.\n- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.\n- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.\n- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.\n- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.\n\n## Contract mapping findings (2026-11-29)
 
 - Structured source inventory: `docs/CYBRA_CONTRACT_INVENTORY.json`; human-readable map: `docs/CYBRA_CONTRACT_MAP.md`.
 - Exact Solidity paths mapped: 10 files in `src/` and 4 in `modules/module_124_timelock`, `module_125_anchor`, `module_137_escrow`, and `module_147_reputation_v2`.
@@ -57,7 +59,7 @@ Never upgrade a status without its corresponding evidence.
 1. Work on a feature branch; do not silently merge to `main`.
 2. One coherent change per commit.
 3. Every commit updates this map when scope/status/counts change.
-4. GitHub Actions validates catalog IDs/counts and publishes a per-commit mapping report artifact.
+4. GitHub Actions runs on every branch push/PR; `scripts/cybra-map-audit.js` validates catalog and mapping inventories when present and publishes a per-commit report artifact.
 5. Preserve local data, `.env`, PM2, logs, wallet files, and existing processes.
 6. Never commit secrets, private keys, seed phrases, OAuth client secrets, or JWT secrets.
 
@@ -65,7 +67,7 @@ Never upgrade a status without its corresponding evidence.
 
 1. Validate this catalog's JSON schema, unique IDs, status vocabulary, and count arithmetic in CI.
 2. Reconcile the 163 legacy actions against actual handler definitions and file existence.
-3. Reconcile all 14 Solidity sources and 11 test files; run reproducible compiler/tests.
+3. Reconcile all 14 Solidity sources and 12 test files; run reproducible compiler/tests.
 4. Inventory V2 and V3 pool implementations independently; test read-only RPC and ABI compatibility.
 5. Review token contracts and liquidity configuration; no signing, transactions, or deployment in audit steps.
 6. Add focused OAuth tests and verify runtime only after local secrets are configured.
