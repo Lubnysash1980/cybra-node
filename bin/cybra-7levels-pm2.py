@@ -16,6 +16,8 @@ TASKS_DIR = ROOT / "parliament_core" / "tasks"
 SAMPLE_SECONDS = float(os.environ.get("CYBRA_LEVEL_SAMPLE_SECONDS", "60"))
 CPU_SAMPLE_SECONDS = 0.15
 CONFIRM_SAMPLES = 2
+WORKLOAD_MAX_FILES = 50000
+WORKLOAD_SKIP = {'.git', 'node_modules', '.venv', '__pycache__', '.pytest_cache', 'vendor'}
 
 LEVELS = {
     1: {"name": "SAFE_MINIMAL", "description": "тільки критичні та read-only задачі"},
@@ -29,11 +31,11 @@ LEVELS = {
 
 # Higher pressure means less available headroom, therefore a lower complexity level.
 def classify_complexity(ram_pct: float | None, cpu_pct: float | None,
-                        disk_pct: float | None) -> tuple[int, float]:
-    available = [v for v in (ram_pct, cpu_pct, disk_pct) if v is not None]
-    if not available:
+                        disk_pct: float | None, workload_pct: float | None = None) -> tuple[int, float]:
+    values = (ram_pct, cpu_pct, disk_pct, workload_pct)
+    if any(v is None or not 0 <= float(v) <= 100 for v in values):
         return 1, 100.0  # fail closed: unknown telemetry never enables heavy work
-    pressure = max(available)
+    pressure = max(float(v) for v in values)
     if pressure >= 92: level = 1
     elif pressure >= 85: level = 2
     elif pressure >= 78: level = 3
@@ -83,6 +85,49 @@ def read_cpu_pct() -> float | None:
     if total_delta <= 0 or idle_delta < 0:
         return None
     return round(max(0.0, min(100.0, (1 - idle_delta / total_delta) * 100)), 1)
+
+
+def read_available_ram_bytes() -> int | None:
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def read_workload_bytes() -> int | None:
+    """Bounded source/data footprint scan; None means incomplete and forces L1."""
+    roots = ("modules", "bin", "config", "src", "test", "catalog", "readiness", "logs", "state", "backups")
+    total = 0
+    inspected = 0
+    try:
+        for name in roots:
+            base = ROOT / name
+            if not base.exists():
+                continue
+            if base.is_file() and not base.is_symlink():
+                total += base.stat().st_size
+                inspected += 1
+            elif base.is_dir() and not base.is_symlink():
+                for current, dirs, files in os.walk(base, followlinks=False):
+                    dirs[:] = [d for d in dirs if d not in WORKLOAD_SKIP
+                               and not (Path(current) / d).is_symlink()]
+                    for filename in files:
+                        path = Path(current) / filename
+                        if path.is_symlink():
+                            continue
+                        stat = path.stat(follow_symlinks=False)
+                        if not path.is_file():
+                            continue
+                        total += stat.st_size
+                        inspected += 1
+                        if inspected >= WORKLOAD_MAX_FILES:
+                            return None
+        return total
+    except OSError:
+        return None
 
 
 def read_disk_pct() -> float | None:
@@ -136,7 +181,11 @@ def create_pressure_task(level: int, telemetry: dict) -> None:
 
 def sample() -> dict:
     ram, cpu, disk = read_ram_pct(), read_cpu_pct(), read_disk_pct()
-    desired, pressure = classify_complexity(ram, cpu, disk)
+    workload_bytes = read_workload_bytes()
+    available_ram_bytes = read_available_ram_bytes()
+    workload_pct = (min(100.0, workload_bytes / available_ram_bytes * 100.0)
+                    if workload_bytes is not None and available_ram_bytes and available_ram_bytes > 0 else None)
+    desired, pressure = classify_complexity(ram, cpu, disk, workload_pct)
     previous = load_state()
     current = previous.get("level")
     if not isinstance(current, int) or current not in LEVELS:
@@ -151,7 +200,9 @@ def sample() -> dict:
         pending, count = desired, 1
     level = desired if count >= CONFIRM_SAMPLES else current
 
-    telemetry = {"ram_pct": ram, "cpu_pct": cpu, "disk_pct": disk, "pressure_pct": pressure}
+    telemetry = {"ram_pct": ram, "cpu_pct": cpu, "disk_pct": disk, "pressure_pct": pressure,
+                 "workload_bytes": workload_bytes, "available_ram_bytes": available_ram_bytes,
+                 "workload_pct": workload_pct}
     data = {
         **telemetry,
         "level": level,
@@ -160,7 +211,8 @@ def sample() -> dict:
         "desired_level": desired,
         "pending_level": pending,
         "pending_count": count,
-        "telemetry_complete": all(v is not None for v in (ram, cpu, disk)),
+        "telemetry_complete": all(v is not None for v in (ram, cpu, disk, workload_bytes,
+                                                           available_ram_bytes, workload_pct)),
         "updated": datetime.now(timezone.utc).isoformat(),
     }
     if level != current:
