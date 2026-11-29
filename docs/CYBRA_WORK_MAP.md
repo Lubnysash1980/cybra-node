@@ -1,0 +1,68 @@
+# CYBRA work map
+
+Last reconciled: 2026-11-29
+Repository: https://github.com/Lubnysash1980/cybra-node
+Scope: repository work only. This document does not claim that Termux, PM2, a domain, or any live node was changed.
+
+## Verified repository baseline
+
+Source branch: `feature/cybra-readonly-contract-catalog-20261128`
+
+- Catalog target: 500 records.
+- Current catalog: 182 records.
+  - 163 legacy TUI/menu actions (not smart contracts).
+  - 14 Solidity source files (source presence is not deployment proof).
+  - 5 automation modules awaiting validation.
+- TUI audit: 146 displayed items, 145 dispatch cases, 0 duplicate dispatch IDs.
+- Solidity test files: 11, tracked separately from deployable source.
+- Confirmed on-chain deployments in the catalog audit: 0.
+- Remaining catalog capacity: 318 records, to be added only when each item has a real source, purpose, and status.
+- Existing static read-only UI: `catalog/index.html`, data: `catalog/contracts.json`, menu inventory: `catalog/menu_inventory.json`.
+
+## Workstreams and current state
+
+| Workstream | Repository evidence | State | Next completion gate |
+|---|---|---|---|
+| 500-item catalog | `catalog/contracts.json`, `catalog/README.md` | 182/500 inventoried | Reconcile real module/source tree; add only unique, source-backed records; never pad with invented contracts |
+| Read-only catalog panel | `catalog/index.html` | Present | Validate JSON loading, counts, filters, mobile layout |
+| TUI/menu handlers | menu inventory reports 146 displayed / 145 dispatch cases | Static dispatch audit exists; runtime unverified | Check every handler path and execute safe non-mutating tests |
+| Solidity contracts | 14 non-test Solidity sources | Source present; compilation/deployment not proven by this catalog | Run pinned compiler/tests; review access control, reentrancy, accounting; deployment requires independent chain/address/tx evidence |
+| V2Pool / PancakeSwap | package includes PancakeSwap V3 SDK; broader V2/V3 work needs source-level inventory | Not yet verified in this mapping | Inventory V2 factory/router/pair and V3 factory/quoter/position-manager code separately; read-only RPC tests first |
+| Token development | repository has token-related Solidity sources | Not equivalent to live token or liquidity | Verify chain ID, source, tests, token address, pool and transaction evidence independently |
+| NEURO / 500 module | `modules/module_500_neuro/README.md` | Guarded patch workflow present; requires baseline and Parliament approval | Verify baseline, tests, proposal/apply gates; NEURO must not self-approve or deploy |
+| GitHub OAuth | `feature/cybra-github-oauth-20261129:openid/server.js`, branch package scripts | Code present; live callback not verified | Add integration tests; verify cookie/state handling, proxy/base URL, GitHub callback and user persistence without exposing secrets |
+| Node / PM2 | Existing local processes are outside GitHub repository evidence | Not changed | Do not restart, stop, delete, or rewrite PM2 without a separate explicit operation |
+| Domain connection | No live DNS/TLS/HTTP verification in this repository audit | Unverified | Verify DNS, TLS, reverse proxy and health endpoint before claiming connected |
+
+## Required evidence labels
+
+- `source-present`: file exists in Git.
+- `static-check-passed`: parser/linter/schema check passed.
+- `tests-passed`: named test suite passed.
+- `runtime-verified`: service was exercised in a real runtime.
+- `onchain-confirmed`: chain ID + contract address + transaction hash independently verified.
+
+Never upgrade a status without its corresponding evidence.
+
+## Commit discipline
+
+1. Work on a feature branch; do not silently merge to `main`.
+2. One coherent change per commit.
+3. Every commit updates this map when scope/status/counts change.
+4. GitHub Actions validates catalog IDs/counts and publishes a per-commit mapping report artifact.
+5. Preserve local data, `.env`, PM2, logs, wallet files, and existing processes.
+6. Never commit secrets, private keys, seed phrases, OAuth client secrets, or JWT secrets.
+
+## Next ordered tasks
+
+1. Validate this catalog's JSON schema, unique IDs, status vocabulary, and count arithmetic in CI.
+2. Reconcile the 163 legacy actions against actual handler definitions and file existence.
+3. Reconcile all 14 Solidity sources and 11 test files; run reproducible compiler/tests.
+4. Inventory V2 and V3 pool implementations independently; test read-only RPC and ABI compatibility.
+5. Review token contracts and liquidity configuration; no signing, transactions, or deployment in audit steps.
+6. Add focused OAuth tests and verify runtime only after local secrets are configured.
+7. Continue toward 500 only with evidence-backed records and updated counts.
+
+## Audit limitation
+
+This map records what was verified in GitHub files during this pass. It does not claim that every recent commit or every branch has been fully reconciled, and it does not claim that a node, PM2 process, domain, pool, or contract is live.
