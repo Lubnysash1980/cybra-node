@@ -33,9 +33,13 @@ LEVELS = {
 def classify_complexity(ram_pct: float | None, cpu_pct: float | None,
                         disk_pct: float | None, workload_pct: float | None = None) -> tuple[int, float]:
     values = (ram_pct, cpu_pct, disk_pct, workload_pct)
-    if any(v is None or not 0 <= float(v) <= 100 for v in values):
+    try:
+        numbers = [float(value) for value in values]
+    except (TypeError, ValueError, OverflowError):
+        return 1, 100.0
+    if any(not 0 <= value <= 100 for value in numbers):
         return 1, 100.0  # fail closed: unknown telemetry never enables heavy work
-    pressure = max(float(v) for v in values)
+    pressure = max(numbers)
     if pressure >= 92: level = 1
     elif pressure >= 85: level = 2
     elif pressure >= 78: level = 3
