@@ -1,6 +1,7 @@
 // CYBRA — об'єднаний конфіг (infrastructure + business)
 // Запуск: pm2 start ecosystem.config.js
-const CYBRA = process.env.HOME + '/CYBRA';
+const path = require('path');
+const CYBRA = path.resolve(process.env.CYBRA_HOME || path.join(process.env.HOME || '', 'CYBRA'));
 
 module.exports = {
   apps: [
