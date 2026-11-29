@@ -57,6 +57,12 @@ class ScaleProbeTests(unittest.TestCase):
             self.assertEqual(metadata["pixel_bits"], 3072)
 
 
+    def test_png_without_ihdr_chunk_is_not_counted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.png"
+            path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"NOPE" * 5)
+            self.assertIsNone(mod.image_metadata(path))
+
     def test_jpeg_pixel_dimensions_are_metadata_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.jpg"
