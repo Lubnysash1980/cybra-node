@@ -270,6 +270,7 @@ def scan() -> dict:
             {"level": 0, "name": "raw_bits_and_pixels", "files": len(files),
              "bits": total_bytes * 8, "image_files": image_count, "pixel_count": pixels,
              "uncompressed_pixel_bits": pixel_bits if pixel_bits_known else None,
+             "uncompressed_pixel_bit_units": bit_units(pixel_bits) if pixel_bits_known else None,
              "note": "pixel dimensions are metadata-only for PNG/GIF/JPEG; no pixel decoding"},
             {"level": 1, "name": "file_and_directory", "directories": total_dirs,
              "files": len(files), "bytes": total_bytes},
