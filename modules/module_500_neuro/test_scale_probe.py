@@ -18,6 +18,14 @@ class ScaleProbeTests(unittest.TestCase):
         self.assertEqual(result["unit"], "MiB")
         self.assertEqual(result["value"], 1.0)
 
+    def test_decimal_and_binary_bit_units_are_reported(self):
+        decimal = mod.size_unit(125)["bit_units"]["decimal"]
+        binary = mod.size_unit(128)["bit_units"]["binary"]
+        self.assertEqual(decimal["unit"], "kbit")
+        self.assertEqual(decimal["value"], 1.0)
+        self.assertEqual(binary["unit"], "Kibit")
+        self.assertEqual(binary["value"], 1.0)
+
     def test_workload_bytes_raise_complexity_level(self):
         telemetry = {"telemetry_complete": True, "ram_pct": 20,
                      "cpu_pct": 15, "disk_pct": 30}
