@@ -37,7 +37,8 @@
           "evidence": [
             "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653",
             "GitHub Actions runs 46250201284 and 46250193822: all three jobs succeeded for controller/workload-scaling changes at 85804b674a385da48721dc8f982dd8c58ea290c6",
-            "GitHub Actions runs 46251709382 and 46251705494: compile, Foundry tests, and automation all passed for current readiness manifest, verified git_module and forge-std metadata, and adaptive workload gating at 8053ace1dd60ad27c74ecc0697030fbe5c8638c1"
+            "GitHub Actions runs 46251709382 and 46251705494: compile, Foundry tests, and automation all passed for current readiness manifest, verified git_module and forge-std metadata, and adaptive workload gating at 8053ace1dd60ad27c74ecc0697030fbe5c8638c1",
+            "GitHub Actions runs 46252676305 and 46252671304: all three jobs succeeded for pixel-depth accounting, hierarchical scan aggregation, submodule inventory, and adaptive Task Engine workload gating at edcad2b43c655188ab341d1eb1972fa93d4c2a46"
           ]
         },
         {
@@ -290,7 +291,8 @@
             "Hierarchical scale probe validates all eight report levels and fails closed on incomplete/truncated scans",
             "Job Controller validates argv, timeout and retry bounds; completion/failure state is atomically persisted",
             "Pixel metadata is extracted from PNG, GIF and JPEG headers without decoding image content",
-            "Scale reports include both decimal kbit/Mbit/Gbit/Tbit and binary Kibit/Mibit/Gibit/Tibit units in addition to byte units"
+            "Scale reports include both decimal kbit/Mbit/Gbit/Tbit and binary Kibit/Mibit/Gibit/Tibit units in addition to byte units",
+            "For PNG/GIF/JPEG, report pixel count, declared bits-per-pixel, estimated uncompressed pixel bits, and decimal/binary bit-unit conversions from headers without decoding image data"
           ],
           "evidence": [
             "Shell-free runner and report-only auto-fix added; full controller accuracy unverified",
@@ -299,7 +301,8 @@
             "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests",
             "Scale probe JPEG SOF header parser added with synthetic header regression test",
             "Live CI scale-probe execution scanned 1,117 files / 17,905,684 bytes and reported bounded L1 SAFE_MINIMAL when current device telemetry was unavailable; no heavy-work recommendation was inferred",
-            "Scale probe bit-unit tests and live CI scan passed; current live scan reports 1,119 files / 17,931,140 bytes and fails closed to L1 without fresh runner telemetry (run 46252078236 automation-checks)"
+            "Scale probe bit-unit tests and live CI scan passed; current live scan reports 1,119 files / 17,931,140 bytes and fails closed to L1 without fresh runner telemetry (run 46252078236 automation-checks)",
+            "GitHub Actions runs 46252676305 and 46252671304 passed all three jobs; tests cover PNG IHDR validation, GIF/JPEG pixel depth, 96 pixels × 32 bpp = 3,072 pixel bits, and decimal/binary bit units"
           ]
         },
         {
