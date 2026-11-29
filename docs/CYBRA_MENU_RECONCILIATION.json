@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "mappedAt": "2026-11-29",
+  "repository": "Lubnysash1980/cybra-node",
+  "branch": "feature/cybra-readonly-contract-catalog-20261128",
+  "sourceFiles": {
+    "legacyCatalog": "catalog/contracts.json",
+    "currentMenuInventory": "catalog/menu_inventory.json",
+    "menuScript": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
+  },
+  "counts": {
+    "legacyCatalogActions": 163,
+    "currentMenuDisplayed": 146,
+    "currentMenuInventoryRecords": 146,
+    "functionalMenuItems": 145,
+    "dispatchCases": 145,
+    "idOverlap": 140,
+    "legacyIdsMissingFromCurrentMenu": 23,
+    "currentMenuIdsMissingFromLegacyCatalog": 6,
+    "legacyHandlerPathsMissingFromTree": 20,
+    "legacyHandlerPathsFoundInTree": 3
+  },
+  "missingLegacyIds": [
+    {
+      "id": 10,
+      "name": "Підписати INVOICE",
+      "recordId": "legacy-010",
+      "handlerPath": "modules/module_10_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 25,
+      "name": "Модуль 25",
+      "recordId": "legacy-025",
+      "handlerPath": "modules/module_25_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 26,
+      "name": "Модуль 26",
+      "recordId": "legacy-026",
+      "handlerPath": "modules/module_26_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 27,
+      "name": "Модуль 27",
+      "recordId": "legacy-027",
+      "handlerPath": "modules/module_27_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 28,
+      "name": "Модуль 28",
+      "recordId": "legacy-028",
+      "handlerPath": "modules/module_28_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 29,
+      "name": "Модуль 29",
+      "recordId": "legacy-029",
+      "handlerPath": "modules/module_29_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 34,
+      "name": "Модуль 34",
+      "recordId": "legacy-034",
+      "handlerPath": "modules/module_34_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 35,
+      "name": "Модуль 35",
+      "recordId": "legacy-035",
+      "handlerPath": "modules/module_35_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 36,
+      "name": "Модуль 36",
+      "recordId": "legacy-036",
+      "handlerPath": "modules/module_36_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 37,
+      "name": "Модуль 37",
+      "recordId": "legacy-037",
+      "handlerPath": "modules/module_37_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 38,
+      "name": "Модуль 38",
+      "recordId": "legacy-038",
+      "handlerPath": "modules/module_38_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 39,
+      "name": "Модуль 39",
+      "recordId": "legacy-039",
+      "handlerPath": "modules/module_39_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 127,
+      "name": "Модуль 127",
+      "recordId": "legacy-127",
+      "handlerPath": "modules/module_127_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 153,
+      "name": "Резерв 153",
+      "recordId": "legacy-153",
+      "handlerPath": "modules/module_153_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 155,
+      "name": "Резерв 155",
+      "recordId": "legacy-155",
+      "handlerPath": "modules/module_155_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 156,
+      "name": "Резерв 156",
+      "recordId": "legacy-156",
+      "handlerPath": "modules/module_156_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 157,
+      "name": "Резерв 157",
+      "recordId": "legacy-157",
+      "handlerPath": "modules/module_157_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 158,
+      "name": "Резерв 158",
+      "recordId": "legacy-158",
+      "handlerPath": "modules/module_158_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 159,
+      "name": "Резерв 159",
+      "recordId": "legacy-159",
+      "handlerPath": "modules/module_159_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 160,
+      "name": "FIDIC Контракти",
+      "recordId": "legacy-160",
+      "handlerPath": "modules/module_160_base/main.sh",
+      "handlerPathExists": false,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 161,
+      "name": "EvoSafe (Контроль 3%)",
+      "recordId": "legacy-161",
+      "handlerPath": "bin/cybra-evo-safe.py",
+      "handlerPathExists": true,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 162,
+      "name": "Absolute State (Трекер 100%)",
+      "recordId": "legacy-162",
+      "handlerPath": "bin/cybra-absolute-state.py",
+      "handlerPathExists": true,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    },
+    {
+      "id": 163,
+      "name": "7 Levels (Рівні складності)",
+      "recordId": "legacy-163",
+      "handlerPath": "bin/cybra-7levels-pm2.py",
+      "handlerPathExists": true,
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483"
+    }
+  ],
+  "menuOnlyIds": [
+    {
+      "id": 0,
+      "name": "Вихід\\n",
+      "handler": null,
+      "status": "no-dispatch",
+      "handlerPath": null,
+      "handlerPathExists": null
+    },
+    {
+      "id": 402,
+      "name": "Menu Doctor — діагностика меню",
+      "handler": "bash \"$HOME/CYBRA/modules/module_402_menu_doctor/main.sh\"",
+      "status": "dispatch-wired-unverified",
+      "handlerPath": "modules/module_402_menu_doctor/main.sh",
+      "handlerPathExists": true
+    },
+    {
+      "id": 405,
+      "name": "Task Engine — автоматичні задачі",
+      "handler": "bash \"$HOME/CYBRA/modules/module_405_task_engine/main.sh\"",
+      "status": "dispatch-wired-unverified",
+      "handlerPath": "modules/module_405_task_engine/main.sh",
+      "handlerPathExists": true
+    },
+    {
+      "id": 408,
+      "name": "Menu Tester — перевірка пунктів",
+      "handler": "bash \"$HOME/CYBRA/modules/module_408_menu_tester/main.sh\"",
+      "status": "dispatch-wired-unverified",
+      "handlerPath": "modules/module_408_menu_tester/main.sh",
+      "handlerPathExists": true
+    },
+    {
+      "id": 500,
+      "name": "CYBRA NEURO — AI-патчі через Parliament",
+      "handler": "bash \"$HOME/CYBRA/modules/module_500_neuro/main.sh\"",
+      "status": "dispatch-wired-unverified",
+      "handlerPath": "modules/module_500_neuro/main.sh",
+      "handlerPathExists": true
+    },
+    {
+      "id": 501,
+      "name": "Evolution Dashboard — еволюція/реєстр",
+      "handler": "bash \"$HOME/CYBRA/evolution_dashboard/main.sh\"",
+      "status": "dispatch-wired-unverified",
+      "handlerPath": "evolution_dashboard/main.sh",
+      "handlerPathExists": true
+    }
+  ],
+  "interpretation": [
+    "Numeric IDs were compared; display-name differences are not counted as missing records.",
+    "20 of the 23 legacy-only records point to handler paths not present in this tracked tree; this does not prove the feature is gone because handlers may have been renamed or moved.",
+    "3 legacy-only records have handler paths present in the tree; their absence from the current menu inventory still needs reconciliation.",
+    "Five menu-only entries (402, 405, 408, 500, 501) have handler paths present in the tree; exit item 0 has no dispatch handler.",
+    "Do not delete or renumber menu items during recovery mapping."
+  ]
+}
