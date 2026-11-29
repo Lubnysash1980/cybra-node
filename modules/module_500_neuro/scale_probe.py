@@ -46,17 +46,30 @@ def size_unit(value: int) -> dict:
             "value": round(value / scale, 3), "bit_units": bit_units(value * 8)}
 
 
-def image_pixels(path: Path) -> int | None:
-    """Read PNG/GIF/JPEG dimensions from headers only; never decode image pixels."""
+def image_metadata(path: Path) -> dict | None:
+    """Read dimensions and declared pixel depth from PNG/GIF/JPEG headers only."""
     try:
         with path.open("rb") as stream:
-            head = stream.read(24)
-            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 24:
+            head = stream.read(26)
+            if head.startswith(b"\x89PNG\r\n\x1a\n") and len(head) >= 26:
                 width, height = struct.unpack(">II", head[16:24])
-                return width * height if width and height else None
-            if head[:6] in (b"GIF87a", b"GIF89a") and len(head) >= 10:
+                bit_depth, color_type = head[24], head[25]
+                channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type)
+                if width and height:
+                    bpp = bit_depth * channels if channels and bit_depth else None
+                    pixels = width * height
+                    return {"pixels": pixels, "bits_per_pixel": bpp,
+                            "pixel_bits": pixels * bpp if bpp else None,
+                            "format": "PNG"}
+            if head[:6] in (b"GIF87a", b"GIF89a") and len(head) >= 13:
                 width, height = struct.unpack("<HH", head[6:10])
-                return width * height if width and height else None
+                packed = head[10]
+                if width and height:
+                    bpp = (packed & 0x07) + 1 if packed & 0x80 else None
+                    pixels = width * height
+                    return {"pixels": pixels, "bits_per_pixel": bpp,
+                            "pixel_bits": pixels * bpp if bpp else None,
+                            "format": "GIF"}
             if head[:2] == b"\xff\xd8":
                 stream.seek(2)
                 sof = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
@@ -86,17 +99,31 @@ def image_pixels(path: Path) -> int | None:
                     length = struct.unpack(">H", length_raw)[0]
                     if length < 2 or scanned + length > 1024 * 1024:
                         break
-                    if marker in sof and length >= 7:
-                        dims = stream.read(5)
-                        if len(dims) != 5:
+                    if marker in sof and length >= 8:
+                        dims = stream.read(6)
+                        if len(dims) != 6:
                             break
+                        precision = dims[0]
                         height, width = struct.unpack(">HH", dims[1:5])
-                        return width * height if width and height else None
+                        components = dims[5]
+                        if width and height:
+                            bpp = precision * components if precision and components else None
+                            pixels = width * height
+                            return {"pixels": pixels, "bits_per_pixel": bpp,
+                                    "pixel_bits": pixels * bpp if bpp else None,
+                                    "format": "JPEG"}
+                        break
                     stream.seek(length - 2, 1)
                     scanned += length - 2
     except OSError:
         return None
     return None
+
+
+def image_pixels(path: Path) -> int | None:
+    """Compatibility helper returning only the pixel count."""
+    metadata = image_metadata(path)
+    return metadata["pixels"] if metadata else None
 
 
 def derive_complexity(total_bytes: int, available_ram_bytes: int | None,
@@ -200,7 +227,7 @@ def scan() -> dict:
                     continue
                 rel = path.relative_to(ROOT)
                 size = path.stat().st_size
-                files.append((rel, size, image_pixels(path)))
+                files.append((rel, size, image_metadata(path)))
             except OSError as exc:
                 errors.append({"path": str(path), "error": type(exc).__name__})
         if len(files) >= MAX_FILES:
@@ -209,18 +236,23 @@ def scan() -> dict:
     totals = defaultdict(int)
     counts = defaultdict(int)
     pixels = 0
+    pixel_bits = 0
+    pixel_bits_known = False
     image_count = 0
     module_totals = defaultdict(int)
-    for rel, size, pixel_count in files:
+    for rel, size, pixel_meta in files:
         group = classify(rel)
         totals[group] += size
         counts[group] += 1
         if group == "module":
             module = rel.parts[1] if len(rel.parts) > 1 else "modules"
             module_totals[module] += size
-        if pixel_count is not None:
-            pixels += pixel_count
+        if pixel_meta is not None:
+            pixels += pixel_meta["pixels"]
             image_count += 1
+            if pixel_meta["pixel_bits"] is not None:
+                pixel_bits += pixel_meta["pixel_bits"]
+                pixel_bits_known = True
 
     total_bytes = sum(size for _, size, _ in files)
     total_dirs = directory_count
@@ -237,6 +269,7 @@ def scan() -> dict:
         "levels": [
             {"level": 0, "name": "raw_bits_and_pixels", "files": len(files),
              "bits": total_bytes * 8, "image_files": image_count, "pixel_count": pixels,
+             "uncompressed_pixel_bits": pixel_bits if pixel_bits_known else None,
              "note": "pixel dimensions are metadata-only for PNG/GIF/JPEG; no pixel decoding"},
             {"level": 1, "name": "file_and_directory", "directories": total_dirs,
              "files": len(files), "bytes": total_bytes},
