@@ -67,7 +67,11 @@ def ack(raw):
 def recover_processing():
     # Move unacknowledged work back to the head of the input queue on restart.
     while True:
-        raw = redis("LMOVE", PROCESSING, QUEUE, "LEFT", "LEFT", check=False)
+        try:
+            raw = redis("LMOVE", PROCESSING, QUEUE, "LEFT", "LEFT")
+        except RuntimeError:
+            # Redis < 6.2 compatibility; RPOPLPUSH is atomic but reverses recovery order.
+            raw = redis("RPOPLPUSH", PROCESSING, QUEUE)
         if not raw:
             break
     log("recovered unacknowledged taxi events")
