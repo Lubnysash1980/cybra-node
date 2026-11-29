@@ -101,7 +101,7 @@ def derive_complexity(total_bytes: int, available_ram_bytes: int | None,
                 "workload_pct_of_available_ram": None, "telemetry_complete": False,
                 "reason": "available_ram_unavailable"}
     workload_pct = min(100.0, max(0, total_bytes) / available_ram_bytes * 100.0)
-    pressure = max(*(float(telemetry[key]) for key in keys), workload_pct)
+    pressure = max([float(telemetry[key]) for key in keys] + [workload_pct])
     thresholds = ((92, 1), (85, 2), (78, 3), (70, 4), (62, 5), (52, 6))
     level = next((candidate for limit, candidate in thresholds if pressure >= limit), 7)
     names = {1: "SAFE_MINIMAL", 2: "LOW", 3: "GUARDED", 4: "NORMAL",
