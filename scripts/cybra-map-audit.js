@@ -10,6 +10,8 @@ const required = [
   "docs/CYBRA_NODE_INVENTORY.json",
   "docs/CYBRA_CONTRACT_MAP.md",
   "docs/CYBRA_CONTRACT_INVENTORY.json",
+  "docs/CYBRA_MODULE_INVENTORY.json",
+  "docs/CYBRA_MENU_RECONCILIATION.json",
   "catalog/contracts.json",
   "catalog/README.md"
 ];
@@ -21,6 +23,8 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const catalog = readJson("catalog/contracts.json");
 const nodeMap = readJson("docs/CYBRA_NODE_INVENTORY.json");
 const contractMap = readJson("docs/CYBRA_CONTRACT_INVENTORY.json");
+const moduleMap = readJson("docs/CYBRA_MODULE_INVENTORY.json");
+const menuMap = readJson("docs/CYBRA_MENU_RECONCILIATION.json");
 
 if (!Array.isArray(catalog.items)) throw new Error("catalog.items must be an array");
 const catalogIds = catalog.items.map(x => String(x.id));
@@ -69,6 +73,14 @@ for (const entry of contractMap.testFiles) {
 const ids = contractMap.soliditySources.map(x => x.id);
 if (new Set(ids).size !== ids.length) throw new Error("Duplicate Solidity inventory IDs");
 
+if (!Array.isArray(moduleMap.modules) || moduleMap.modules.length !== 84) {
+  throw new Error("Module inventory must contain 84 source directories");
+}
+if (moduleMap.summary?.uniqueNumericIds !== 82) throw new Error("Module numeric ID summary mismatch");
+if (menuMap.counts?.legacyCatalogActions !== 163 || menuMap.counts?.currentMenuInventoryRecords !== 146 || menuMap.counts?.idOverlap !== 140 || menuMap.counts?.legacyIdsMissingFromCurrentMenu !== 23 || menuMap.counts?.currentMenuIdsMissingFromLegacyCatalog !== 6) {
+  throw new Error("Legacy/current menu reconciliation counts do not match the mapped source data");
+}
+
 const report = {
   catalog: {
     target: catalog.targetCount,
@@ -82,6 +94,13 @@ const report = {
     mappedComponents: nodeMap.components.length,
     runtimeStatus: "not-queried"
   },
+  modules: {
+    directories: moduleMap.summary.moduleDirectories,
+    uniqueNumericIds: moduleMap.summary.uniqueNumericIds,
+    duplicateNumericIds: moduleMap.summary.duplicateNumericIds,
+    withTestFiles: moduleMap.summary.modulesWithTestFiles
+  },
+  menu: menuMap.counts,
   contracts: {
     soliditySources: contractMap.soliditySources.length,
     testFiles: contractMap.testFiles.length,
