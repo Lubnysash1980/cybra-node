@@ -47,7 +47,11 @@ def redis(*args):
 RESERVE_LUA = r"""
 local current = redis.call('HGET', KEYS[1], ARGV[1])
 if not current or current ~= ARGV[2] then return 'STALE_CANDIDATE' end
-if redis.call('HEXISTS', KEYS[2], ARGV[3]) == 1 then return 'RIDE_ALREADY_ASSIGNED' end
+if redis.call('HEXISTS', KEYS[2], ARGV[3]) == 1 then
+  local prior = cjson.decode(redis.call('HGET', KEYS[2], ARGV[3]))
+  if prior.driver_id == ARGV[1] then return 'ALREADY_ASSIGNED' end
+  return 'RIDE_ALREADY_ASSIGNED'
+end
 local ok, driver = pcall(cjson.decode, current)
 if not ok or driver.available ~= true then return 'DRIVER_UNAVAILABLE' end
 driver.available = false
@@ -87,9 +91,9 @@ def main():
             print(json.dumps(result)); return 0
         now = datetime.now(timezone.utc).isoformat()
         status = redis("EVAL",RESERVE_LUA,"2",DRIVERS,ASSIGNMENTS,driver_id,snapshot,args.ride_id,f"{distance:.6f}",now)
-        if status != "ASSIGNED":
+        if status not in ("ASSIGNED", "ALREADY_ASSIGNED"):
             print(json.dumps({"status":"conflict","reason":status})); return 4
-        print(json.dumps({"status":"assigned","ride_id":args.ride_id,"driver_id":driver_id,
+        print(json.dumps({"status":"assigned" if status == "ASSIGNED" else "already_assigned","ride_id":args.ride_id,"driver_id":driver_id,
                           "straight_line_distance_km":round(distance,3),"assigned_at":now}))
         return 0
 if __name__ == "__main__":
