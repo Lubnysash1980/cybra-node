@@ -86,6 +86,16 @@ class EvoCycleTests(unittest.TestCase):
 
 
 
+    def test_task_engine_limit_scales_with_complexity_level(self):
+        expected = {1: 0, 2: 1, 3: 3, 4: 5, 5: 10, 6: 20, 7: 50}
+        for level, cap in expected.items():
+            with self.subTest(level=level):
+                self.assertEqual(mod.task_limit_for_complexity(100, level), cap)
+        self.assertEqual(mod.task_limit_for_complexity(4, 7), 4)
+        self.assertEqual(mod.task_limit_for_complexity(50, 7, scale_ok=False), 0)
+        self.assertEqual(mod.task_limit_for_complexity(50, 99), 0)
+        self.assertEqual(mod.task_limit_for_complexity(50, True), 0)
+
     def test_cycle_complete_requires_all_gates_and_empty_recovery_queue(self):
         passed = {"ok": True}
         executor = {"ok": True, "mode": "plan_only"}
