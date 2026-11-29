@@ -76,6 +76,16 @@ function cookie(name, value, maxAge) {
     (COOKIE_SECURE ? "; Secure" : "");
 }
 
+function appendCookie(res, value) {
+  const current = res.getHeader("Set-Cookie");
+  if (!current) {
+    res.setHeader("Set-Cookie", value);
+    return;
+  }
+  const values = Array.isArray(current) ? current : [current];
+  res.setHeader("Set-Cookie", [...values, value]);
+}
+
 function getCookie(req, name) {
   const raw = req.headers.cookie || "";
   const item = raw.split(";").map(x => x.trim())
@@ -137,7 +147,7 @@ app.get("/health", (req, res) => {
 
 app.get("/auth/github", (req, res) => {
   const state = crypto.randomBytes(32).toString("hex");
-  res.setHeader("Set-Cookie", cookie(STATE_COOKIE, signState(state), 600));
+  appendCookie(res, cookie(STATE_COOKIE, signState(state), 600));
 
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", CLIENT_ID);
