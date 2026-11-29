@@ -36,7 +36,15 @@ Source branch: `feature/cybra-readonly-contract-catalog-20261128`
 
 ## Node mapping findings (2026-11-29)
 
-- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.\n- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.\n- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.\n- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.\n- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.\n- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.\n- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.\n\n## Contract mapping findings (2026-11-29)
+- PM2 source definitions: `cybra-autonode`, `cybra-watchdog`, `cybra-orchestrator`, `cybra-executor`. These are Git definitions, not the phone's live process list.
+- Mapped node/control-plane components: autonode, watchdog, orchestrator, executor, controllers, self-heal, SRC snapshot/recovery, snapshot cascade.
+- Important overlap to resolve later: watchdog runs an orchestrator `run` cycle every default 900 seconds while the separate PM2 orchestrator daemon runs scheduler ticks every 600 seconds. No runtime change has been made.
+- Watchdog invokes self-heal and SRC recovery; source code shows these can issue PM2 start/restart commands, create Git commits, restore files or invoke bootstrap. They are not passive read-only monitors.
+- Autonode can rewrite its RPC config during endpoint recovery and uses `$HOME/CYBRA` paths even though the ecosystem supports `CYBRA_HOME`; configuration precedence remains a mapping item.
+- Module 114/121 READMEs are generated placeholders; source paths were mapped separately.
+- Detailed paths, function names, source blob SHAs, side effects and evidence limits are in `docs/CYBRA_NODE_INVENTORY.json`.
+
+## Contract mapping findings (2026-11-29)
 
 - Structured source inventory: `docs/CYBRA_CONTRACT_INVENTORY.json`; human-readable map: `docs/CYBRA_CONTRACT_MAP.md`.
 - Exact Solidity paths mapped: 10 files in `src/` and 4 in `modules/module_124_timelock`, `module_125_anchor`, `module_137_escrow`, and `module_147_reputation_v2`.
