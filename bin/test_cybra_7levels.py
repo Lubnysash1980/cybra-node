@@ -48,6 +48,17 @@ class SevenLevelTests(unittest.TestCase):
             with patch.multiple(levels, ROOT=root, WORKLOAD_MAX_FILES=1):
                 self.assertIsNone(levels.read_workload_bytes())
 
+    def test_unreadable_workload_directory_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "modules").mkdir()
+            def unreadable(_base, followlinks=False, onerror=None):
+                if onerror:
+                    onerror(PermissionError("denied"))
+                return iter(())
+            with patch.multiple(levels, ROOT=root), patch.object(levels.os, "walk", side_effect=unreadable):
+                self.assertIsNone(levels.read_workload_bytes())
+
     def test_level_change_requires_two_confirmations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
