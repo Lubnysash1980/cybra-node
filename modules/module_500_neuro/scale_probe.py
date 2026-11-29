@@ -210,6 +210,8 @@ def scan() -> dict:
     total_bytes = sum(size for _, size, _ in files)
     total_dirs = directory_count
     complexity = derive_complexity(total_bytes, read_available_ram_bytes(), read_level_telemetry())
+    largest_modules = sorted(module_totals.items(), key=lambda item: item[1], reverse=True)[:20]
+    top_module_sizes = dict(sorted(largest_modules))
     return {
         "schema": "cybra.scale-probe.v1",
         "root": str(ROOT),
@@ -223,7 +225,8 @@ def scan() -> dict:
              "note": "pixel dimensions are metadata-only for PNG/GIF/JPEG; no pixel decoding"},
             {"level": 1, "name": "file_and_directory", "directories": total_dirs,
              "files": len(files), "bytes": total_bytes},
-            {"level": 2, "name": "module", "groups": dict(sorted(module_totals.items()))},
+            {"level": 2, "name": "module", "module_count": len(module_totals),
+             "groups": top_module_sizes, "omitted_modules": max(0, len(module_totals) - len(top_module_sizes))},
             {"level": 3, "name": "service_runtime", "files": counts["service_runtime"],
              "bytes": totals["service_runtime"]},
             {"level": 4, "name": "data_storage", "files": counts["data_storage"],
@@ -237,9 +240,7 @@ def scan() -> dict:
         ],
         "groups": {key: {"files": counts[key], **size_unit(totals[key])}
                    for key in sorted(totals)},
-        "largest_modules": [{"module": key, **size_unit(value)}
-                            for key, value in sorted(module_totals.items(),
-                            key=lambda item: item[1], reverse=True)[:20]],
+        "largest_modules": [{"module": key, **size_unit(value)} for key, value in largest_modules],
         "scan_errors": errors[:100],
     }
 
