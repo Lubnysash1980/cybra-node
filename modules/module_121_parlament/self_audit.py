@@ -32,10 +32,17 @@ def full_cycle(verbose=False):
         a = None
         stream.system("gap_fail", {"err": str(e)}, level="warn")
 
-    # 3. Roadmap
+    # 3. Roadmap: calculate a candidate by default; persistent roadmap edits are gated.
     try:
-        cfg = roadmap.refresh()
-        stream.audit("roadmap_refresh", {"items": len(cfg["items"])})
+        if os.environ.get("PARLAMENT_ALLOW_MUTATIONS") == "1":
+            cfg = roadmap.refresh()
+            stream.audit("roadmap_refresh", {"items": len(cfg["items"])})
+        else:
+            stream.audit("roadmap_candidate", {
+                "items": len(a["gaps"]) if a else 0,
+                "ready": a["ready_count"] if a else 0,
+                "persisted": False,
+            })
     except Exception as e:
         stream.system("roadmap_fail", {"err": str(e)}, level="warn")
 

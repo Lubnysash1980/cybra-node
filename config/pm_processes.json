@@ -65,14 +65,15 @@
     },
     "selfheal": {
       "name": "selfheal",
-      "desc": "Self-Heal Engine — авто-відновлення системи",
+      "desc": "Self-Heal Engine — manual review only; unattended auto-healing disabled",
       "cmd": "python3 $HOME/CYBRA/modules/module_330_selfheal/engine.py daemon 900",
       "cwd": "$HOME/CYBRA",
       "pid_file": "$HOME/CYBRA/run/pm_selfheal.pid",
       "log_file": "$HOME/CYBRA/logs/selfheal.log",
       "auto_restart": true,
-      "enabled": true,
-      "match_pattern": "module_330_selfheal/engine.py daemon"
+      "enabled": false,
+      "match_pattern": "module_330_selfheal/engine.py daemon",
+      "_phone_disabled": true
     },
     "controller_worker": {
       "name": "controller_worker",

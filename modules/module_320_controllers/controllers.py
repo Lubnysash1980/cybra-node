@@ -9,14 +9,14 @@
 import json, os, subprocess, time, sys
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "log.jsonl"
 
 def _run(cmd, timeout=10):
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).strip()
     except Exception: return 1, ""
 
@@ -28,30 +28,62 @@ def _log(entry):
     with open(LOG, "a") as f: f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 # ─── КОНТРОЛЕРИ ───
+
 def c_level():
-    """EVO7 — 7 рівнів."""
-    p = M / "module_96_evo7/main.sh"
-    if p.exists(): return True, "модуль 96 (EVO7) присутній"
-    # альтернатива
-    for d in M.glob("module_9[6-9]_*"):
-        return True, f"модуль {d.name} присутній"
-    return False, "немає модуля 96-99"
+    """EVO7: require the actual Python controller and its passing unit suite."""
+    module = M / "module_96_evo7"
+    source, tests = module / "level_controller.py", module / "test_level_controller.py"
+    if not source.is_file() or not tests.is_file():
+        return False, "EVO7 controller source/tests missing"
+    rc, out = _run(["python3", "-m", "unittest", "discover", "-s", str(module), "-p", "test_*.py"], timeout=30)
+    if rc != 0:
+        return False, f"EVO7 tests failed: {out[:120]}"
+    return True, "EVO7 controller unit tests passed"
+
 
 def c_exoskeleton():
-    """Exoskeleton — зовнішня оболонка (LevelController тощо)."""
-    for path in [M/"module_97_evo_controller", H/"lib"]:
-        if path.exists():
-            files = list(path.glob("**/*Exoskeleton*")) + list(path.glob("**/*exoskeleton*"))
-            if files: return True, f"{len(files)} файлів у {path.name}"
-    return False, "не знайдено"
+    """Verify protected-file hashes; mere presence is not a healthy lock."""
+    module = M / "module_97_evo_controller"
+    state_file = module / "data" / "shell.json"
+    if not state_file.is_file():
+        return False, "Exoskeleton lock state missing"
+    try:
+        data = json.loads(state_file.read_text(encoding="utf-8"))
+        protected = data.get("protected", {})
+        if not isinstance(protected, dict) or not protected:
+            return False, "Exoskeleton has no protected-file baseline"
+        mismatches = []
+        for rel, info in protected.items():
+            if not isinstance(rel, str) or not isinstance(info, dict):
+                mismatches.append("invalid_entry")
+                continue
+            target = (H / rel).resolve()
+            if H not in target.parents or not target.is_file():
+                mismatches.append(rel)
+                continue
+            digest = __import__("hashlib").sha256(target.read_bytes()).hexdigest()
+            if digest != info.get("hash"):
+                mismatches.append(rel)
+        if mismatches:
+            return False, f"protected-file mismatch: {len(mismatches)}"
+        return True, f"{len(protected)} protected-file hashes match"
+    except Exception as exc:
+        return False, f"Exoskeleton state invalid: {type(exc).__name__}"
+
 
 def c_binary_mixer():
-    """BinaryMixer — модуль 102."""
-    p = M / "module_102_binmix_daemon"
-    if p.exists(): return True, "модуль 102 (binmix) присутній"
-    for d in M.glob("module_10[0-2]_*"):
-        return True, f"модуль {d.name}"
-    return False, "модуль 102 відсутній"
+    """Require the exact BinaryMixer implementation and syntax checks."""
+    module = M / "module_102_binmix_daemon"
+    source, entry = module / "binmix.py", module / "main.sh"
+    if not source.is_file() or not entry.is_file():
+        return False, "BinaryMixer source or entrypoint missing"
+    rc, out = _run(["python3", "-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", str(source)])
+    if rc != 0:
+        return False, f"BinaryMixer Python syntax failed: {out[:100]}"
+    rc, out = _run(["bash", "-n", str(entry)])
+    if rc != 0:
+        return False, f"BinaryMixer shell syntax failed: {out[:100]}"
+    return True, "BinaryMixer source and entrypoint syntax passed"
 
 def c_node_state():
     """NodeState — autonode.json."""
@@ -84,8 +116,9 @@ def c_git_sync():
     """Git синхронізація."""
     gm = H / "git_module"
     if not (gm/".git").exists(): return False, "git_module відсутній"
-    rc, out = _run(f"cd {gm} && git status --porcelain | wc -l")
-    n = int(out.strip() or 0)
+    rc, out = _run(["git", "-C", str(gm), "status", "--porcelain"])
+    if rc != 0: return False, f"git status error: {out[:120]}"
+    n = len([line for line in out.splitlines() if line.strip()])
     if n > 0: return False, f"{n} незакомічено"
     return True, "git чистий"
 
@@ -105,16 +138,26 @@ def c_backend():
     if not enabled:
         return True, "немає enabled процесів"
 
-    # pids — читаємо через pgrep match_pattern
+    # PID-file plus /proc command-line verification avoids pgrep self-matches.
     online = 0
     offline = []
     for name in enabled:
-        pat = procs[name].get("match_pattern") or name
-        # спрощено — pgrep по pattern
-        r = subprocess.run(["pgrep", "-f", pat], capture_output=True, timeout=5)
-        if r.returncode == 0:
+        proc = procs[name]
+        pid_file = proc.get("pid_file")
+        pat = proc.get("match_pattern") or name
+        if not isinstance(pid_file, str) or not isinstance(pat, str) or not pat.strip():
+            offline.append(name)
+            continue
+        pid_path = Path(os.path.expandvars(os.path.expanduser(pid_file)))
+        try:
+            pid = int(pid_path.read_text(encoding="utf-8").strip())
+            os.kill(pid, 0)
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().replace(bytes([0]), b" ").decode("utf-8", "replace")
+            if pat not in cmdline:
+                offline.append(name)
+                continue
             online += 1
-        else:
+        except (OSError, ValueError):
             offline.append(name)
 
     if not offline:
@@ -122,7 +165,7 @@ def c_backend():
     return False, f"{online}/{len(enabled)} online, offline: {','.join(offline[:3])}"
 
 def c_signatures():
-    """Перевіряє що всі АКТИВНІ контракти підписані.
+    """Check signature artifact presence only; cryptographic validity is not verified.
     Draft/awaiting — не рахуються як порушення."""
     E = H / "modules/module_19_contract_tui_menu/evidence"
     if not E.exists(): return True, "немає evidence"
@@ -134,25 +177,35 @@ def c_signatures():
     NO_SIG_YET = {"draft","awaiting_payment","invoice_received","pending","awaiting_order_confirm"}
     unsigned_buyer = []
     unsigned_seller = []
+    invalid_records = []
     complete = 0
     pending = 0
     for c in contracts:
-        try: d = json.loads(c.read_text())
-        except Exception: continue
+        try:
+            d = json.loads(c.read_text(encoding="utf-8"))
+            if not isinstance(d, dict):
+                raise ValueError("record must be an object")
+        except Exception:
+            invalid_records.append(c.name)
+            continue
         cid = d.get("cid") or c.stem
         status = d.get("status", "draft")
-        # якщо draft/awaiting — не рахуємо
         if status in NO_SIG_YET:
             pending += 1
             continue
+        if status not in SIGNED_REQUIRED:
+            invalid_records.append(f"{cid}:unknown_status")
+            continue
         buyer_sig = E / f"{cid}_buyer.sig"
         seller_sig = E / f"{cid}_seller.sig"
-        if not buyer_sig.exists():
+        if not buyer_sig.is_file():
             unsigned_buyer.append(cid)
-        if d.get("needs_seller_sig") and not seller_sig.exists():
+        if d.get("needs_seller_sig") and not seller_sig.is_file():
             unsigned_seller.append(cid)
-        if buyer_sig.exists() and (not d.get("needs_seller_sig") or seller_sig.exists()):
+        if buyer_sig.is_file() and (not d.get("needs_seller_sig") or seller_sig.is_file()):
             complete += 1
+    if invalid_records:
+        return False, f"invalid contract records/statuses: {len(invalid_records)}"
     total = len(contracts)
     if unsigned_buyer:
         return False, f"buyer не підписав: {len(unsigned_buyer)}/{total}"
@@ -160,7 +213,7 @@ def c_signatures():
         return False, f"seller не підписав: {len(unsigned_seller)}/{total}"
     if pending == total:
         return True, f"всі {total} у draft/awaiting (підпис пізніше)"
-    return True, f"всі активні підписані ({complete}/{total}, draft: {pending})"
+    return True, f"signature artifacts present ({complete}/{total}); cryptographic validity not checked (draft: {pending})"
 
 CONTROLLERS = [
     ("level",      "LevelController (EVO7)",  c_level),
@@ -185,23 +238,12 @@ def check_all():
     return out
 
 def auto_fix():
-    """Автовиправлення контролерів."""
+    """Report-only: repairs are routed through NEURO + Parliament approval."""
     fixes = []
     for c in check_all():
-        if c["ok"]: continue
-        cid = c["id"]
-        if cid == "backend":
-            rc, _ = _run("cybra-pm start-all", timeout=60)
-            fixes.append(("backend", rc == 0, "cybra-pm start-all"))
-        elif cid == "node_state":
-            rc, _ = _run("cybra-pm restart autonode", timeout=30)
-            fixes.append(("node_state", rc == 0, "restart autonode"))
-        elif cid == "git_sync":
-            rc, _ = _run("cd ~/CYBRA/git_module && git add -A && git commit -m 'autoheal' --allow-empty", timeout=30)
-            fixes.append(("git_sync", rc == 0, "git commit"))
-        elif cid == "integrity":
-            rc, _ = _run(f"python3 {M}/module_121_parlament/completion.py run", timeout=60)
-            fixes.append(("integrity", rc == 0, "completion run"))
+        if not c["ok"]:
+            fixes.append((c["id"], False,
+                          f"blocked: {c['msg']} — create a reviewed repair task; no mutation performed"))
     return fixes
 
 if __name__ == "__main__":

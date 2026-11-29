@@ -31,6 +31,97 @@ class TaskEngineApprovalTests(unittest.TestCase):
         )
         self.assertTrue(all(item["severity"] == "critical" for item in errors))
 
+
+    def test_task_json_persistence_is_atomic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "nested" / "task.json"
+            engine._write_json_atomic(target, {"id": "T-atomic", "status": "created"})
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["id"], "T-atomic")
+            self.assertFalse(target.with_name("task.json.tmp").exists())
+
+    def test_command_runner_uses_argument_vector_without_shell(self):
+        class Result:
+            returncode = 0
+            stdout = "ok"
+            stderr = ""
+        with patch.object(engine.subprocess, "run", return_value=Result()) as run:
+            rc, output = engine._run(["echo", "safe"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(output, "ok")
+        self.assertIs(run.call_args.kwargs["shell"], False)
+
+    def test_command_runner_rejects_shell_string(self):
+        with patch.object(engine.subprocess, "run") as run:
+            rc, _ = engine._run("echo unsafe")
+        self.assertNotEqual(rc, 0)
+        run.assert_not_called()
+
+
+    def test_issue_fingerprint_ignores_volatile_detail(self):
+        first = {"type": "controller", "target": "backend", "source": "320", "detail": "offline 1"}
+        second = {"type": "controller", "target": "backend", "source": "320", "detail": "offline 2"}
+        self.assertEqual(engine.issue_fingerprint(first), engine.issue_fingerprint(second))
+
+    def test_open_duplicate_task_is_reused_not_recreated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tasks = Path(tmp)
+            record = {
+                "id": "T-1-abcdef12",
+                "status": "test_failed",
+                "issue": {"type": "controller", "target": "backend", "source": "320"},
+            }
+            (tasks / "existing.json").write_text(json.dumps(record), encoding="utf-8")
+            issue = {"type": "controller", "target": "backend", "source": "320", "detail": "still offline"}
+            with patch.object(engine, "TASKS", tasks):
+                existing = engine.find_open_task(issue)
+            self.assertIsNotNone(existing)
+            self.assertEqual(existing["id"], "T-1-abcdef12")
+
+    def test_terminal_duplicate_can_be_recreated_as_new_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tasks = Path(tmp)
+            record = {
+                "id": "T-2-abcdef12",
+                "status": "resolved",
+                "issue": {"type": "controller", "target": "backend", "source": "320"},
+            }
+            (tasks / "resolved.json").write_text(json.dumps(record), encoding="utf-8")
+            issue = {"type": "controller", "target": "backend", "source": "320"}
+            with patch.object(engine, "TASKS", tasks):
+                self.assertIsNone(engine.find_open_task(issue))
+
+
+    def test_controller_sandbox_uses_fixed_source_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            modules = root / "modules"
+            source = modules / "module_96_evo7" / "level_controller.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("print('level')", encoding="utf-8")
+            sandbox = root / "sandbox"
+            task = {"id": "T-1-abcdef12", "issue": {"type": "controller", "target": "level"}}
+            with patch.object(engine, "M", modules), patch.object(engine, "SANDBOX", sandbox):
+                copied, message = engine.sandbox_copy(task)
+            self.assertEqual(message, "ok")
+            self.assertEqual(copied.read_text(encoding="utf-8"), "print('level')")
+
+    def test_sandbox_rejects_unknown_controller_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            task = {"id": "T-2-abcdef12", "issue": {"type": "controller", "target": "../../etc/passwd"}}
+            with patch.object(engine, "M", root / "modules"), patch.object(engine, "SANDBOX", root / "sandbox"):
+                copied, message = engine.sandbox_copy(task)
+            self.assertIsNone(copied)
+            self.assertIn("no verified sandbox source", message)
+
+    def test_json_sandbox_check_parses_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text(json.dumps({"data": "x" * 120}), encoding="utf-8")
+            ok, tests = engine.test_in_sandbox({}, path)
+            self.assertTrue(ok)
+            self.assertTrue(any(name == "json_parse" and result for name, result, _ in tests))
+
     def test_cycle_never_applies_live_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

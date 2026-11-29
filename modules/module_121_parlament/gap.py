@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Gap analysis: на основі логів + специфікації радить що робити далі."""
-import json, re, sys
+import json, re, sys, os
 from pathlib import Path
 from collections import Counter
 
 D = Path(__file__).resolve().parent
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 sys.path.insert(0, str(D))
 import stream
 

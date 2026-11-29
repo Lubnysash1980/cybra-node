@@ -7,1468 +7,1771 @@
       "id": "legacy-001",
       "name": "Створити контракт",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №1. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_1_base/main.sh"
+      "handler": "action_create_contract",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 1
     },
     {
       "id": "legacy-002",
       "name": "Список контрактів",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №2. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_2_base/main.sh"
+      "handler": "action_list_contracts",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 2
     },
     {
       "id": "legacy-003",
       "name": "Статус контракту",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №3. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_3_base/main.sh"
+      "handler": "action_show_status",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 3
     },
     {
       "id": "legacy-004",
       "name": "Згенерувати лінки",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №4. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_4_base/main.sh"
+      "handler": "action_generate_links",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 4
     },
     {
       "id": "legacy-005",
       "name": "Підтвердити лінк",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №5. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_5_base/main.sh"
+      "handler": "action_confirm_link",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 5
     },
     {
       "id": "legacy-006",
       "name": "Debug",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №6. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_6_base/main.sh"
+      "handler": "action_debug",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 6
     },
     {
       "id": "legacy-007",
       "name": "DUAL-LICENSE ledger",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №7. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_7_base/main.sh"
+      "handler": "action_dual_license_ledger",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 7
     },
     {
       "id": "legacy-008",
       "name": "CREATION-LICENSE ledger",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №8. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_8_base/main.sh"
+      "handler": "action_creation_license",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 8
     },
     {
       "id": "legacy-009",
       "name": "Hardening",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №9. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_9_base/main.sh"
+      "handler": "action_hardening",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 9
     },
     {
       "id": "legacy-010",
       "name": "Підписати INVOICE",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №10. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_10_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-011",
       "name": "Створити INVOICE",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №11. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_11_base/main.sh"
+      "handler": "action_create_invoice",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 11
     },
     {
       "id": "legacy-012",
       "name": "Додати позицію",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №12. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_12_base/main.sh"
+      "handler": "action_add_line",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 12
     },
     {
       "id": "legacy-013",
       "name": "Показати INVOICE",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №13. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_13_base/main.sh"
+      "handler": "action_show_invoice",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 13
     },
     {
       "id": "legacy-014",
       "name": "Фіналізувати INVOICE",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №14. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_14_base/main.sh"
+      "handler": "action_finalize_invoice",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 14
     },
     {
       "id": "legacy-015",
       "name": "Експорт PII-masked",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №15. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_15_base/main.sh"
+      "handler": "action_export_masked",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 15
     },
     {
       "id": "legacy-016",
       "name": "Експорт усіх + git",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №16. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_16_base/main.sh"
+      "handler": "action_export_all_masked",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 16
     },
     {
       "id": "legacy-017",
       "name": "Перевірити PII хеш",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №17. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_17_base/main.sh"
+      "handler": "action_verify_pii",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 17
     },
     {
       "id": "legacy-018",
-      "name": "Рішення покупця (refund)",
+      "name": "Фінальне рішення покупця",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №18. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_18_base/main.sh"
+      "handler": "action_buyer_final_decision",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 18
     },
     {
       "id": "legacy-019",
       "name": "Перевірити timeout",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №19. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_19_base/main.sh"
+      "handler": "action_check_timeouts",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 19
     },
     {
       "id": "legacy-020",
       "name": "Статус refund",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №20. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_20_base/main.sh"
+      "handler": "action_refund_status",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 20
     },
     {
       "id": "legacy-021",
       "name": "Додати умову",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №21. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_21_base/main.sh"
+      "handler": "action_add_term",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 21
     },
     {
       "id": "legacy-022",
       "name": "Показати курси",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №22. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_22_base/main.sh"
+      "handler": "action_show_rates",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 22
     },
     {
       "id": "legacy-023",
       "name": "Оновити курс",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №23. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_23_base/main.sh"
+      "handler": "action_update_rate",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 23
     },
     {
       "id": "legacy-024",
       "name": "Конвертер",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №24. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_24_base/main.sh"
+      "handler": "action_convert",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 24
     },
     {
       "id": "legacy-025",
       "name": "Модуль 25",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №25. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_25_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-026",
       "name": "Модуль 26",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №26. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_26_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-027",
       "name": "Модуль 27",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №27. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_27_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-028",
       "name": "Модуль 28",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №28. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_28_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-029",
       "name": "Модуль 29",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №29. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_29_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-030",
       "name": "Preflight",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №30. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_30_base/main.sh"
+      "handler": "action_preflight",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 30
     },
     {
       "id": "legacy-031",
       "name": "Self-heal",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №31. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_31_base/main.sh"
+      "handler": "action_self_heal",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 31
     },
     {
       "id": "legacy-032",
       "name": "Dual-backend verify",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №32. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_32_base/main.sh"
+      "handler": "action_dual_verify",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 32
     },
     {
       "id": "legacy-033",
       "name": "Ownership scan",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №33. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_33_base/main.sh"
+      "handler": "action_ownership",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 33
     },
     {
       "id": "legacy-034",
       "name": "Модуль 34",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №34. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_34_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-035",
       "name": "Модуль 35",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №35. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_35_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-036",
       "name": "Модуль 36",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №36. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_36_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-037",
       "name": "Модуль 37",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №37. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_37_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-038",
       "name": "Модуль 38",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №38. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_38_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-039",
       "name": "Модуль 39",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №39. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_39_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-040",
       "name": "AI Аналіз",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №40. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_40_base/main.sh"
+      "handler": "action_ai_review",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 40
     },
     {
       "id": "legacy-041",
       "name": "AI Парсинг рахунку",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №41. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_41_base/main.sh"
+      "handler": "action_ai_parse",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 41
     },
     {
       "id": "legacy-042",
       "name": "AI Генерація умов",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №42. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_42_base/main.sh"
+      "handler": "action_ai_terms",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 42
     },
     {
       "id": "legacy-043",
       "name": "AI Допомога",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №43. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_43_base/main.sh"
+      "handler": "action_ai_help",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 43
     },
     {
       "id": "legacy-044",
       "name": "AI Вільне питання",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №44. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_44_base/main.sh"
+      "handler": "action_ai_ask",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 44
     },
     {
       "id": "legacy-045",
       "name": "AI Task Bar",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №45. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_45_base/main.sh"
+      "handler": "action_ai_taskbar",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 45
     },
     {
       "id": "legacy-046",
       "name": "Executor — повний",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №46. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_46_base/main.sh"
+      "handler": "action_ai_exec_full",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 46
     },
     {
       "id": "legacy-047",
       "name": "Executor — scan",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №47. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_47_base/main.sh"
+      "handler": "action_ai_exec_scan",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 47
     },
     {
       "id": "legacy-048",
       "name": "Executor — apply",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №48. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_48_base/main.sh"
+      "handler": "action_ai_exec_apply",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 48
     },
     {
       "id": "legacy-049",
       "name": "Executor — список",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №49. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_49_base/main.sh"
+      "handler": "action_ai_exec_list",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 49
     },
     {
       "id": "legacy-050",
       "name": "Додати адресу",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №50. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_50_base/main.sh"
+      "handler": "action_addr_add",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 50
     },
     {
       "id": "legacy-051",
       "name": "Список адрес",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №51. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_51_base/main.sh"
+      "handler": "action_addr_list",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 51
     },
     {
       "id": "legacy-052",
       "name": "Історія адрес",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №52. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_52_base/main.sh"
+      "handler": "action_addr_history",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 52
     },
     {
       "id": "legacy-053",
       "name": "QR-код",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №53. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_53_base/main.sh"
+      "handler": "action_qr",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 53
     },
     {
       "id": "legacy-054",
-      "name": "Telegram setup",
+      "name": "Telegram — setup",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №54. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_54_base/main.sh"
+      "handler": "action_tg_setup",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 54
     },
     {
       "id": "legacy-055",
-      "name": "Telegram test",
+      "name": "Telegram — test",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №55. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_55_base/main.sh"
+      "handler": "action_tg_test",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 55
     },
     {
       "id": "legacy-056",
-      "name": "Webhook список",
+      "name": "Webhook — список",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №56. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_56_base/main.sh"
+      "handler": "action_wh_list",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 56
     },
     {
       "id": "legacy-057",
-      "name": "Webhook додати",
+      "name": "Webhook — додати",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №57. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_57_base/main.sh"
+      "handler": "action_wh_add",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 57
     },
     {
       "id": "legacy-058",
-      "name": "CSV контракти",
+      "name": "CSV — контракти",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №58. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_58_base/main.sh"
+      "handler": "action_exp_csv",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 58
     },
     {
       "id": "legacy-059",
-      "name": "CSV ledger",
+      "name": "CSV — ledger",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №59. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_59_base/main.sh"
+      "handler": "action_exp_ledger",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 59
     },
     {
       "id": "legacy-060",
-      "name": "TXT звіт",
+      "name": "TXT — звіт",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №60. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_60_base/main.sh"
+      "handler": "action_exp_report",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 60
     },
     {
       "id": "legacy-061",
-      "name": "Backup локальний",
+      "name": "Backup — локальний",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №61. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_61_base/main.sh"
+      "handler": "action_bk_local",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 61
     },
     {
       "id": "legacy-062",
-      "name": "Backup хмара",
+      "name": "Backup — хмара",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №62. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_62_base/main.sh"
+      "handler": "action_bk_cloud",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 62
     },
     {
       "id": "legacy-063",
       "name": "Список мереж",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №63. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_63_base/main.sh"
+      "handler": "action_chains",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 63
     },
     {
       "id": "legacy-064",
       "name": "Сканер-tx",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №64. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_64_base/main.sh"
+      "handler": "action_scan_tx",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 64
     },
     {
       "id": "legacy-065",
       "name": "Відкрити спір",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №65. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_65_base/main.sh"
+      "handler": "action_dp_open",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 65
     },
     {
       "id": "legacy-066",
       "name": "Список спорів",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №66. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_66_base/main.sh"
+      "handler": "action_dp_list",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 66
     },
     {
       "id": "legacy-067",
       "name": "Голосувати",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №67. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_67_base/main.sh"
+      "handler": "action_dp_vote",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 67
     },
     {
       "id": "legacy-068",
       "name": "Audit log",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №68. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_68_base/main.sh"
+      "handler": "action_audit_show",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 68
     },
     {
       "id": "legacy-069",
-      "name": "Audit перевірити",
+      "name": "Audit — перевірити",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №69. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_69_base/main.sh"
+      "handler": "action_audit_verify",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 69
     },
     {
       "id": "legacy-070",
       "name": "Сфотографувати",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №70. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_70_base/main.sh"
+      "handler": "action_scan_photo",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 70
     },
     {
       "id": "legacy-071",
       "name": "OCR",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №71. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_71_base/main.sh"
+      "handler": "action_scan_ocr",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 71
     },
     {
       "id": "legacy-072",
       "name": "PDF → текст",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №72. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_72_base/main.sh"
+      "handler": "action_scan_pdf",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 72
     },
     {
       "id": "legacy-073",
       "name": "Повний pipeline",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №73. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_73_base/main.sh"
+      "handler": "action_scan_full",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 73
     },
     {
       "id": "legacy-074",
       "name": "Пошук контракту",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №74. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_74_base/main.sh"
+      "handler": "action_search_contract",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 74
     },
     {
       "id": "legacy-075",
-      "name": "Auto-fill контракту",
+      "name": "Розбір рахунку (preview)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №75. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_75_base/main.sh"
+      "handler": "action_autofill_contract",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 75
     },
     {
       "id": "legacy-076",
       "name": "AI прогін умов",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №76. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_76_base/main.sh"
+      "handler": "action_ai_terms",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 76
     },
     {
       "id": "legacy-077",
-      "name": "Перевірка платежів",
+      "name": "Статус платежу (read-only)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №77. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_77_base/main.sh"
+      "handler": "action_check_payment",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 77
     },
     {
       "id": "legacy-078",
-      "name": "Додаткові умови",
+      "name": "Додати умову (backup)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №78. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_78_base/main.sh"
+      "handler": "action_custom_terms",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 78
     },
     {
       "id": "legacy-079",
       "name": "Watchdog (супервізор)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №79. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_79_base/main.sh"
+      "handler": "action_watchdog",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 79
     },
     {
       "id": "legacy-080",
       "name": "Стан системи",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №80. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_80_base/main.sh"
+      "handler": "action_gd_state",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 80
     },
     {
       "id": "legacy-081",
-      "name": "Перевірка 100%",
+      "name": "Перевірка 100%%",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №81. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_81_base/main.sh"
+      "handler": "action_gd_100",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 81
     },
     {
       "id": "legacy-082",
       "name": "Зареєструвати особу",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №82. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_82_base/main.sh"
+      "handler": "action_gd_register",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 82
     },
     {
       "id": "legacy-083",
       "name": "Показати особу",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №83. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_83_base/main.sh"
+      "handler": "action_gd_show",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 83
     },
     {
       "id": "legacy-084",
       "name": "Перевірити особу",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №84. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_84_base/main.sh"
+      "handler": "action_gd_verify",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 84
     },
     {
       "id": "legacy-085",
       "name": "Пристрій",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №85. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_85_base/main.sh"
+      "handler": "action_gd_device",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 85
     },
     {
       "id": "legacy-086",
       "name": "Snapshot",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №86. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_86_base/main.sh"
+      "handler": "action_gd_snapshot",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 86
     },
     {
       "id": "legacy-087",
       "name": "Відновити з git",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №87. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_87_base/main.sh"
+      "handler": "action_gd_restore_git",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 87
     },
     {
       "id": "legacy-088",
       "name": "Відновити з snapshot",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №88. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_88_base/main.sh"
+      "handler": "action_gd_restore_snap",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 88
     },
     {
       "id": "legacy-089",
       "name": "AUTO-recovery",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №89. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_89_base/main.sh"
+      "handler": "action_gd_auto",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 89
     },
     {
       "id": "legacy-090",
       "name": "Action log",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №90. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_90_base/main.sh"
+      "handler": "action_gd_actions",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 90
     },
     {
       "id": "legacy-091",
       "name": "Log verify",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №91. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_91_base/main.sh"
+      "handler": "action_gd_log_verify",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 91
     },
     {
       "id": "legacy-092",
       "name": "Зберегти контракт",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №92. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_92_base/main.sh"
+      "handler": "action_as_save",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 92
     },
     {
       "id": "legacy-093",
       "name": "Статус autosave",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №93. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_93_base/main.sh"
+      "handler": "action_as_status",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 93
     },
     {
       "id": "legacy-094",
       "name": "Останні архіви",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №94. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_94_base/main.sh"
+      "handler": "action_as_recent",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 94
     },
     {
       "id": "legacy-095",
       "name": "Відновити контракт",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №95. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_95_base/main.sh"
+      "handler": "action_as_restore",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 95
     },
     {
       "id": "legacy-096",
       "name": "EVO7 (7 рівнів)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №96. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_96_base/main.sh"
+      "handler": "action_evo7",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 96
     },
     {
       "id": "legacy-097",
-      "name": "EVO CONTROLLER",
+      "name": "EVO CONTROLLER (4 SHA)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №97. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_97_base/main.sh"
+      "handler": "action_evo_ctl",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 97
     },
     {
       "id": "legacy-098",
       "name": "Parawatch (фон)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №98. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_98_base/main.sh"
+      "handler": "action_parawatch",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 98
     },
     {
       "id": "legacy-099",
       "name": "AUTOPATCH",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №99. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_99_base/main.sh"
+      "handler": "action_autopatch_menu",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 99
     },
     {
       "id": "legacy-100",
       "name": "Node manager",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №100. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_100_base/main.sh"
+      "handler": "action_node",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 100
     },
     {
       "id": "legacy-101",
-      "name": "Hash ecosystem",
+      "name": "Hash ecosystem (5 layers)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №101. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_101_base/main.sh"
+      "handler": "action_hash_eco",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 101
     },
     {
       "id": "legacy-102",
       "name": "Binmix daemon",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №102. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_102_base/main.sh"
+      "handler": "action_binmix",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 102
     },
     {
       "id": "legacy-103",
-      "name": "Metrics",
+      "name": "Metrics (Prometheus)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №103. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_103_base/main.sh"
+      "handler": "action_metrics",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 103
     },
     {
       "id": "legacy-104",
       "name": "HTTP panel",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №104. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_104_base/main.sh"
+      "handler": "action_http",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 104
     },
     {
       "id": "legacy-105",
       "name": "Schedule (cron)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №105. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_105_base/main.sh"
+      "handler": "action_schedule",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 105
     },
     {
       "id": "legacy-106",
       "name": "Cleanup (ротація)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №106. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_106_base/main.sh"
+      "handler": "action_cleanup",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 106
     },
     {
       "id": "legacy-107",
-      "name": "Autopilot",
+      "name": "Autopilot (авто-оновлення)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №107. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_107_base/main.sh"
+      "handler": "action_autopilot",
+      "handlerStatus": "static_function_present",
+      "menuItemId": 107
     },
     {
       "id": "legacy-108",
       "name": "metamask sign",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №108. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_108_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_108_metamask_sign/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 108
     },
     {
       "id": "legacy-109",
       "name": "metamask verify",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №109. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_109_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_109_metamask_verify/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 109
     },
     {
       "id": "legacy-110",
       "name": "metamask history",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №110. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_110_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_110_metamask_history/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 110
     },
     {
       "id": "legacy-111",
       "name": "metamask settings",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №111. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_111_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_111_invoice/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 111
     },
     {
       "id": "legacy-112",
       "name": "metamask deeplink",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №112. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_112_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_112_metamask_deeplink/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 112
     },
     {
       "id": "legacy-113",
       "name": "metamask batch",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №113. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_113_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_113_metamask_batch/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 113
     },
     {
       "id": "legacy-114",
       "name": "autonode",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №114. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_114_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_114_autonode/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 114
     },
     {
       "id": "legacy-115",
       "name": "rpc bench",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №115. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_115_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_115_rpc_bench/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 115
     },
     {
       "id": "legacy-116",
       "name": "gas monitor",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №116. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_116_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_116_gas_monitor/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 116
     },
     {
       "id": "legacy-117",
       "name": "tx lookup",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №117. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_117_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_117_tx_lookup/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 117
     },
     {
       "id": "legacy-118",
       "name": "net health",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №118. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_118_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_118_net_health/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 118
     },
     {
       "id": "legacy-119",
       "name": "qr sign",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №119. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_119_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_119_qr_sign/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 119
     },
     {
       "id": "legacy-120",
       "name": "ai guardian",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №120. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_120_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_120_ai_guardian/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 120
     },
     {
       "id": "legacy-121",
       "name": "parlament",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №121. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_121_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_121_parlament/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 121
     },
     {
       "id": "legacy-122",
       "name": "contract validator",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №122. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_122_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_122_contract_validator/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 122
     },
     {
       "id": "legacy-123",
       "name": "multisig",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №123. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_123_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_123_multisig/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 123
     },
     {
       "id": "legacy-124",
       "name": "timelock",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №124. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_124_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_124_timelock/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 124
     },
     {
       "id": "legacy-125",
       "name": "anchor",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №125. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_125_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_125_anchor/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 125
     },
     {
       "id": "legacy-126",
       "name": "zk",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №126. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_126_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_126_zk/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 126
     },
     {
       "id": "legacy-127",
       "name": "Модуль 127",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №127. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_127_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-128",
       "name": "dashboard",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №128. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_128_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_128_dashboard/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 128
     },
     {
       "id": "legacy-129",
       "name": "voice",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №129. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_129_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_129_voice/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 129
     },
     {
       "id": "legacy-130",
       "name": "test suite",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №130. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_130_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_130_test_suite/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 130
     },
     {
       "id": "legacy-131",
       "name": "kyc",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №131. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_131_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_131_kyc/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 131
     },
     {
       "id": "legacy-132",
       "name": "compliance",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №132. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_132_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_132_compliance/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 132
     },
     {
       "id": "legacy-133",
       "name": "tokens",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №133. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_133_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_133_tokens/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 133
     },
     {
       "id": "legacy-134",
       "name": "discord",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №134. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_134_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_134_discord/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 134
     },
     {
       "id": "legacy-135",
       "name": "walletconnect",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №135. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_135_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_135_walletconnect/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 135
     },
     {
       "id": "legacy-136",
       "name": "templates",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №136. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_136_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_136_templates/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 136
     },
     {
       "id": "legacy-137",
       "name": "escrow",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №137. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_137_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_137_escrow/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 137
     },
     {
       "id": "legacy-138",
       "name": "arbitration",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №138. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_138_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_138_arbitration/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 138
     },
     {
       "id": "legacy-139",
       "name": "reputation",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №139. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_139_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_139_reputation/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 139
     },
     {
       "id": "legacy-140",
       "name": "analytics",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №140. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_140_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_140_analytics/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 140
     },
     {
       "id": "legacy-141",
       "name": "Portfolio Tracker",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №141. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_141_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_141_portfolio/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 141
     },
     {
       "id": "legacy-142",
       "name": "Invoice PDF Export",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №142. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_142_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_142_invoice_pdf/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 142
     },
     {
       "id": "legacy-143",
       "name": "Email Notifications",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №143. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_143_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_143_email/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 143
     },
     {
       "id": "legacy-144",
       "name": "Bitcoin Lightning",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №144. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_144_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_144_lightning/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 144
     },
     {
       "id": "legacy-145",
       "name": "IPFS Pinning",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №145. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_145_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_145_ipfs/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 145
     },
     {
       "id": "legacy-146",
       "name": "Merkle Batching",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №146. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_146_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_146_merkle/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 146
     },
     {
       "id": "legacy-147",
       "name": "On-chain Reputation v2",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №147. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_147_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_147_reputation_v2/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 147
     },
     {
       "id": "legacy-148",
       "name": "Multisig UI",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №148. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_148_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_148_multisig_ui/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 148
     },
     {
       "id": "legacy-149",
-      "name": "Аналітика системи (AI)",
+      "name": "Advanced Analytics",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №149. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_149_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_149_analytics/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 149
     },
     {
       "id": "legacy-150",
       "name": "Custom Scripts",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №150. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_150_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_150_scripts/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 150
     },
     {
       "id": "legacy-151",
-      "name": "Реклама (Ad Contract)",
+      "name": "Створити чернетку Ad Contract",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №151. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_151_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_151_ad_contract/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 151
     },
     {
       "id": "legacy-152",
-      "name": "Відкат до чистої ноти EVO",
+      "name": "План відкату EVO (read-only)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №152. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_152_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/modules/module_152_rollback_evo/main.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 152
     },
     {
       "id": "legacy-153",
       "name": "Резерв 153",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №153. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_153_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-154",
       "name": "Менеджер посилань (Тунель)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "static-handler-present",
       "description": "Знайдений пункт меню CYBRA №154. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_154_base/main.sh"
+      "handler": "bash \"$HOME/CYBRA/bin/cybra-link-manager.sh\"",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 154
     },
     {
       "id": "legacy-155",
       "name": "Резерв 155",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №155. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_155_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-156",
       "name": "Резерв 156",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №156. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_156_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-157",
       "name": "Резерв 157",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №157. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_157_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-158",
       "name": "Резерв 158",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №158. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_158_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-159",
       "name": "Резерв 159",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №159. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_159_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-160",
       "name": "FIDIC Контракти",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №160. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "modules/module_160_base/main.sh"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-161",
       "name": "EvoSafe (Контроль 3%)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №161. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "bin/cybra-evo-safe.py"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-162",
       "name": "Absolute State (Трекер 100%)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №162. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "bin/cybra-absolute-state.py"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "legacy-163",
       "name": "7 Levels (Рівні складності)",
       "type": "legacy-menu-action",
-      "status": "proposed",
+      "status": "catalog-only-no-menu-entry",
       "description": "Знайдений пункт меню CYBRA №163. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": "bin/cybra-7levels-pm2.py"
+      "handler": null,
+      "handlerStatus": "no_current_menu_entry"
     },
     {
       "id": "source-001",
@@ -1808,16 +2111,34 @@
       "description": "Ізольована read-only панель еволюції: baseline, щоденні створення файлів, реєстр модулів, PM2 лише для читання; автоматичний restart MANUAL_ONLY.",
       "source": "evolution_dashboard/server.py",
       "handler": "evolution_dashboard/main.sh"
+    },
+    {
+      "id": "automation-151",
+      "name": "Advertising Contract Draft",
+      "type": "automation-module",
+      "status": "present-needs-validation",
+      "description": "Creates a local JSON advertising-contract draft with validated dates/budget and atomic persistence. No signatures, payment requests or blockchain actions.",
+      "source": "modules/module_151_ad_contract/main.py",
+      "handler": "modules/module_151_ad_contract/main.sh"
+    },
+    {
+      "id": "automation-152",
+      "name": "EVO Rollback Planner",
+      "type": "automation-module",
+      "status": "present-needs-validation",
+      "description": "Read-only backup archive audit with path/link/size bounds. Plan-only; never extracts or restores files.",
+      "source": "modules/module_152_rollback_evo/main.py",
+      "handler": "modules/module_152_rollback_evo/main.sh"
     }
   ],
   "summary": {
-    "totalEntries": 182,
+    "totalEntries": 184,
     "legacyMenuActions": 163,
     "soliditySources": 14,
     "deployedVerified": 0,
     "proposals": 0,
     "targetCount": 500,
-    "automationModules": 5
+    "automationModules": 7
   },
   "updatedAt": "2026-11-28"
 }

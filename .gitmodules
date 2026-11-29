@@ -1,0 +1,7 @@
+[submodule "git_module"]
+	path = git_module
+	url = https://github.com/Lubnysash1980/cybra-node.git
+
+[submodule "lib/forge-std"]
+	path = lib/forge-std
+	url = https://github.com/foundry-rs/forge-std.git

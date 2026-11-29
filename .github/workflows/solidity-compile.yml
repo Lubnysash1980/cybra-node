@@ -14,6 +14,7 @@ on:
       - "modules/module_*/**/*.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - "catalog/contracts.json"
+      - "readiness/**"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
       - "bin/cybra-7levels-pm2.py"
@@ -30,8 +31,11 @@ on:
       - "modules/module_*/**/*.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - "catalog/contracts.json"
+      - "readiness/**"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
+      - "bin/cybra-7levels-pm2.py"
+      - "bin/test_cybra_7levels.py"
 
 jobs:
   compile:
@@ -109,7 +113,9 @@ jobs:
           set -euo pipefail
           rm -rf lib/forge-std
           mkdir -p lib
-          git clone --filter=blob:none https://github.com/foundry-rs/forge-std.git lib/forge-std
+          forge_std_url="$(git config -f .gitmodules --get submodule.lib/forge-std.url)"
+          test "$forge_std_url" = "https://github.com/foundry-rs/forge-std.git"
+          git clone --filter=blob:none "$forge_std_url" lib/forge-std
           git -C lib/forge-std checkout ba4733c33497dd0c0983dcc033d7645576cc46e5
       - name: Run Foundry tests
         run: forge test -vv
@@ -121,6 +127,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
+      - name: Verify pinned git_module submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(git ls-tree HEAD git_module | awk '$2 == "commit" {print $3}')"
+          test -n "$expected"
+          url="$(git config -f .gitmodules --get submodule.git_module.url)"
+          test "$url" = "https://github.com/Lubnysash1980/cybra-node.git"
+          git submodule update --init --depth 1 --filter=blob:none git_module
+          actual="$(git -C git_module rev-parse HEAD)"
+          test "$actual" = "$expected"
+          nested="$(git -C git_module ls-tree HEAD git_module)"
+          test -z "$nested"
+          echo "GIT_MODULE_OK url=$url pinned=$actual no_recursive_gitlink=true"
+      - name: Audit all repository submodule gitlinks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 bin/audit_submodules.py
+          python3 bin/test_audit_submodules.py -v
       - name: Python syntax checks
         run: |
           python3 -m compileall -q \
@@ -143,6 +169,8 @@ jobs:
           bash -n modules/module_405_task_engine/cron.sh
           bash -n modules/module_408_menu_tester/main.sh
           bash -n modules/module_500_neuro/main.sh
+          bash -n modules/module_151_ad_contract/main.sh
+          bash -n modules/module_152_rollback_evo/main.sh
           bash -n evolution_dashboard/cybra-evolution.sh
           bash -n evolution_dashboard/main.sh
           bash -n evolution_dashboard/run-tests.sh
@@ -153,11 +181,22 @@ jobs:
           node - <<'NODE'
           const { apps } = require("./ecosystem.config.js");
           const names = new Set(apps.map(app => app.name));
-          for (const name of ["cybra-autonode", "cybra-watchdog", "cybra-orchestrator", "cybra-executor"]) {
+          for (const name of ["cybra-autonode", "cybra-watchdog", "cybra-executor"]) {
             if (!names.has(name)) throw new Error("Missing PM2 app: " + name);
           }
+          if (names.has("cybra-orchestrator")) throw new Error("Mutating orchestrator must remain manual-only");
           const executor = apps.find(app => app.name === "cybra-executor");
           if (executor.autorestart !== false) throw new Error("One-shot executor must not autorestart");
+          if (!Array.isArray(executor.args) || executor.args[0] !== "plan") {
+            throw new Error("PM2 executor must use read-only plan mode");
+          }
+          const watchdog = apps.find(app => app.name === "cybra-watchdog");
+          if (watchdog.env?.PARLAMENT_ALLOW_MUTATIONS !== "0") {
+            throw new Error("PM2 watchdog mutations must be explicitly disabled");
+          }
+          if (executor.env?.PARLAMENT_ALLOW_MUTATIONS !== "0") {
+            throw new Error("PM2 executor mutation flag must be explicitly disabled");
+          }
           for (const app of apps) {
             if (!app.script || !app.cwd || !app.out_file || !app.error_file) {
               throw new Error("Incomplete PM2 app config: " + app.name);
@@ -188,12 +227,57 @@ jobs:
           assert len({x["id"] for x in catalog["items"]}) == len(catalog["items"]), "duplicate catalog IDs"
           print(f"CATALOG_OK items={len(catalog['items'])} MENU_OK dispatch={len(dispatch)}")
           PY
+          python3 catalog/audit_handlers.py --check
+          python3 modules/module_408_menu_tester/tester.py test
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("modules/module_408_menu_tester/data/report.json").read_text())
+          counts = report["counts"]
+          bad = {key: counts.get(key, 0) for key in ("STUB", "FAIL", "MISS", "WARN") if counts.get(key, 0)}
+          if bad:
+              raise SystemExit(f"MENU_STATIC_AUDIT_FAILED: {bad}")
+          print(f"MENU_STATIC_AUDIT_OK items={report['total']} ok={counts.get('OK', 0)}")
+          PY
       - name: Test adaptive seven-level complexity controller
         run: python3 bin/test_cybra_7levels.py -v
+      - name: Run live hierarchical scale probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 modules/module_500_neuro/scale_probe.py --json > /tmp/cybra-scale-report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/cybra-scale-report.json").read_text())
+          assert report.get("schema") == "cybra.scale-probe.v1"
+          assert report.get("read_only") is True
+          assert len(report.get("levels", [])) == 8
+          assert report.get("limits", {}).get("files_truncated") is False
+          assert not report.get("scan_errors")
+          complexity = report.get("complexity", {})
+          assert 1 <= complexity.get("level", 0) <= 7
+          assert complexity.get("telemetry_complete") is False or complexity.get("level") in range(1, 8)
+          print("SCALE_PROBE_OK files={} bytes={} complexity=L{} {}".format(
+              report["levels"][0]["files"], report["units"]["size"]["bytes"],
+              complexity["level"], complexity["name"]))
+          PY
       - name: Run NEURO and menu tester unit tests
         run: |
           python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_320_controllers -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_350_controller_worker -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_300_pm -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_151_ad_contract -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_152_rollback_evo -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_371_job_controller -p 'test_*.py' -v
+          set +e
+          python3 modules/module_500_neuro/readiness.py
+          readiness_status=$?
+          set -e
+          if [ "$readiness_status" -gt 2 ]; then exit "$readiness_status"; fi
+          test -s readiness/true100_report.json
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_121_parlament/tests -p 'test_*.py' -v

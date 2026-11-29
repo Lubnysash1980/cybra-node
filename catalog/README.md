@@ -1,41 +1,33 @@
-# CYBRA contract registry
+# CYBRA Catalog
 
-Static, read-only catalog interface.
+`contracts.json` is a catalog of source contracts, legacy menu actions and automation modules. It is **not** a registry of deployed contracts.
 
-## Current inventory
+## Current evidence inventory
 
-- Target: 500 catalog records.
-- Total records: 182 (163 legacy menu actions + 14 Solidity source files + 5 automation modules awaiting validation).
-- Legacy menu actions recovered from the historical CYBRA TUI: 163. These are menu actions, not proof of deployed smart contracts.
-- Solidity source files cataloged: 14.
-- Automation modules cataloged: 5 (`present-needs-validation`; not deployment-confirmed).
-- Current TUI inventory: 146 displayed items, 145 dispatch cases; duplicate dispatch IDs: 0.
-- Confirmed on-chain deployments: 0 in this repository audit.
-- Solidity test files found separately: 11. Test files are not counted as deployable contracts.
+- 163 legacy menu-action records were recovered.
+- 14 Solidity source files are cataloged.
+- 7 automation modules are cataloged.
+- 184 total catalog records.
+- The 163 legacy records map to 140 current menu entries; 23 have no current menu entry.
+- Static handler audit: **145/145 dispatch cases have a present handler target** (95 shell functions and 50 script entrypoints).
+- The six previously missing handlers were implemented:
+  - IDs 74, 75, 77 and 78 now have search, invoice-preview, payment-status and backed-up custom-terms actions.
+  - ID 151 creates local Ad Contract drafts.
+  - ID 152 audits rollback archives in plan-only mode.
 
-## Solidity source discovery
+## What “static handler present” means
 
-The repository tree contains 14 non-test Solidity source files:
-- 4 under `modules/module_*/contracts/`: TimeLock, Anchor, Escrow, Reputation.
-- 10 under `src/`: CYBRABinaryMixerLicense, CYBRADualLicenseRoyalty15, CYBRAEscrow, CYBRAExoskeletonAIParliament, CYBRALevelController, CYBRAP2PPurchase, CYBRARefundClaim, CYBRAResponsibilityContract, CYBRASelfLearning, CYBRASelfLearningV2.
+The audit checks that a menu case references a defined shell function, or that a dispatched script path exists in the repository. It does **not** execute the action or prove its end-to-end behavior. Runtime behavior must be tested separately before any menu item is marked fully functional.
 
-The Parliament deployer module contains a discovery/compile/deploy workflow. Its presence is not evidence that those steps were executed successfully. The repository tree audit did not find a committed deployment registry or contract-address artifact that proves these contracts are live on a chain.
+The Ad Contract module writes a local draft only. The rollback module never extracts or restores an archive; a readable archive is not a trusted Golden Dump without a signed manifest and per-file hashes.
 
-## Status rules
+Run the audit:
 
-- `source-present-not-deployed`: Solidity source exists in this repository; deployment is not verified.
-- `confirmed`: only use when there is independent on-chain evidence, including chain ID, contract address, and transaction hash.
-- `proposed`: design idea or planned implementation; not existing contract code.
-- `blocked`: implementation cannot currently be validated or used.
+```bash
+python3 catalog/audit_handlers.py --write
+python3 catalog/audit_handlers.py --check
+```
 
-Never count menu actions, test files, interfaces, or unimplemented ideas as deployed contracts.
+## Catalog target of 500
 
-## Safety
-
-- No wallet provider, wallet connection, message signing, transaction, deployment, or private-key handling in this UI.
-- The catalog is informational and read-only.
-- A source file is not a security audit, successful compilation, or deployment proof.
-
-## Preview
-
-Serve this directory as static files with any static HTTP server and open `index.html`.
+The 500-record target remains a catalog expansion goal, not a claim that 500 deployed smart contracts exist. New entries must come from verified source files, implemented modules, or explicitly labeled backlog proposals. Never fabricate deployed addresses, ABIs, transaction hashes, or working handlers to fill the count.

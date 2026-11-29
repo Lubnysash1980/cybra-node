@@ -22,17 +22,31 @@ SANDBOX = D / "data" / "sandbox"
 LOGS = D / "data" / "logs"
 STATS = D / "data" / "stats.json"
 
-for p in [TASKS, SANDBOX, LOGS]: p.mkdir(parents=True, exist_ok=True)
-
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+def _write_json_atomic(path: Path, payload: dict):
+    """Persist JSON by replace so interruption cannot leave half-written state."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    encoded = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    with open(tmp, "w", encoding="utf-8") as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
 def _run(cmd, timeout=30):
+    """Run an argument vector only; never interpret task paths through a shell."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)[:300]
     except Exception as e:
         return 1, str(e)[:200]
 
 def _log_task(tid, msg, level="info"):
+    LOGS.mkdir(parents=True, exist_ok=True)
     line = f"[{_now()}] [{level}] [{tid}] {msg}"
     print(line, flush=True)
     log = LOGS / f"{tid}.log"
@@ -107,44 +121,116 @@ def detect():
 
     return issues
 
+def issue_fingerprint(issue):
+    """Stable identity for duplicate suppression across repeated detector cycles."""
+    if not isinstance(issue, dict):
+        return ""
+    identity = {
+        "type": str(issue.get("type", "")).strip().lower(),
+        "target": str(issue.get("target", "")).strip(),
+        "source": str(issue.get("source", "")).strip(),
+    }
+    if not identity["type"] or not identity["target"]:
+        return ""
+    raw = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return __import__("hashlib").sha256(raw).hexdigest()
+
+
+def load_open_task_index(limit=50000):
+    """Read task records once per cycle and index non-terminal issues."""
+    terminal = {"done", "completed", "applied", "closed", "resolved", "cancelled", "abandoned"}
+    index = {}
+    files = sorted(TASKS.glob("*.json"))[:max(1, min(int(limit), 100000))]
+    for path in files:
+        try:
+            task = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(task, dict) or str(task.get("status", "")).lower() in terminal:
+                continue
+            fingerprint = task.get("issue_fingerprint") or issue_fingerprint(task.get("issue"))
+            if fingerprint:
+                index.setdefault(fingerprint, task)
+        except (OSError, ValueError, UnicodeError):
+            continue
+    return index
+
+
+def find_open_task(issue, index=None):
+    """Return an existing non-terminal task with the same issue identity."""
+    fingerprint = issue_fingerprint(issue)
+    if not fingerprint:
+        return None
+    if index is not None:
+        return index.get(fingerprint)
+    return load_open_task_index().get(fingerprint)
+
+
 # ═══════════════════════════════════════════════════════════════
 # CREATE — створити task
 # ═══════════════════════════════════════════════════════════════
 def create_task(issue):
+    TASKS.mkdir(parents=True, exist_ok=True)
     tid = f"T-{int(time.time())}-{uuid.uuid4().hex[:8]}"
     task = {
         "id": tid, "at": _now(),
         "status": "created",
         "issue": issue,
+        "issue_fingerprint": issue_fingerprint(issue),
+        "attempts": 0,
         "action": None,
         "sandbox_path": None,
         "test_result": None,
         "apply_result": None,
         "verify_result": None,
     }
-    (TASKS / f"{tid}.json").write_text(json.dumps(task, indent=2, ensure_ascii=False))
+    _write_json_atomic(TASKS / f"{tid}.json", task)
     return task
 
 # ═══════════════════════════════════════════════════════════════
 # SANDBOX — копія у пісочницю
 # ═══════════════════════════════════════════════════════════════
 def sandbox_copy(task):
-    """Копіює target у sandbox для безпечного тесту."""
-    issue = task["issue"]
-    target = issue["target"]
+    """Copy a known source into an isolated task folder; never trust task paths."""
+    issue = task.get("issue") if isinstance(task.get("issue"), dict) else {}
+    issue_type = issue.get("type")
+    target = str(issue.get("target", ""))
 
-    if issue["type"] == "menu_item":
-        # TUI
-        src = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
-    elif issue["type"] == "controller":
-        src = M / "module_320_controllers/controllers.py"
-    elif issue["type"] == "missing_file":
-        return None, "не копіюється (відсутній)"
+    controller_sources = {
+        "level": M / "module_96_evo7" / "level_controller.py",
+        "exoskeleton": M / "module_97_evo_controller" / "exoskeleton.py",
+        "binmix": M / "module_102_binmix_daemon" / "binmix.py",
+        "node_state": M / "module_114_autonode" / "daemon.py",
+        "integrity": M / "module_121_parlament" / "parliament.py",
+        "git_sync": M / "module_320_controllers" / "controllers.py",
+        "backend": M / "module_320_controllers" / "controllers.py",
+        "signatures": M / "module_320_controllers" / "controllers.py",
+    }
+    diagnostic_sources = {
+        "menu_doctor": M / "module_402_menu_doctor" / "doctor.py",
+        "controllers": M / "module_320_controllers" / "controllers.py",
+        "parliament_health": M / "module_121_parlament" / "health.py",
+        "structure": M / "module_395_structure" / "structure.py",
+    }
+
+    if issue_type == "menu_item":
+        src = M / "module_19_contract_tui_menu" / "bin" / "cybra_menu.sh"
+    elif issue_type == "controller":
+        src = controller_sources.get(target)
+    elif issue_type in {"health_parl", "health_sys"}:
+        src = M / "module_121_parlament" / "health.py"
+    elif issue_type == "diagnostic_error":
+        src = diagnostic_sources.get(target)
+    elif issue_type == "missing_file":
+        return None, "missing target is evidence only; do not recreate blindly"
     else:
-        return None, f"unknown type {issue['type']}"
+        return None, f"unsupported issue type: {issue_type}"
 
-    if not src.exists(): return None, f"немає {src}"
-    dst = SANDBOX / task["id"] / src.name
+    if src is None or not src.is_file():
+        return None, f"no verified sandbox source for {issue_type}:{target}"
+    try:
+        src.resolve().relative_to(M.resolve())
+    except ValueError:
+        return None, "sandbox source escaped modules root"
+    dst = SANDBOX / str(task.get("id", "unknown")) / src.name
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
     return dst, "ok"
@@ -161,11 +247,17 @@ def test_in_sandbox(task, sandbox_file):
 
     # 1. Syntax
     if f.suffix == ".sh":
-        rc, out = _run(f"bash -n {f}")
+        rc, out = _run(["bash", "-n", str(f)])
         tests.append(("bash_syntax", rc == 0, out[:100]))
     elif f.suffix == ".py":
-        rc, out = _run(f"python3 -c 'import ast; ast.parse(open(\"{f}\").read())'")
+        rc, out = _run(["python3", "-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", str(f)])
         tests.append(("py_syntax", rc == 0, out[:100]))
+    elif f.suffix == ".json":
+        try:
+            json.loads(f.read_text(encoding="utf-8"))
+            tests.append(("json_parse", True, "valid JSON"))
+        except (OSError, ValueError, UnicodeError) as exc:
+            tests.append(("json_parse", False, type(exc).__name__))
 
     # Never execute menu scripts during audit; syntax-only checks avoid side effects.
 
@@ -191,7 +283,7 @@ def verify_after_apply():
     tests = []
     # TUI syntax
     tui = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
-    rc, _ = _run(f"bash -n {tui}")
+    rc, _ = _run(["bash", "-n", str(tui)])
     tests.append(("tui_syntax", rc == 0))
     # controllers
     try:
@@ -221,16 +313,27 @@ def rollback(bak_path, dst):
 def cycle(limit=5, verbose=True):
     """Безпечний цикл: detect → create → sandbox → test → awaiting_approval."""
     t0 = time.time()
+    TASKS.mkdir(parents=True, exist_ok=True)
+    SANDBOX.mkdir(parents=True, exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     if verbose: print(f"\n{'='*60}\n  TASK ENGINE CYCLE\n{'='*60}")
 
     issues = detect()
     if verbose: print(f"  Issues: {len(issues)}")
 
-    results = {"created": 0, "tested": 0, "applied": 0, "failed": 0, "skipped": 0}
+    results = {"created": 0, "tested": 0, "applied": 0, "failed": 0, "skipped": 0, "duplicates": 0}
+    open_task_index = load_open_task_index()
 
     for issue in issues[:limit]:
+        existing = find_open_task(issue, open_task_index)
+        if existing:
+            results["duplicates"] += 1
+            _log_task(existing.get("id", "unknown"), "duplicate detector issue suppressed")
+            continue
         task = create_task(issue)
         tid = task["id"]
+        if task.get("issue_fingerprint"):
+            open_task_index[task["issue_fingerprint"]] = task
         results["created"] += 1
 
         _log_task(tid, f"create: {issue['type']}:{issue['target']}")
@@ -242,7 +345,7 @@ def cycle(limit=5, verbose=True):
             task["status"] = "skip_no_sandbox"
             _log_task(tid, f"skip: {msg}", "warn")
             results["skipped"] += 1
-            (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2))
+            _write_json_atomic(TASKS / f"{tid}.json", task)
             continue
 
         # TEST
@@ -257,7 +360,7 @@ def cycle(limit=5, verbose=True):
             task["status"] = "test_failed"
             results["failed"] += 1
             _log_task(tid, "TEST FAILED — не застосовую", "warn")
-            (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2))
+            _write_json_atomic(TASKS / f"{tid}.json", task)
             continue
 
         # APPLY is intentionally gated: cycle may create and test tasks, never edit live files.
@@ -268,14 +371,14 @@ def cycle(limit=5, verbose=True):
         }
         results["skipped"] += 1
         _log_task(tid, "sandbox tests passed; awaiting human/Parliament approval", "warn")
-        (TASKS / f"{tid}.json").write_text(json.dumps(task, indent=2, ensure_ascii=False))
+        _write_json_atomic(TASKS / f"{tid}.json", task)
 
     duration = int((time.time()-t0)*1000)
     stats = {
         "at": _now(), "duration_ms": duration,
         "issues_total": len(issues), "results": results,
     }
-    STATS.write_text(json.dumps(stats, indent=2, ensure_ascii=False))
+    _write_json_atomic(STATS, stats)
 
     if verbose:
         print(f"\n  Results:")

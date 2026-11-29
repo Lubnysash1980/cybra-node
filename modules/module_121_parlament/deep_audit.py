@@ -4,7 +4,7 @@ TUI-пункти, README, тести, конфіги."""
 import os, re, json, subprocess
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 TUI = H / "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
 PUB_TUI = H / "public/modules/module_19_contract_tui_menu/bin/cybra_menu.sh"

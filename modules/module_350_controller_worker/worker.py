@@ -15,7 +15,7 @@
 import json, os, subprocess, sys, time, signal
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "worker.log"
@@ -42,11 +42,18 @@ def _log(msg, level="info"):
     except Exception: pass
 
 def _run(cmd, timeout=90):
+    """Run argv only; shell command strings are rejected."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
-        return r.returncode, (r.stdout + r.stderr).strip()
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).strip()[:500]
     except Exception as e:
         return 1, str(e)[:200]
+
+
+def _worker_actions_allowed():
+    return os.environ.get("CYBRA_ALLOW_WORKER_ACTIONS") == "1"
 
 # ═══ SNAPSHOT метрик для 3% ═══
 def gate_status():
@@ -104,7 +111,7 @@ def snapshot():
         m["signatures_ok"] = sig_ok
     except Exception: pass
     # processes
-    rc, out = _run("cybra-pm list", timeout=15)
+    rc, out = _run(["cybra-pm", "list"], timeout=15)
     m["processes_offline"] = out.count("○ offline")
     # disk
     import shutil
@@ -118,9 +125,6 @@ def load_baseline():
     if not BASELINE.exists(): return None
     try: return json.loads(BASELINE.read_text())
     except Exception: return None
-
-def save_baseline(m):
-    BASELINE.write_text(json.dumps({"metrics": m, "at": _now()}, indent=2))
 
 def detect_deviation(current, baseline):
     """3% deviation detection."""
@@ -182,21 +186,21 @@ def check_completion():
     except Exception: return 0
 
 def check_processes():
-    rc, out = _run("cybra-pm list", timeout=15)
+    rc, out = _run(["cybra-pm", "list"], timeout=15)
     return out.count("○ offline") + out.count("offline")
 
 # ═══ HEAL ═══
 def heal_controllers():
-    return _run(f"python3 {M}/module_330_selfheal/engine.py cycle", timeout=120)
+    return _run(["python3", str(M/"module_330_selfheal"/"engine.py"), "cycle"], timeout=120)
 
 def heal_health():
-    return _run(f"python3 {M}/module_121_parlament/health.py heal", timeout=90)
+    return _run(["python3", str(M/"module_121_parlament"/"health.py"), "heal"], timeout=90)
 
 def heal_completion():
-    return _run(f"python3 {M}/module_121_parlament/completion.py run", timeout=120)
+    return _run(["python3", str(M/"module_121_parlament"/"completion.py"), "run"], timeout=120)
 
 def heal_processes():
-    return _run("cybra-pm start-all", timeout=60)
+    return _run(["cybra-pm", "start-all"], timeout=60)
 
 def heal_signatures():
     """Для непідписаних — не автоматично, тільки лог."""
@@ -243,9 +247,8 @@ def cycle(max_heal_rounds=5, verbose=True):
         devs = detect_deviation(cur, base) if base else []
 
         if not base:
-            save_baseline(cur)
-            _log("baseline init")
-            return {"round": 0, "state": "baseline_init", "metrics": cur}
+            _log("baseline missing; worker cannot initialize a trusted baseline", level="warn")
+            return {"round": 0, "state": "baseline_missing", "metrics": cur}
 
         # логуємо devs
         if devs and verbose:
@@ -261,8 +264,11 @@ def cycle(max_heal_rounds=5, verbose=True):
             _log(f"controllers: {len(bad)}/{len(ctrls)} bad")
             for c in bad:
                 _log(f"  ✗ {c['name']}: {c['msg'][:60]}")
-            heal_controllers()
-            actions.append("heal_controllers")
+            if _worker_actions_allowed():
+                heal_controllers()
+                actions.append("heal_controllers")
+            else:
+                actions.append("heal_controllers_blocked")
 
         # 2. Signatures
         sig_ctrl = next((c for c in ctrls if c.get("id")=="signatures"), None)
@@ -276,24 +282,33 @@ def cycle(max_heal_rounds=5, verbose=True):
         if h.get("overall", 0) < 100:
             ok_all = False
             _log(f"health: {h['overall']}% < 100 → heal")
-            heal_health()
-            actions.append("heal_health")
+            if _worker_actions_allowed():
+                heal_health()
+                actions.append("heal_health")
+            else:
+                actions.append("heal_health_blocked")
 
         # 4. Completion
         comp = check_completion()
         if comp < 100:
             ok_all = False
             _log(f"completion: {comp}% < 100 → run")
-            heal_completion()
-            actions.append("heal_completion")
+            if _worker_actions_allowed():
+                heal_completion()
+                actions.append("heal_completion")
+            else:
+                actions.append("heal_completion_blocked")
 
         # 5. Процеси
         off = check_processes()
         if off > 0:
             ok_all = False
             _log(f"processes offline: {off} → start-all")
-            heal_processes()
-            actions.append("heal_processes")
+            if _worker_actions_allowed():
+                heal_processes()
+                actions.append("heal_processes")
+            else:
+                actions.append("heal_processes_blocked")
 
         rounds.append({
             "round": rnd + 1,
@@ -315,7 +330,9 @@ def cycle(max_heal_rounds=5, verbose=True):
 
     # фінальний snapshot
     final = snapshot()
-    save_baseline(final)  # оновлюємо baseline
+    # The worker never promotes a new baseline automatically. Baseline changes
+    # belong to the separately reviewed Parliament/EVO baseline workflow.
+    _log("baseline unchanged; worker cycle cannot promote or overwrite baseline")
 
     duration = int((time.time()-t0)*1000)
     state = {

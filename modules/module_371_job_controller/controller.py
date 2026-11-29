@@ -11,7 +11,7 @@
 import json, os, subprocess, sys, time, signal
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 LOG = D / "data" / "controller.log"
@@ -31,6 +31,17 @@ signal.signal(signal.SIGINT, stop)
 
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
+def _write_json_atomic(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        json.dump(payload, stream, ensure_ascii=False, indent=2)
+        stream.write(chr(10))
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
 def _log(msg, level="info"):
     line = f"[{_now()}] [{level}] {msg}"
     print(line, flush=True)
@@ -42,58 +53,97 @@ def _log(msg, level="info"):
     except Exception: pass
 
 def _run(cmd, timeout=60):
+    """Run argv only. Shell command strings are rejected."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).strip()[:300]
     except Exception as e:
         return 1, str(e)[:200]
 
+
+def _recovery_allowed():
+    return os.environ.get("CYBRA_ALLOW_JOB_RECOVERY") == "1"
+
 # ═══ RUNTIME HEALTH ═══
 def runtime_alive():
     """Чи живий runtime daemon."""
-    rc, _ = _run("pgrep -f 'module_370_runtime/runtime.py daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_370_runtime/runtime.py daemon"])
     return rc == 0
 
 def binmixer_alive():
     """Чи живий binmixer."""
-    rc, _ = _run("pgrep -f 'module_102_binmix_daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_102_binmix_daemon"])
     return rc == 0
 
 def worker_alive():
-    rc, _ = _run("pgrep -f 'module_350_controller_worker/worker.py daemon'")
+    rc, _ = _run(["pgrep", "-f", "module_350_controller_worker/worker.py daemon"])
     return rc == 0
 
 # ═══ RUNTIME START/STOP ═══
 def start_runtime(workers=3):
     if runtime_alive():
         return True, "already running"
-    cmd = f"cd {H} && nohup python3 {M}/module_370_runtime/runtime.py daemon {workers} </dev/null >>{LOG} 2>&1 &"
-    rc, out = _run(cmd, timeout=15)
+    if not _recovery_allowed():
+        return False, "blocked: set CYBRA_ALLOW_JOB_RECOVERY=1 after reviewed approval"
+    try:
+        workers = int(workers)
+        if not 1 <= workers <= 32:
+            return False, "workers must be between 1 and 32"
+        log_handle = open(LOG, "a", encoding="utf-8")
+        subprocess.Popen(
+            ["python3", str(M / "module_370_runtime" / "runtime.py"), "daemon", str(workers)],
+            cwd=str(H), stdin=subprocess.DEVNULL, stdout=log_handle,
+            stderr=subprocess.STDOUT, shell=False, start_new_session=True,
+        )
+        log_handle.close()
+    except Exception as exc:
+        return False, f"start failed: {type(exc).__name__}"
     time.sleep(2)
     if runtime_alive():
-        _log("✓ runtime started")
+        _log("runtime started")
         return True, "started"
-    return False, "failed"
+    return False, "start not confirmed"
 
 def stop_runtime():
-    _run("pkill -f 'module_370_runtime/runtime.py daemon'")
-    time.sleep(1)
-    return not runtime_alive()
+    if not _recovery_allowed():
+        return False
+    # Deliberately do not use pkill -f: it can match unrelated command lines.
+    return False
 
 # ═══ BINMIXER FAILOVER ═══
 def binmixer_run_job(job_file, job):
     """Виконує job через BinMixer (failover режим)."""
     jid = job["id"]
-    _log(f"⚠ failover → binmixer: {jid} ({job['name']})")
+    command = job.get("cmd")
+    if not _recovery_allowed():
+        _log(f"blocked job execution without CYBRA_ALLOW_JOB_RECOVERY: {jid}", level="warn")
+        return False
+    if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
+        _log(f"blocked job with invalid argv schema: {jid}", level="warn")
+        return False
+    timeout = job.get("timeout", 300)
+    if type(timeout) is not int or not 1 <= timeout <= 3600:
+        _log(f"blocked job with invalid timeout: {jid}", level="warn")
+        return False
+    retries = job.get("retries", 0)
+    retry_limit = job.get("retry", 2)
+    if type(retries) is not int or type(retry_limit) is not int or not 0 <= retries <= 5 or not 0 <= retry_limit <= 5:
+        _log(f"blocked job with invalid retry budget: {jid}", level="warn")
+        return False
+    if len(command) > 64 or any(len(arg) > 4096 or chr(0) in arg for arg in command):
+        _log(f"blocked job with oversized or invalid argv: {jid}", level="warn")
+        return False
+    _log(f"failover → binmixer: {jid} ({job.get('name', 'unnamed')})")
     job["owner"] = "binmixer"
     job["state"] = "running"
     job["started"] = _now()
-    job_file.write_text(json.dumps(job, indent=2))
-
+    _write_json_atomic(job_file, job)
     t0 = time.time()
     try:
-        r = subprocess.run(job["cmd"], shell=True, capture_output=True,
-                          text=True, timeout=job.get("timeout", 300))
+        r = subprocess.run(command, shell=False, capture_output=True,
+                          text=True, timeout=timeout)
         rc = r.returncode
         out = (r.stdout + r.stderr)[-500:]
     except Exception as e:
@@ -104,22 +154,25 @@ def binmixer_run_job(job_file, job):
 
     if rc == 0:
         job["state"] = "done"
-        DONE_DIR.mkdir(exist_ok=True)
-        (DONE_DIR / f"{jid}.json").write_text(json.dumps(job, indent=2))
+        DONE_DIR.mkdir(parents=True, exist_ok=True)
+        _write_json_atomic(DONE_DIR / f"{jid}.json", job)
         job_file.unlink()
         _log(f"  ✓ {jid} done via binmixer ({duration}ms)")
+        return True
     else:
         if job.get("retries", 0) < job.get("retry", 2):
             job["retries"] = job.get("retries", 0) + 1
             job["state"] = "queued"
-            job_file.write_text(json.dumps(job, indent=2))
+            _write_json_atomic(job_file, job)
             _log(f"  ↻ {jid} retry {job['retries']}")
+            return False
         else:
             job["state"] = "failed"
-            FAILED_DIR.mkdir(exist_ok=True)
-            (FAILED_DIR / f"{jid}.json").write_text(json.dumps(job, indent=2))
+            FAILED_DIR.mkdir(parents=True, exist_ok=True)
+            _write_json_atomic(FAILED_DIR / f"{jid}.json", job)
             job_file.unlink()
             _log(f"  ✗ {jid} failed (binmixer)", level="warn")
+            return False
 
 # ═══ CYCLE ═══
 def cycle():
@@ -140,19 +193,21 @@ def cycle():
     if not r_alive:
         jobs = sorted(JOBS_DIR.glob("*.json"),
                      key=lambda f: json.loads(f.read_text()).get("priority", 5))
-        if jobs and b_alive:
-            _log(f"⚠ runtime down · {len(jobs)} jobs → binmixer")
-            for jf in jobs[:3]:  # по 3 за цикл
+        if jobs and b_alive and _recovery_allowed():
+            _log(f"runtime down · {len(jobs)} jobs → binmixer")
+            for jf in jobs[:3]:
                 try:
                     j = json.loads(jf.read_text())
                     if j.get("state") == "queued":
-                        binmixer_run_job(jf, j)
-                        actions.append(("binmixer_job", True))
-                except Exception: pass
+                        ok = binmixer_run_job(jf, j)
+                        actions.append(("binmixer_job", bool(ok)))
+                except Exception as exc:
+                    actions.append(("binmixer_job", False))
+                    _log(f"job inspection failed: {type(exc).__name__}", level="error")
         elif jobs and not b_alive:
-            _log("⚠ binmixer down → start", level="warn")
-            _run("cybra-pm start binmixer")
-            actions.append(("start_binmixer", True))
+            _log("binmixer down; automatic start is gated", level="warn")
+            ok = _run(["cybra-pm", "start", "binmixer"])[0] == 0 if _recovery_allowed() else False
+            actions.append(("start_binmixer", ok))
 
     # 3. Runtime піднявся — повернути власні jobs
     if r_alive:
@@ -169,9 +224,9 @@ def cycle():
 
     # 4. Worker — self-heal
     if not w_alive:
-        _log("worker down → start", level="warn")
-        _run("cybra-pm start controller_worker")
-        actions.append(("start_worker", True))
+        _log("worker offline; automatic start is gated", level="warn")
+        ok = _run(["cybra-pm", "start", "controller_worker"])[0] == 0 if _recovery_allowed() else False
+        actions.append(("start_worker", ok))
 
     state = {
         "at": _now(),

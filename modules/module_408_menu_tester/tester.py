@@ -16,9 +16,25 @@ TUI = M / "module_19_contract_tui_menu/bin/cybra_menu.sh"
 D = Path(__file__).resolve().parent
 REPORT = D / "data" / "report.json"
 
+def _mutations_allowed():
+    return os.environ.get("CYBRA_ALLOW_MENU_TESTER_MUTATIONS") == "1"
+
+
+def _atomic_write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        stream.write(content)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
 def _run(cmd, timeout=10):
+    if not isinstance(cmd, (list, tuple)) or not cmd or any(not isinstance(x, str) for x in cmd):
+        return 1, "argv must be a non-empty string list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)[:200]
     except Exception as e:
         return 1, str(e)[:100]
@@ -77,12 +93,13 @@ def classify(mid, action):
     m = re.search(r'(?:bash|sh)\s+"?([^\s"]+)"?', action)
     if m:
         f = m.group(1)
-        f = f.replace("$HOME/", str(Path.home())+"/").replace("$H/", str(H)+"/")
-        f = f.replace("${HOME}/", str(Path.home())+"/")
+        f = f.replace("$HOME/CYBRA/", str(H)+"/").replace("${HOME}/CYBRA/", str(H)+"/")
+        f = f.replace("$HOME/", str(Path.home())+"/").replace("${HOME}/", str(Path.home())+"/")
+        f = f.replace("$H/", str(H)+"/")
         p = Path(f)
         if not p.exists():
             return "MISS", f"немає: {p.name}"
-        rc, out = _run(f"bash -n {p}")
+        rc, out = _run(["bash", "-n", str(p)])
         if rc != 0:
             return "FAIL", f"syntax: {out[:40]}"
         return "OK", p.name
@@ -112,7 +129,14 @@ def test_all():
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "total": len(results), "counts": counts, "items": results,
     }
-    REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False))
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = REPORT.with_name(REPORT.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2, ensure_ascii=False)
+        stream.write(chr(10))
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, REPORT)
     return report
 
 # ═══ 8-STAGE FIX ═══
@@ -129,16 +153,18 @@ STAGES = [
 
 def fix_stage_1():
     """CYBRA/CYBRA → CYBRA."""
+    if not _mutations_allowed(): return 0, "blocked: explicit mutation gate required"
     s = TUI.read_text()
     n = 0
     for a, b in [("CYBRA/CYBRA", "CYBRA"), ("$HOME/CYBRA/CYBRA", "$HOME/CYBRA")]:
         c = s.count(a)
         if c: s = s.replace(a, b); n += c
-    if n: TUI.write_text(s)
+    if n: _atomic_write(TUI, s)
     return n, f"замін: {n}"
 
 def fix_stage_2():
     """Прибрати дублікати case."""
+    if not _mutations_allowed(): return 0, "blocked: explicit mutation gate required"
     s = TUI.read_text()
     lines = s.split("\n")
     seen = {}
@@ -154,76 +180,43 @@ def fix_stage_2():
             seen[mid] = True
         out.append(line)
     if removed:
-        TUI.write_text("\n".join(out))
+        _atomic_write(TUI, "\n".join(out))
     return removed, f"видалено дублікатів: {removed}"
 
 def fix_stage_3():
-    """Додати заглушки для MISS."""
-    report = json.loads(REPORT.read_text()) if REPORT.exists() else test_all()
-    miss = [m for m, v in report["items"].items() if v["status"] == "MISS"]
-    if not miss: return 0, "немає MISS"
-    s = TUI.read_text()
-    # Замінити MISS case на заглушку
-    for mid in miss:
-        old = re.search(rf'^(\s+){mid}\)\s*[^;]*;;', s, re.M)
-        if old:
-            ind = old.group(1)
-            new = f'{ind}{mid}) echo "⚠ [{mid}] не реалізовано"; read -rp "Enter…" _ ;;'
-            s = s[:old.start()] + new + s[old.end():]
-    TUI.write_text(s)
-    return len(miss), f"замінено: {len(miss)}"
+    """Placeholder generation is prohibited."""
+    return 0, "blocked: implement real handlers; never create stubs"
+
 
 def fix_stage_4():
-    """Замінити STUB на інформативні."""
-    report = json.loads(REPORT.read_text()) if REPORT.exists() else test_all()
-    stubs = [m for m, v in report["items"].items() if v["status"] == "STUB"]
-    if not stubs: return 0, "немає STUB"
-    s = TUI.read_text()
-    fixed = 0
-    for mid in stubs:
-        info = report["items"][mid]
-        m = re.match(r'^(action_[a-z_0-9]+)', info["action"])
-        if not m: continue
-        fname = m.group(1)
-        pat = re.compile(rf'^{re.escape(fname)}\(\)\s*\{{.*?^\}}', re.M | re.DOTALL)
-        new_body = (
-            f'{fname}() {{\n'
-            f'  echo "⚠ [{mid}] не реалізовано"\n'
-            f'  echo "   Причина: {info["detail"][:50]}"\n'
-            f'  echo "   Стан: cybra → 399"\n'
-            f'  read -rp "Enter…" _\n'
-            f'}}'
-        )
-        s2 = pat.sub(new_body, s, count=1)
-        if s2 != s: s = s2; fixed += 1
-    if fixed: TUI.write_text(s)
-    return fixed, f"замінено: {fixed}"
+    """Replacing a stub with an informational placeholder is prohibited."""
+    return 0, "blocked: implement and test a real handler"
+
 
 def fix_stage_5():
     """Перевірка syntax."""
-    rc, out = _run(f"bash -n {TUI}")
+    rc, out = _run(["bash", "-n", str(TUI)])
     if rc == 0: return 0, "syntax OK"
     return 1, f"FAIL: {out[:60]}"
 
 def fix_stage_6():
     """Sync PUB."""
+    if not _mutations_allowed(): return 0, "blocked: explicit mutation gate required"
     PUB = H / "public/modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
     if PUB.exists():
-        PUB.write_text(TUI.read_text())
+        _atomic_write(PUB, TUI.read_text())
         return 0, "PUB синхронізовано"
     return 0, "PUB відсутній"
 
 def fix_stage_7():
     """Snapshot."""
-    rc, out = _run(f"python3 {M}/module_390_src/src.py snapshot", timeout=60)
+    if not _mutations_allowed(): return 0, "blocked: explicit mutation gate required"
+    rc, out = _run(["python3", str(M / "module_390_src" / "src.py"), "snapshot"], timeout=60)
     return (0 if rc == 0 else 1), "snapshot створено" if rc == 0 else "snapshot failed"
 
 def fix_stage_8():
-    """Git commit."""
-    gm = H / "git_module"
-    if not gm.exists(): return 0, "немає git_module"
-    rc, _ = _run(f"cd {gm} && git add -A && git commit -m 'menu tester fix {int(time.time())}' --allow-empty", timeout=30)
-    return (0 if rc == 0 else 1), "commit" if rc == 0 else "commit skipped"
+    """Git commit is never performed by the menu tester."""
+    return 0, "blocked: Git commits require a separately reviewed operation"
 
 STAGE_FNS = {
     "1_fix_double_cybra": fix_stage_1,
@@ -242,7 +235,10 @@ def run_all_stages():
     return [{
         "stage": "READ_ONLY_AUDIT",
         "name": "Перевірка без змін файлів",
-        "ok": report["counts"].get("FAIL", 0) == 0 and report["counts"].get("MISS", 0) == 0,
+        "ok": (report["counts"].get("FAIL", 0) == 0
+               and report["counts"].get("MISS", 0) == 0
+               and report["counts"].get("STUB", 0) == 0
+               and report["counts"].get("WARN", 0) == 0),
         "msg": "джерельні файли не змінювались; ремонт оформлюється окремим review patch"
     }]
 

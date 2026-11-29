@@ -26,6 +26,18 @@ REQUIRED = [
     MODULE / "controller_gate.py",
     MODULE / "actions.py",
     MODULE / "it_audit.py",
+    MODULE / "executor.py",
+    MODULE / "orchestrator.py",
+    MODULE / "tests" / "test_executor_safety.py",
+    MODULE / "tests" / "test_orchestrator_safety.py",
+    MODULE / "tests" / "test_self_audit_safety.py",
+    MODULE / "tests" / "test_deployer_safety.py",
+    ROOT / "modules" / "module_300_pm" / "test_supervisor_safety.py",
+    ROOT / "modules" / "module_300_pm" / "supervisor.py",
+    ROOT / "config" / "pm_processes.json",
+    MODULE / "deployer.py",
+    MODULE / "self_audit.py",
+    MODULE / "roadmap.py",
     MODULE / "watchdog.sh",
     MODULE / "main.sh",
     MODULE / "tests" / "test_it_safety.py",
@@ -86,6 +98,68 @@ def safety_static_checks() -> list[dict]:
                         "output": "diagnostic-only default; mutations require explicit opt-in"})
     except Exception as exc:
         results.append({"name": "action_execution_guards", "ok": False, "output": str(exc)})
+
+    try:
+        executor_path = MODULE / "executor.py"
+        tree = ast.parse(executor_path.read_text(encoding="utf-8"))
+        propose = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "propose_actions")
+        calls = {n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id
+                 for n in ast.walk(propose) if isinstance(n, ast.Call)}
+        no_self_approval = not ({"cast_vote", "close_proposal", "execute"} & calls)
+        executor_source = executor_path.read_text(encoding="utf-8")
+        auto_gated = 'os.environ.get("PARLAMENT_ALLOW_MUTATIONS") != "1"' in executor_source
+        results.append({"name": "executor_no_solo_self_approval",
+                        "ok": no_self_approval and auto_gated,
+                        "output": "proposal creation cannot self-vote/execute; auto actions require explicit mutation gate"})
+    except Exception as exc:
+        results.append({"name": "executor_no_solo_self_approval", "ok": False, "output": str(exc)})
+
+    try:
+        orchestrator_source = (MODULE / "orchestrator.py").read_text(encoding="utf-8")
+        ecosystem_source = (ROOT / "ecosystem.config.js").read_text(encoding="utf-8")
+        orch_ok = 'CYBRA_ALLOW_ORCHESTRATOR_MUTATIONS' in orchestrator_source
+        pm2_ok = 'app("cybra-orchestrator"' not in ecosystem_source and '["plan"]' in ecosystem_source
+        results.append({"name": "orchestrator_manual_only", "ok": orch_ok and pm2_ok,
+                        "output": "mutating orchestrator is gated and absent from unattended PM2; executor is plan-only"})
+    except Exception as exc:
+        results.append({"name": "orchestrator_manual_only", "ok": False, "output": str(exc)})
+
+    try:
+        self_audit_source = (MODULE / "self_audit.py").read_text(encoding="utf-8")
+        roadmap_source = (MODULE / "roadmap.py").read_text(encoding="utf-8")
+        safe_default = ('PARLAMENT_ALLOW_MUTATIONS' in self_audit_source
+                        and 'roadmap.refresh()' in self_audit_source
+                        and 'CFG.parent.mkdir' in roadmap_source
+                        and 'STREAM.parent.mkdir' not in (MODULE / "stream.py").read_text(encoding="utf-8").split('def log', 1)[0])
+        results.append({"name": "self_audit_report_only_default", "ok": safe_default,
+                        "output": "self-audit computes roadmap candidates; persistence requires explicit mutation opt-in"})
+    except Exception as exc:
+        results.append({"name": "self_audit_report_only_default", "ok": False, "output": str(exc)})
+
+    try:
+        deployer_source = (MODULE / "deployer.py").read_text(encoding="utf-8")
+        deploy_gated = ('CYBRA_ALLOW_TESTNET_DEPLOY' in deployer_source
+                        and 'os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") != "1"' in deployer_source
+                        and 'and os.environ.get("CYBRA_ALLOW_TESTNET_DEPLOY") == "1"' in deployer_source)
+        results.append({"name": "testnet_deployer_explicit_gate", "ok": deploy_gated,
+                        "output": "testnet transaction path requires explicit opt-in independent of config"})
+    except Exception as exc:
+        results.append({"name": "testnet_deployer_explicit_gate", "ok": False, "output": str(exc)})
+
+    try:
+        pm_source = (ROOT / "modules" / "module_300_pm" / "supervisor.py").read_text(encoding="utf-8")
+        pm_cfg = json.loads((ROOT / "config" / "pm_processes.json").read_text(encoding="utf-8"))
+        pm_safe = ('CYBRA_ALLOW_PM_ACTIONS' in pm_source and 'shell=False' in pm_source
+                   and 'only python3/bare bash script entrypoints are allowed' in pm_source
+                   and 'shell command-string execution is prohibited' in pm_source
+                   and '["bash", "-c"]' not in pm_source and '["pgrep"' not in pm_source
+                   and not pm_cfg["processes"]["supervisor"].get("enabled", True)
+                   and not pm_cfg["processes"]["selfheal"].get("enabled", True))
+        results.append({"name": "pm_supervisor_shell_free_and_disabled",
+                        "ok": pm_safe,
+                        "output": "PM supervisor is shell-free, gated, and unattended self-heal/supervisor are disabled"})
+    except Exception as exc:
+        results.append({"name": "pm_supervisor_shell_free_and_disabled", "ok": False, "output": str(exc)})
     return results
 
 
@@ -105,7 +179,9 @@ def main() -> int:
         checks.append(run_check("python_compile", [sys.executable, "-m", "py_compile",
             str(MODULE / "parliament.py"), str(MODULE / "server.py"),
             str(MODULE / "health.py"), str(MODULE / "controller_gate.py"),
-            str(MODULE / "actions.py"),
+            str(MODULE / "actions.py"), str(MODULE / "executor.py"),
+            str(MODULE / "orchestrator.py"), str(MODULE / "self_audit.py"),
+            str(MODULE / "roadmap.py"), str(MODULE / "deployer.py"),
             str(MODULE / "it_audit.py")]))
         checks.append(run_check("bash_syntax", ["bash", "-n", str(MODULE / "main.sh")]))
         checks.append(run_check("watchdog_syntax", ["bash", "-n", str(MODULE / "watchdog.sh")]))

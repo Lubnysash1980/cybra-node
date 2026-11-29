@@ -1,0 +1,794 @@
+{
+  "schema": "cybra.true100-readiness.v1",
+  "title": "CYBRA TRUE_100 completion scope",
+  "policy": {
+    "true100_requires_all_required_items_verified": true,
+    "evidence_required_for_verified": true,
+    "no_inferred_completion": true,
+    "live_execution_default": "disabled",
+    "autoevolution_enable_requires": "all_required_items_verified_and_device_acceptance",
+    "progress_is_recomputed_not_pinned": true,
+    "scope_changes_require_versioned_manifest_update": true
+  },
+  "statuses": [
+    "verified",
+    "partial",
+    "blocked",
+    "not_started",
+    "unverified"
+  ],
+  "workstreams": [
+    {
+      "id": "core_governance",
+      "name": "Core architecture, safety and governance",
+      "items": [
+        {
+          "id": "ci_full_pipeline",
+          "name": "Full GitHub CI: compile, Foundry and automation",
+          "status": "verified",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Solidity compile succeeds",
+            "Foundry test suite succeeds",
+            "Automation checks and all scoped Python safety tests succeed",
+            "Evidence covers the latest functional code and readiness manifest; subsequent documentation-only changes do not invalidate it"
+          ],
+          "evidence": [
+            "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653",
+            "GitHub Actions runs 46250201284 and 46250193822: all three jobs succeeded for controller/workload-scaling changes at 85804b674a385da48721dc8f982dd8c58ea290c6",
+            "GitHub Actions runs 46251709382 and 46251705494: compile, Foundry tests, and automation all passed for current readiness manifest, verified git_module and forge-std metadata, and adaptive workload gating at 8053ace1dd60ad27c74ecc0697030fbe5c8638c1",
+            "GitHub Actions runs 46252676305 and 46252671304: all three jobs succeeded for pixel-depth accounting, hierarchical scan aggregation, submodule inventory, and adaptive Task Engine workload gating at edcad2b43c655188ab341d1eb1972fa93d4c2a46"
+          ]
+        },
+        {
+          "id": "core_readme_threat_model",
+          "name": "Core architecture and threat model",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All active modules and trust boundaries documented",
+            "Known limitations and excluded scope documented",
+            "No contradiction between docs and implementation"
+          ],
+          "evidence": [
+            "README.md",
+            "THREAT_MODEL.md"
+          ]
+        },
+        {
+          "id": "integrity_engine_23",
+          "name": "Structure Integrity Engine №23",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Full module and script inventory",
+            "Missing/duplicate/corrupt files detected",
+            "Immutable SHA-256 baseline registry",
+            "Recovery proposals tested"
+          ],
+          "evidence": [
+            "Prior context: discovery/read-only engine initialized; baseline registry still needed"
+          ]
+        },
+        {
+          "id": "parliament_control_24",
+          "name": "Parliament Control Engine №24",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "NEURO/Parliament handoff verified",
+            "Decision and debate history integrity verified",
+            "No unapproved action can pass"
+          ],
+          "evidence": [
+            "Prior context: discovery-only initialization"
+          ]
+        },
+        {
+          "id": "neuro_control_25",
+          "name": "NEURO Control Engine №25",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "NEURO, AI CORE, workers, executor and EVO links tested",
+            "PM2 discovery verified",
+            "Restart/replacement only after approved workflow"
+          ],
+          "evidence": [
+            "Prior context: read-only initialization; runtime execution unverified"
+          ]
+        },
+        {
+          "id": "evolution_governor_26",
+          "name": "Evolution Governor №26",
+          "status": "blocked",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Trusted baseline is established from measured stable run",
+            "+3% progress and -3% regression semantics tested",
+            "Rollback path tested",
+            "Baseline update requires evidence and approval"
+          ],
+          "evidence": [
+            "Current branch has no verified baseline; cycle fails closed"
+          ]
+        },
+        {
+          "id": "git_module_submodule_metadata",
+          "name": "Resolve git_module submodule identity and metadata",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "Identify the intended upstream repository from trusted project history",
+            "Add valid .gitmodules URL only after identity is confirmed",
+            "Verify pinned submodule commit exists and is reachable",
+            "CI checkout/cleanup completes without submodule metadata warnings",
+            "Every gitlink is enumerated with its pinned SHA and URL status; unknown remotes remain explicit blockers rather than guessed"
+          ],
+          "evidence": [
+            "GitHub tree reports git_module as a submodule with no submodule_git_url; .gitmodules is absent. Do not invent a remote URL.",
+            "Pinned gitlink SHA b7873a391bc4677d57a38db1d49db0497e8ae7ba resolves to a commit in this same repository; its tree has no nested git_module entry",
+            "Added .gitmodules URL pointing to the verified same-repository upstream and a CI step that shallow-initializes the pinned commit and verifies its SHA; latest CI confirmation pending",
+            "Restored forge-std submodule URL from verified upstream foundry-rs/forge-std and made CI validate it before using the pinned commit; metrics_git still has an unidentified gitlink remote and is intentionally unresolved",
+            "CI run 46251705494 successfully initialized and verified git_module at b7873a391bc4677d57a38db1d49db0497e8ae7ba; forge-std metadata is valid and the pinned dependency test passes. metrics_git remains the sole unconfigured gitlink; CI cleanup warning identifies that exact path",
+            "Read-only bin/audit_submodules.py and CI tests now enumerate all 3 gitlinks: git_module and lib/forge-std configured; metrics_git explicitly reported missing_url. Automation check passed in run 46252078236"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neuro",
+      "name": "NEURO generation and controlled apply",
+      "items": [
+        {
+          "id": "neuro_generate",
+          "name": "NEURO code generation and staging",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "API generation tested with real key in isolated environment",
+            "Malformed output and path attacks rejected",
+            "Patch diff and before/after hashes verified"
+          ],
+          "evidence": [
+            "Code exists; live API generation not verified"
+          ]
+        },
+        {
+          "id": "neuro_parliament",
+          "name": "NEURO to Parliament proposal and approval",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Proposal created from staged patch",
+            "Approval and rejection paths tested",
+            "NEURO cannot self-approve"
+          ],
+          "evidence": [
+            "Implementation exists; end-to-end runtime test missing"
+          ]
+        },
+        {
+          "id": "neuro_apply_dump",
+          "name": "Approved apply, Golden Dump and restore",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Dump SHA-256 verified",
+            "Restore tested in disposable clone",
+            "Partial failure and interrupted write tested",
+            "No secrets or user data in dump"
+          ],
+          "evidence": [
+            "Implementation exists; full failure-injection proof missing",
+            "Module 152 provides a read-only archive safety plan only; it does not restore. Trusted Golden Dump manifest and device restore drill remain outstanding"
+          ]
+        },
+        {
+          "id": "neuro_restart",
+          "name": "Controlled process restart and post-check",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Only explicitly allowlisted process can restart",
+            "Health confirmed after restart",
+            "Restart failure triggers verified rollback",
+            "Termux/PM2 device smoke test passed"
+          ],
+          "evidence": [
+            "Code path exists; device-level test not done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parliament_it",
+      "name": "Parliament and IT department",
+      "items": [
+        {
+          "id": "parliament_it_audit",
+          "name": "Parliament IT audit and regression suite",
+          "status": "verified",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "IT audit 17/17 or newer full suite passes",
+            "Voting server hardening tests pass",
+            "Health repair is report-only",
+            "Mutating Parliament Orchestrator commands are blocked by default and require an explicit operator gate",
+            "Read-only IT audit statically checks executor no-self-approval and manual-only orchestrator/PM2 plan mode"
+          ],
+          "evidence": [
+            "Earlier GitHub automation report: 17/17 PASS; latest PR CI all jobs passed",
+            "Orchestrator run/daemon/install/integration/scheduler mutation paths gated; PM2 excludes its daemon; dedicated safety tests added",
+            "IT audit now includes executor/orchestrator safety checks and requires their regression tests"
+          ]
+        },
+        {
+          "id": "parliament_executor",
+          "name": "Parliament executor plan and guarded execution",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Plan-only output covers every action level",
+            "Every action has schema, permission and timeout checks",
+            "Allow/deny/rollback paths tested",
+            "Real execution requires Parliament approval",
+            "Solo Parliament cannot auto-vote/execute vote or veto proposals; auto-level actions require explicit mutation gate"
+          ],
+          "evidence": [
+            "Plan-only mode added; actual execution matrix not fully tested",
+            "Executor solo auto-approval removed; auto_execute blocked without PARLAMENT_ALLOW_MUTATIONS=1; safety tests cover both"
+          ]
+        },
+        {
+          "id": "parliament_watchdog",
+          "name": "Watchdog, orchestrator, self-heal and sync",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All downstream mutating modules audited",
+            "Diagnostic default verified",
+            "Mutation opt-in requires separate approvals",
+            "Failure recovery tested",
+            "Default watchdog self-audit only computes roadmap candidates; persistent roadmap updates require explicit mutation opt-in"
+          ],
+          "evidence": [
+            "Watchdog safe default implemented; downstream modules remain unaudited",
+            "self_audit.py gates roadmap.refresh behind PARLAMENT_ALLOW_MUTATIONS=1; IT audit and regression tests cover default behavior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "controllers",
+      "name": "Controllers and seven-level EVO",
+      "items": [
+        {
+          "id": "controller_operability",
+          "name": "Central operability controller",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Each controller checks actual behavior, not file presence alone",
+            "False-positive and unavailable dependency cases tested",
+            "Controller auto-fix routes through NEURO/Parliament",
+            "Job Controller and Controller Worker use argv-only subprocess calls; automatic recovery/healing is disabled unless explicitly opted in",
+            "Hierarchical scale probe validates all eight report levels and fails closed on incomplete/truncated scans",
+            "Job Controller validates argv, timeout and retry bounds; completion/failure state is atomically persisted",
+            "Pixel metadata is extracted from PNG, GIF and JPEG headers without decoding image content",
+            "Scale reports include both decimal kbit/Mbit/Gbit/Tbit and binary Kibit/Mibit/Gibit/Tibit units in addition to byte units",
+            "For PNG/GIF/JPEG, report pixel count, declared bits-per-pixel, estimated uncompressed pixel bits, and decimal/binary bit-unit conversions from headers without decoding image data"
+          ],
+          "evidence": [
+            "Shell-free runner and report-only auto-fix added; full controller accuracy unverified",
+            "Job Controller and Controller Worker shell=True paths removed; recovery/healing is fail-closed by default and covered by CI safety tests",
+            "Scale probe integration now validates schema, eight levels, byte totals, groups, and complete traversal before passing",
+            "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests",
+            "Scale probe JPEG SOF header parser added with synthetic header regression test",
+            "Live CI scale-probe execution scanned 1,117 files / 17,905,684 bytes and reported bounded L1 SAFE_MINIMAL when current device telemetry was unavailable; no heavy-work recommendation was inferred",
+            "Scale probe bit-unit tests and live CI scan passed; current live scan reports 1,119 files / 17,931,140 bytes and fails closed to L1 without fresh runner telemetry (run 46252078236 automation-checks)",
+            "GitHub Actions runs 46252676305 and 46252671304 passed all three jobs; tests cover PNG IHDR validation, GIF/JPEG pixel depth, 96 pixels × 32 bpp = 3,072 pixel bits, and decimal/binary bit units"
+          ]
+        },
+        {
+          "id": "controller_seven_levels",
+          "name": "Seven-level adaptive complexity controller",
+          "status": "verified",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Seven-level controller automated tests pass",
+            "Level transitions and rollback boundaries tested",
+            "Workload footprint is measured as bytes relative to available RAM and combined with RAM/CPU/disk pressure; incomplete scans or missing telemetry fail closed to L1",
+            "The PM2 complexity monitor itself records workload bytes, available RAM, and workload/RAM ratio; unreadable or truncated scans fail closed to L1"
+          ],
+          "evidence": [
+            "Latest PR CI: seven-level controller check passed",
+            "GitHub Actions runs 46250201284 and 46250193822: compile, Foundry tests, and automation checks all passed for seven-level workload-aware controller commit 85804b674a385da48721dc8f982dd8c58ea290c6",
+            "GitHub Actions runs 46250494735 and 46250499859: all three jobs passed for bounded workload scanning, telemetry persistence, unreadable-path fail-closed behavior, and adaptive level transitions at db492879c6e882236df86a0a66c425a1710e2302"
+          ]
+        },
+        {
+          "id": "controller_backend_health",
+          "name": "Backend, RPC, node-state and integrity controllers",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Each backend health check has live evidence",
+            "RPC fallback and timeout cases tested",
+            "Hash-chain integrity failure blocks evolution",
+            "Signature controller distinguishes artifact presence from cryptographic signature verification"
+          ],
+          "evidence": [
+            "Controller code present; phone runtime and full failure matrix missing",
+            "Signature controller fails closed on malformed/unknown-status records; it explicitly reports artifact presence only, not cryptographic validity"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "task_lifecycle",
+      "name": "Task Engine, progress and traceability",
+      "items": [
+        {
+          "id": "task_engine_detect",
+          "name": "Task detection, creation and sandbox testing",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All configured detectors execute and report errors",
+            "Tasks have stable IDs and schemas",
+            "Sandbox tests run without touching live source",
+            "Task Engine status is validated from persisted stats; process exit code alone cannot imply successful work",
+            "NEURO runs scale measurement before Task Engine and caps task batch by measured L1-L7 level; L1 skips Task Engine and skipped work cannot count as cycle completion"
+          ],
+          "evidence": [
+            "Task Engine exists; detector coverage and shell-safety need full audit",
+            "NEURO coordinator reads Task Engine stats and blocks completion on failures, pending approvals, skipped sandbox work, or invalid stats schema",
+            "GitHub Actions runs 46250974664 and 46250970719: all three jobs passed for scale-before-engine ordering, L1 skip, L3 batch cap, and caller-disabled Task Engine behavior at d3b15fbfec9ad959c676aba92058ffdb65afee15"
+          ]
+        },
+        {
+          "id": "task_engine_apply",
+          "name": "Task apply, verification and rollback",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Live apply remains disabled outside approved NEURO path",
+            "Approved patch is verified after application",
+            "Rollback tested by forced failure"
+          ],
+          "evidence": [
+            "Task Engine apply intentionally disabled; NEURO integration remains to prove"
+          ]
+        },
+        {
+          "id": "task_commit_map",
+          "name": "Task-to-commit mapping and evidence provenance",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Every task maps to explicit task-ID/SHA evidence or is marked unmapped",
+            "Path-only overlap is never treated as proof of completion",
+            "Commit and PR links stored in task record",
+            "Mapping completeness measured"
+          ],
+          "evidence": [
+            "Initial mapper added; path match is only overlap evidence; complete historical migration not run"
+          ]
+        },
+        {
+          "id": "task_recovery",
+          "name": "Unfinished, failed, stale and blocked task recovery",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Failed tasks create repair candidates",
+            "Stale tasks are revalidated before reopening",
+            "Policy/permission blocks route to human or Parliament assistance",
+            "Retry budget and duplicate suppression tested",
+            "Job Controller rejects shell command strings and preserves queued jobs when recovery is blocked",
+            "Repeated detector findings are deduplicated by stable issue identity; failed/awaiting tasks are not silently duplicated",
+            "Failed-task retries stop at three attempts; malformed retry metadata fails closed to manual assistance"
+          ],
+          "evidence": [
+            "Recovery queue added; automated repair/apply is intentionally not enabled",
+            "Job Controller shell-free execution and report-only default covered by CI; Parliament-bound per-job authorization remains pending",
+            "Task Engine now fingerprints type/target/source and suppresses duplicate non-terminal tasks; tests cover open and terminal task behavior",
+            "NEURO recovery classifier enforces MAX_REPAIR_ATTEMPTS=3 and routes exhausted/invalid retry counts to human or Parliament assistance"
+          ]
+        },
+        {
+          "id": "progress_controller",
+          "name": "Progress controller and cycle checkpoints",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Progress derived from evidence, not task count",
+            "Checkpoint and resume tested after interruption",
+            "Every stage records input/output hashes and commit",
+            "Task and cycle JSON checkpoints use atomic persistence and resume safely after interruption"
+          ],
+          "evidence": [
+            "Cycle report added; checkpoint-resume and evidence chain incomplete",
+            "Task Engine task/stat records now use fsync plus atomic replace; interruption recovery still requires a device-level forced-stop drill"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evolution",
+      "name": "EVO baseline, 3% gate and continuous cycle",
+      "items": [
+        {
+          "id": "evo_baseline",
+          "name": "Trusted baseline and immutable baseline registry",
+          "status": "blocked",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Baseline created from approved stable run",
+            "Baseline signed/hashed and versioned",
+            "Baseline cannot self-update from untrusted data",
+            "Legacy Controller Worker cannot create or overwrite the trusted baseline"
+          ],
+          "evidence": [
+            "No verified baseline available; gate currently fails closed",
+            "Controller Worker baseline writer removed; baseline creation/update remains owned by the approved Parliament/EVO workflow"
+          ]
+        },
+        {
+          "id": "evo_three_percent",
+          "name": "+3% improvement / -3% regression gate",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Metric directions and weighting validated",
+            "+3% improvement saves candidate baseline only after approval",
+            "-3% regression blocks and rolls back",
+            "Noise, zero-baseline and missing metrics tested"
+          ],
+          "evidence": [
+            "Read-only gate connected; semantics and baseline transition need tests"
+          ]
+        },
+        {
+          "id": "evo_continuous",
+          "name": "Continuous NEURO→IT→Parliament→Executor→EVO cycle",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All components execute in dependency order",
+            "No hidden bypass of Parliament approval",
+            "Cycle resumes from verified checkpoint",
+            "Cycle can stop safely on any failed gate",
+            "Cycle completion requires plan_only executor mode, validated Task Engine stats, and an empty unresolved recovery queue",
+            "Resource and workload scale evidence is collected before Task Engine; its execution budget is derived from the current seven-level recommendation"
+          ],
+          "evidence": [
+            "Coordinator added; end-to-end live cycle not yet run",
+            "NEURO cycle completion gate now fails when Task Engine is skipped, work is pending/failed, executor is not plan_only, or recovery queue is non-empty",
+            "NEURO cycle now records requested/effective Task Engine limits and marks L1 or caller-disabled skips as incomplete rather than success"
+          ]
+        },
+        {
+          "id": "evo_auto_expansion",
+          "name": "Automatic expansion and improvement of every menu item/sub-item",
+          "status": "not_started",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "All menu points and subpoints have unique IDs and owners",
+            "Missing functions become tasks, not fake success",
+            "New features require tests, docs and approval",
+            "No uncontrolled recursive scope expansion"
+          ],
+          "evidence": [
+            "User requirement; full inventory and implementation pending"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "product_scope",
+      "name": "CYBRA product features and catalogues",
+      "items": [
+        {
+          "id": "menu_50",
+          "name": "50 real menu functions with submenus",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All 50 requested points inventoried",
+            "Each point invokes a real function",
+            "Each subpoint has validation and output",
+            "No placeholders or success without evidence",
+            "Every dispatched menu item has a statically present function or script target; end-to-end behavior is separately tested before full completion",
+            "Menu Tester is read-only by default, uses shell-free argv checks, and never creates placeholder handlers or Git commits",
+            "CI rejects Menu Tester reports with STUB, FAIL, MISS or WARN classifications"
+          ],
+          "evidence": [
+            "User explicitly requires 50 real working menu functions; exhaustive acceptance audit pending",
+            "Menu inventory now distinguishes 91 statically defined action functions, 48 existing script targets, and 6 missing handlers; static presence is not end-to-end function proof",
+            "Handler audit now reports 145/145 dispatch targets present: 95 shell functions and 50 script entrypoints; static presence is not runtime proof",
+            "Missing menu actions 74/75/77/78 implemented; modules 151 ad-draft and 152 read-only rollback planner added",
+            "Menu actions 74/75/77/78 now have real local functions; 151 creates local ad-draft JSON; 152 is a bounded read-only archive planner",
+            "module_408_menu_tester now gates source rewrite stages, permanently blocks placeholder generation/replacement and Git commits, and has dedicated safety tests",
+            "Menu Tester CI snapshot: 145/145 static OK, 0 STUB, 0 FAIL, 0 MISS, 0 WARN; this is static classification, not end-to-end runtime proof"
+          ]
+        },
+        {
+          "id": "contract_catalog_163_500",
+          "name": "Contract creation catalogue: find 163 legacy items and expand toward 500",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "All 163 historical entries located and deduplicated",
+            "Each record classified as template, factory, controller or documentation",
+            "500 target records only when backed by real definitions",
+            "No invented deployed contracts or fake addresses",
+            "All 163 legacy records map to verified menu items or are explicitly marked catalog-only; missing handlers are not represented as working",
+            "500 target is filled only by verified source/module/backlog records, never fabricated deployed-contract metadata"
+          ],
+          "evidence": [
+            "Historical inventory: 163 legacy entries; 500 target requested; current catalogue requires reconciliation",
+            "Legacy mapping audit: 140/163 map to current menu items; 23 have no current menu entry; 134 mapped items have static handler presence and 6 are missing handlers",
+            "Legacy handler reconciliation now maps 140/163 records to current menu entries with 140/140 static handler targets present; 23 remain catalog-only without current menu entries"
+          ]
+        },
+        {
+          "id": "contract_catalog_inventory",
+          "name": "Contract and module catalogue integrity",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Existing 14 Solidity files and 5 automation modules reconciled with catalogue",
+            "182 historical catalogue records checked against repository",
+            "Every record has source path and verification status",
+            "Catalog CI verifies menu function definitions and script path existence against actual dispatch cases",
+            "Catalog includes only verified source/module records; module count and total records match the repository inventory"
+          ],
+          "evidence": [
+            "Historical inventory reported 182 records; current branch inventory must be revalidated",
+            "Current inventory: 182 records (163 legacy actions, 14 Solidity sources, 5 automation modules); static handler audit 139/145 dispatches present, 6 missing",
+            "Catalog now has 184 records: 163 legacy menu actions, 14 Solidity source files, and 7 automation modules; no deployed contract is claimed without chain evidence"
+          ]
+        },
+        {
+          "id": "web_panel",
+          "name": "CYBRA web panel and read-only contract catalogue",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "Dashboard loads from published route",
+            "Catalogue filters and links work",
+            "Read-only status matches repository data",
+            "Mobile layout and access controls tested"
+          ],
+          "evidence": [
+            "Catalog index and web panel work began in prior branch; live Pages deployment not verified"
+          ]
+        },
+        {
+          "id": "ai_studio_chat",
+          "name": "AI Studio / CYBRA chat and knowledge features",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "Chat routes to verified components",
+            "Scripts, discussions and knowledge library work",
+            "Video/image/film features have explicit supported workflows",
+            "All generated outputs stored and traceable"
+          ],
+          "evidence": [
+            "Catalog/menu items requested; media and full discussion/library workflows unverified"
+          ]
+        },
+        {
+          "id": "openid",
+          "name": "CYBRA OpenID GitHub registration/login",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "GitHub OAuth callback and state validation tested",
+            "JWT secret configured securely",
+            "Sessions, expiry and logout tested",
+            "No secrets committed"
+          ],
+          "evidence": [
+            "Earlier Termux setup had missing JWT_SECRET and server did not start"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "name": "Termux, PM2, deployment and recovery",
+      "items": [
+        {
+          "id": "pm2_runtime",
+          "name": "PM2 process inventory, start/stop and runtime health",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Every intended process maps to a module and health check",
+            "Offline/stale process recovery tested",
+            "No process deleted without verified backup",
+            "Termux smoke test passes",
+            "PM2 executor is plan-only; mutating Parliament orchestrator is excluded from unattended ecosystem startup",
+            "PM2 explicitly sets PARLAMENT_ALLOW_MUTATIONS=0 for watchdog and executor, independent of inherited environment",
+            "PM supervisor launches only shell-free argv and forces all child mutation flags off",
+            "PM supervisor only accepts Python or in-root bash script entrypoints; bash -c and external paths are rejected"
+          ],
+          "evidence": [
+            "Prior PM2 process inventory exists; current phone runtime not checked in this PR",
+            "ecosystem.config.js now starts executor with plan and keeps orchestrator manual-only; CI asserts both constraints",
+            "ecosystem config and CI now assert watchdog/executor mutation environment is forced off",
+            "module_300_pm supervisor uses shlex argv + shell=False, /proc PID identity checks, explicit gate and forced-off child flags; selfheal/supervisor disabled in PM config",
+            "Supervisor start_proc now validates executable, script path, working directory and argv size before Popen; dedicated regression tests cover shell and external-path rejection"
+          ]
+        },
+        {
+          "id": "backup_restore",
+          "name": "Full backup, restore and disaster recovery",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Source, config, task state and PM2 metadata backups inventoried",
+            "Backup checksums verified",
+            "Restore tested in isolated location",
+            "Rollback drill recorded",
+            "Rollback planner rejects path traversal, symlink/hardlink/device entries and oversized archives without extracting anything"
+          ],
+          "evidence": [
+            "Backup scripts and Golden Dump exist; full restore drill pending",
+            "Module 152 archive audit and traversal regression tests added; this is not a restore implementation"
+          ]
+        },
+        {
+          "id": "logs_observability",
+          "name": "Logs, metrics, hash-chain and dashboards",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "All critical stages emit structured logs",
+            "Task/commit/proposal/patch IDs correlated",
+            "Log integrity and retention tested",
+            "Dashboard reflects actual metrics"
+          ],
+          "evidence": [
+            "Parliament logs/metrics and cycle reports exist; end-to-end correlation incomplete"
+          ]
+        },
+        {
+          "id": "pm2_named_processes",
+          "name": "Named PM2 process inventory and ownership",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Every intended process has one source module and one owner",
+            "autogit, core, dump, locate, manifest, reaper, sync, token-guard, level-tracker, Redis and taxi-events reconciled against current ecosystem config",
+            "Every process has health check, logs, backup and restart policy",
+            "No stale or duplicate process silently remains"
+          ],
+          "evidence": [
+            "Historical PM2 inventory from 2026-11-12; current device inventory must be refreshed"
+          ]
+        },
+        {
+          "id": "pm2_legacy_missing_paths",
+          "name": "Repair or retire legacy PM2 entries with missing source paths",
+          "status": "partial",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "cybra-a, cybra-api, cybra-autopilot and cybra-token-guard paths reconciled",
+            "Each missing service is restored, replaced or explicitly retired",
+            "No PM2 process points to a missing script"
+          ],
+          "evidence": [
+            "Earlier PM2 errors recorded for scripts/ai-writer.py, api/run.sh, bin/cybra_autopilot.py and bin/cybra_token_guard_loop.sh"
+          ]
+        },
+        {
+          "id": "zero_downtime_recovery",
+          "name": "Availability, failover and zero-downtime recovery proof",
+          "status": "not_started",
+          "priority": "P0",
+          "required": true,
+          "acceptance": [
+            "Failover tested under controlled process failure",
+            "Health checks detect degraded state before routing traffic",
+            "Rollback and recovery time measured",
+            "Zero-downtime claim supported by repeatable test evidence"
+          ],
+          "evidence": [
+            "Repository goal says zero-downtime; no measured failover drill recorded"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "external_integrations",
+      "name": "External integrations and diagnostic tools",
+      "items": [
+        {
+          "id": "wallet_chain_readonly",
+          "name": "Wallet and chain read-only diagnostics",
+          "status": "partial",
+          "priority": "P2",
+          "required": false,
+          "acceptance": [
+            "Chain ID, token metadata, pair/pool and RPC data read-only",
+            "No signing or transaction execution",
+            "RPC fallback and stale data clearly reported",
+            "Testnet deployment requires an explicit separate operator gate; config alone cannot trigger a transaction"
+          ],
+          "evidence": [
+            "Prior BNB Chain/PancakeSwap V2/V3 diagnostic request; full verified implementation not established",
+            "deployer.deploy_testnet and auto_cycle both enforce CYBRA_ALLOW_TESTNET_DEPLOY; regression tests verify no key lookup or transaction path without it"
+          ]
+        },
+        {
+          "id": "openai_api_config",
+          "name": "External AI provider configuration and quotas",
+          "status": "partial",
+          "priority": "P1",
+          "required": true,
+          "acceptance": [
+            "API key injected via secure environment",
+            "Missing key fails clearly",
+            "Quota/timeouts/retries logged",
+            "No key written to repository"
+          ],
+          "evidence": [
+            "NEURO requires OPENAI_API_KEY; Termux runtime configuration not verified"
+          ]
+        }
+      ]
+    }
+  ],
+  "completion_rule": "TRUE_100 only when every required item is verified with dated evidence, all blocking P0/P1 tests pass, the EVO baseline is approved, and a Termux/PM2 acceptance run is recorded.",
+  "last_reviewed": "2026-11-28",
+  "project_goal": "100% Priority State — Autonomous, Self-Evolving, Zero-Downtime, with evidence-backed readiness and fail-safe rollback",
+  "scope_exclusions": [
+    "Never invent deployed contracts, transaction hashes, balances, or liquidity",
+    "Never bypass Parliament, user permission, access controls, or safety limits",
+    "Never enable wallet signing or live financial transactions as part of readiness checks",
+    "Never claim zero downtime without a measured failover/restore drill",
+    "Never force readiness to 100%; recompute from current evidence"
+  ]
+}

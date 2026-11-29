@@ -11,8 +11,18 @@ from pathlib import Path
 from collections import Counter, defaultdict
 
 D = Path(__file__).resolve().parent
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
+
+def _mutations_allowed():
+    return os.environ.get("CYBRA_ALLOW_ORCHESTRATOR_MUTATIONS") == "1"
+
+
+def _mutation_block(action):
+    if _mutations_allowed():
+        return None
+    return {"ok": False, "blocked": True,
+            "error": f"{action} is disabled; require CYBRA_ALLOW_ORCHESTRATOR_MUTATIONS=1 after review"}
 sys.path.insert(0, str(D))
 
 C_G='\033[32m'; C_Y='\033[33m'; C_R='\033[31m'; C_B='\033[36m'
@@ -511,6 +521,9 @@ class Orchestrator:
 
     def fix_auto(self):
         """Auto-фікси через 120."""
+        blocked = _mutation_block("fix_auto") if True else None
+        if blocked:
+            return blocked
         try:
             sys.path.insert(0, str(D))
             import executor
@@ -523,6 +536,9 @@ class Orchestrator:
 
     def install_missing(self, dry_run=False):
         """Встановлює модулі з каталогу яких немає."""
+        blocked = _mutation_block("install_missing") if not dry_run else None
+        if blocked:
+            return blocked
         missing = self.inst.missing()
         # тільки ті що мають source != skip
         missing = [m for m in missing if m.get("install") != "skip"]
@@ -547,6 +563,9 @@ class Orchestrator:
 
     def verify_integration(self):
         """Перевіряє чи всі модулі в TUI."""
+        blocked = _mutation_block("verify_integration") if True else None
+        if blocked:
+            return blocked
         report = self.integ.verify()
         bad = [r for r in report if r["status"] != "ok"]
         fixed = 0
@@ -579,6 +598,9 @@ class Orchestrator:
 
     def advance_exec(self):
         """Прогоняє auto-advance по всіх контрактах."""
+        blocked = _mutation_block("advance_exec") if True else None
+        if blocked:
+            return blocked
         try:
             sys.path.insert(0, str(D))
             import progress
@@ -590,6 +612,9 @@ class Orchestrator:
 
     def deploy_contracts(self):
         """Парламент сам компілює і деплоїть контракти (testnet auto)."""
+        blocked = _mutation_block("deploy_contracts") if True else None
+        if blocked:
+            return blocked
         try:
             import deployer
             r = deployer.auto_cycle(verbose=False)
@@ -614,6 +639,9 @@ class Orchestrator:
 
     def tick_scheduler(self):
         """Прогоняє прострочені задачі."""
+        blocked = _mutation_block("tick_scheduler") if True else None
+        if blocked:
+            return blocked
         due = self.sched.due()
         executed = []
         for t in due:
@@ -631,6 +659,9 @@ class Orchestrator:
 
     def full_cycle(self, include=None):
         """Повний цикл. include — список кроків, або None (всі)."""
+        blocked = _mutation_block("full_cycle") if True else None
+        if blocked:
+            return blocked
         t0 = time.time()
         self._p(f"\n{C_B}{C_BOLD}═══ ORCHESTRATOR CYCLE ═══{C_N}")
         steps = include or ["fix_auto", "monitor", "verify_integration",
@@ -667,11 +698,18 @@ class Orchestrator:
 # CLI
 # ═══════════════════════════════════════════════════════════════
 def cmd_run(a):
+    if not _mutations_allowed():
+        print(json.dumps(_mutation_block("orchestrator run"), ensure_ascii=False))
+        return 2
     o = Orchestrator(verbose=True)
     r = o.full_cycle()
     return 0 if not any(k.endswith("_fail") or v is False for k,v in r.items()) else 1
 
 def cmd_daemon(a):
+    blocked = _mutation_block("orchestrator daemon")
+    if blocked:
+        print(json.dumps(blocked, ensure_ascii=False))
+        return 2
     interval = getattr(a, "interval", 600)
     o = Orchestrator(verbose=False)
     log(f"daemon start interval={interval}")
@@ -683,6 +721,9 @@ def cmd_daemon(a):
         time.sleep(interval)
 
 def cmd_install(a):
+    if not a.dry and not _mutations_allowed():
+        print(json.dumps(_mutation_block("orchestrator install"), ensure_ascii=False))
+        return 2
     o = Orchestrator(verbose=True)
     if a.mid:
         r = o.inst.install(o.cat.get(a.mid), dry_run=a.dry)
@@ -692,6 +733,9 @@ def cmd_install(a):
         print(json.dumps(r, indent=2, ensure_ascii=False))
 
 def cmd_verify(a):
+    if not _mutations_allowed():
+        print(json.dumps(_mutation_block("orchestrator verify/integrate"), ensure_ascii=False))
+        return 2
     o = Orchestrator(verbose=True)
     r = o.verify_integration()
     print(json.dumps(r, indent=2, ensure_ascii=False))
@@ -740,6 +784,9 @@ def cmd_tasks(a):
     o.sched.list_tasks()
 
 def cmd_add_task(a):
+    if not _mutations_allowed():
+        print(json.dumps(_mutation_block("orchestrator scheduler update"), ensure_ascii=False))
+        return 2
     o = Orchestrator(verbose=False)
     ok, m = o.sched.add(a.name, a.every, a.action)
     print(("✓ " if ok else "✗ ")+m)

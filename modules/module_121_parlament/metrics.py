@@ -10,8 +10,11 @@ P = M / "module_121_parlament"
 METRICS_LOG = P / "data" / "metrics.jsonl"
 
 def _run(cmd, timeout=30):
+    """Run only explicit argv; process names and paths are never shell code."""
+    if not isinstance(cmd, (list, tuple)) or not cmd or not all(isinstance(x, str) for x in cmd):
+        return 1, "command must be a non-empty argument list"
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(list(cmd), shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout + r.stderr
     except Exception:
         return 1, ""
@@ -34,7 +37,7 @@ def collect():
     m["modules_count"] = len(list(M.glob("module_*")))
 
     # 2. Тести (з останнього test suite)
-    rc, out = _run("bash " + str(M/"module_130_test_suite/run_tests.sh"), timeout=180)
+    rc, out = _run(["bash", str(M/"module_130_test_suite/run_tests.sh")], timeout=180)
     import re
     mt = re.search(r'PASS:\s*(\d+)\s*FAIL:\s*(\d+)\s*SKIP:\s*(\d+)', out)
     if mt:
@@ -148,7 +151,7 @@ def collect():
     for proc, key in [("autonode/daemon.py","autonode_running"),
                       ("parlament/watchdog","watchdog_running"),
                       ("orchestrator.py daemon","orch_running")]:
-        rc, _ = _run(f"pgrep -f {proc}")
+        rc, _ = _run(["pgrep", "-f", str(proc)])
         m[key] = (rc == 0)
 
     return m

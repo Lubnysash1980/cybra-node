@@ -21,8 +21,13 @@ def founder_addr():
     return m[0]["addr"] if m else None
 
 def auto_execute(items, verbose=True):
-    """Виконує всі auto-дії."""
+    """Execute low-risk auto actions only under an explicit mutation gate."""
     done, failed = [], []
+    auto_items = [it for it in items if it.get("level") == "auto"]
+    if auto_items and os.environ.get("PARLAMENT_ALLOW_MUTATIONS") != "1":
+        if verbose:
+            print(f"  {Y}auto actions blocked: set PARLAMENT_ALLOW_MUTATIONS=1 after review{N}")
+        return done, auto_items
     for it in items:
         if it["level"] != "auto": continue
         if verbose: print(f"  {G}→{N} {it['action_name']}")
@@ -33,10 +38,9 @@ def auto_execute(items, verbose=True):
     return done, failed
 
 def propose_actions(items, author=None):
-    """Створює пропозиції для vote/veto дій. Якщо solo — підписує одразу."""
+    """Create vote/veto proposals; never auto-approve, including solo mode."""
     author = author or founder_addr()
     if not author: return []
-    solo = is_solo()
     created = []
     for it in items:
         if it["level"] not in ("vote", "veto"): continue
@@ -50,23 +54,9 @@ def propose_actions(items, author=None):
         if not ok:
             print(f"  {R}✗{N} {it['action_name']}: {why}")
             continue
-        # Solo mode — голосуємо автоматично
-        if solo:
-            msg = P.sign_message(pid, author, "yes")
-            P.cast_vote(pid, author, "yes", signature="solo:auto", message=msg)
-            ok2, why2 = P.close_proposal(pid)
-            if ok2:
-                # виконуємо
-                ok3, msg3 = actions.execute(it["action"], it["target"], source="solo-vote")
-                mark = f"{G}✓{N}" if ok3 else f"{R}✗{N}"
-                print(f"  {mark} solo-approve → {msg3}")
-                # позначаємо як виконану
-                P.audit("action_executed", {"pid": pid, "action": it["action"],
-                                            "ok": ok3, "msg": msg3})
-            else:
-                print(f"  {Y}!{N} {pid} створено, але close: {why2}")
-        else:
-            print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid}")
+        # Even a one-member Parliament must not self-approve or self-execute.
+        # The proposal remains open for an explicit, separately recorded decision.
+        print(f"  {Y}→{N} {it['action_name']}  →  пропозиція {pid} (очікує явного голосування)")
         created.append({"pid": pid, "action": it["action"], "name": it["action_name"]})
     return created
 
@@ -129,9 +119,22 @@ def full_cycle(verbose=True):
         "executed": len(executed),
     }
 
+def plan_only():
+    """Read-only executor controller: classify work without running any action."""
+    items = todo.plan()
+    counts = {level: sum(1 for item in items if item.get("level") == level)
+              for level in ("auto", "vote", "veto", "manual")}
+    return {"ok": True, "mode": "plan_only", "total": len(items), "counts": counts,
+            "items": [{"check_id": x.get("check_id"), "name": x.get("name"),
+                       "status": x.get("status"), "action": x.get("action"),
+                       "level": x.get("level"), "target": x.get("target")}
+                      for x in items]}
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
-    if cmd == "run":
+    if cmd == "plan":
+        print(json.dumps(plan_only(), ensure_ascii=False, indent=2))
+    elif cmd == "run":
         r = full_cycle()
         print(f"\n  {G}auto:{r['auto_done']}{N}  proposals:{r['proposals']}  executed:{r['executed']}")
     elif cmd == "auto":
