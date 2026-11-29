@@ -4,7 +4,7 @@
   "description": "CYBRA modular node and GitHub OAuth authentication",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "node --check openid/server.js",
+    "test": "node --check openid/server.js && node --check ecosystem.config.js && node scripts/check-ecosystem.js",
     "oauth": "node openid/server.js"
   },
   "repository": {
