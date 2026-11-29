@@ -109,7 +109,8 @@ def validate_event(event):
 def build_args(event):
     etype, data = event["type"], event["data"]
     if etype.startswith("ride."):
-        return [etype.split(".", 1)[1], str(data.get("ride_id", ""))]
+        action = etype.split(".", 1)[1]
+        return [str(data["ride_id"])] if data.get("ride_id") else [action]
     if etype.startswith("payment."):
         action = etype.split(".", 1)[1]
         if action == "commission": return ["commission", str(data.get("amount", 0))]
