@@ -66,7 +66,7 @@ class SevenLevelTests(unittest.TestCase):
                 self.assertEqual(second["level"], 7)
                 self.assertEqual(second["level_name"], "MAX")
                 self.assertEqual(second["workload_bytes"], 1024)
-                self.assertEqual(second["workload_pct"], 0.098)
+                self.assertAlmostEqual(second["workload_pct"], 0.09765625)
 
     def test_critical_transition_creates_review_only_task(self):
         with tempfile.TemporaryDirectory() as tmp:
