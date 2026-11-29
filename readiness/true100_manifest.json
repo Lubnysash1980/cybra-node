@@ -35,7 +35,8 @@
             "Evidence covers the latest functional code and readiness manifest; subsequent documentation-only changes do not invalidate it"
           ],
           "evidence": [
-            "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653"
+            "GitHub Actions run 46194883844: all 3 jobs success for functional code and manifest snapshot 022d2792135b585edaa814676c366ffd5a388653",
+            "GitHub Actions runs 46250201284 and 46250193822: all three jobs succeeded for controller/workload-scaling changes at 85804b674a385da48721dc8f982dd8c58ea290c6"
           ]
         },
         {
@@ -288,7 +289,8 @@
             "Job Controller and Controller Worker shell=True paths removed; recovery/healing is fail-closed by default and covered by CI safety tests",
             "Scale probe integration now validates schema, eight levels, byte totals, groups, and complete traversal before passing",
             "Job Controller t0/runtime bug fixed; atomic JSON records and argv/NUL/retry checks covered by dedicated CI tests",
-            "Scale probe JPEG SOF header parser added with synthetic header regression test"
+            "Scale probe JPEG SOF header parser added with synthetic header regression test",
+            "Live CI scale-probe execution scanned 1,117 files / 17,905,684 bytes and reported bounded L1 SAFE_MINIMAL when current device telemetry was unavailable; no heavy-work recommendation was inferred"
           ]
         },
         {
@@ -299,10 +301,12 @@
           "required": true,
           "acceptance": [
             "Seven-level controller automated tests pass",
-            "Level transitions and rollback boundaries tested"
+            "Level transitions and rollback boundaries tested",
+            "Workload footprint is measured as bytes relative to available RAM and combined with RAM/CPU/disk pressure; incomplete scans or missing telemetry fail closed to L1"
           ],
           "evidence": [
-            "Latest PR CI: seven-level controller check passed"
+            "Latest PR CI: seven-level controller check passed",
+            "GitHub Actions runs 46250201284 and 46250193822: compile, Foundry tests, and automation checks all passed for seven-level workload-aware controller commit 85804b674a385da48721dc8f982dd8c58ea290c6"
           ]
         },
         {
