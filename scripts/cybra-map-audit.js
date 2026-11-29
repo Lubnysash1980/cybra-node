@@ -6,6 +6,7 @@ const path = require("node:path");
 
 const required = [
   "docs/CYBRA_WORK_MAP.md",
+  "docs/CYBRA_RECOVERY_INDEX.md",
   "docs/CYBRA_NODE_MAP.md",
   "docs/CYBRA_NODE_INVENTORY.json",
   "docs/CYBRA_CONTRACT_MAP.md",
