@@ -103,3 +103,13 @@ Never upgrade a status without its corresponding evidence.
 ## Audit limitation
 
 This map records what was verified in GitHub files during this pass. It does not claim that every recent commit or every branch has been fully reconciled, and it does not claim that a node, PM2 process, domain, pool, or contract is live.
+
+
+## Taxi mapping extension (2026-11-29)
+
+- Detailed source-only map: `docs/CYBRA_TAXI_MAPPING.md`.
+- Confirmed main-branch components: `ecosystem.config.js`, `bin/cybra_taxi_events.py`, booking/menu handlers and the 200–259 taxi module family.
+- Critical implementation gaps: the event worker removes queue items with RPOP before durable acknowledgement; event IDs are not visibly deduplicated; module lookup can select ambiguous duplicate numeric directories; malformed event shapes are not schema-validated.
+- Confirmed placeholder handlers: module 217's dispatch/optimization actions and module 232's route-optimization actions print placeholders rather than implementing nearest-driver or road-route algorithms.
+- Main ecosystem config declares substantially more PM2 processes than the four-process recovery inventory, and uses a different root expression. These are branch/configuration differences; neither proves the phone's live process table.
+- Taxi runtime, Redis connectivity, geolocation, routing provider, payments, and live dispatch remain unverified. Do not restart or modify production PM2 from this mapping result.
