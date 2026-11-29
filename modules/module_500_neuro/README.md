@@ -50,6 +50,8 @@ The existing seven-level PM2 monitor (bin/cybra-7levels-pm2.py) now includes a b
 
 The level monitor records workload_bytes, available_ram_bytes, and workload_pct with the resource telemetry. CI tests cover level mapping, workload-driven downshift, bounded scans, and missing telemetry. This does not authorize automatic install, deployment, process restart, or source mutation.
 
+The NEURO coordinator runs the scale probe before the Task Engine. It caps Task Engine batch size by the measured level: L1=0 (skip), L2=1, L3=3, L4=5, L5=10, L6=20, L7=50, always bounded by the caller's requested limit. Invalid or incomplete scale evidence yields an effective limit of zero. This makes resource classification an actual workload gate rather than a dashboard-only metric. Skipping Task Engine keeps the cycle incomplete; it is not counted as success.
+
 ## Hierarchical scale probe
 
 The cycle now runs a bounded, read-only scale inventory at every diagnostic pass:
