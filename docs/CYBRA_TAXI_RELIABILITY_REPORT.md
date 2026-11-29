@@ -8,11 +8,11 @@ Base: `main`
 
 | File | Implementation | Evidence |
 |---|---|---|
-| `bin/cybra_taxi_events_v2.py` | Versioned event envelope validation, exact handler allowlist, Redis processing list, result-before-ack, duplicate marker, bounded retries and dead-letter queue | Source committed; CI pending |
+| `bin/cybra_taxi_events_v2.py` | Versioned event envelope validation, exact handler allowlist, Redis processing list, result-before-ack, duplicate marker, bounded retries and dead-letter queue | Source committed; Python compile and unit tests passed in GitHub Actions |
 | `bin/cybra_taxi_dispatch.py` | Fresh/available driver selection, Haversine distance, deterministic tie-break, atomic Redis Lua assignment | Source committed; Redis integration pending |
 | `bin/cybra_taxi_route.py` | HTTPS-only OSRM-compatible provider adapter; explicit unavailable response if unconfigured | Source committed; provider integration pending |
-| `tests/test_taxi_reliability.py` | Unit tests for event validation, coordinate checks, nearest candidate, stale driver rejection and missing provider | Source committed; CI pending |
-| `.github/workflows/cybra-taxi-reliability.yml` | Python compile + unittest + shell syntax CI job | Workflow committed; run pending |
+| `tests/test_taxi_reliability.py` | Unit tests for event validation, coordinate checks, nearest candidate, stale driver rejection and missing provider | Source committed; Python compile and unit tests passed in GitHub Actions |
+| `.github/workflows/cybra-taxi-reliability.yml` | Python compile + unittest + shell syntax CI job | Workflow committed; GitHub Actions run 4 succeeded |
 
 ## Event contract
 
@@ -45,7 +45,7 @@ Other event types are rejected until their handlers and state transitions are ve
 
 No PM2 config, existing taxi source, Redis data, wallet, payment, token or deployed contract was modified. Do not enable the new worker until CI passes and the queue/driver schemas are validated against a separate Redis database. Road routing remains unavailable until an HTTPS provider base URL is explicitly configured.
 
-## Remaining gates
+## CI evidence\n\n- GitHub Actions run: `46316818121` — completed successfully.\n- Python compile: passed.\n- Unit tests: passed (12 tests).\n- Shell syntax: passed.\n- This is CI evidence only; no Redis/Termux/live runtime test was run.\n\n## Remaining gates
 
 1. Wait for GitHub Actions and fix any failing checks.
 2. Add isolated Redis integration tests for atomic assignment, duplicate ride, changed driver snapshot, worker restart and retry exhaustion.
