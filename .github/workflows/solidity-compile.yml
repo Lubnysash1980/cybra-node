@@ -113,7 +113,9 @@ jobs:
           set -euo pipefail
           rm -rf lib/forge-std
           mkdir -p lib
-          git clone --filter=blob:none https://github.com/foundry-rs/forge-std.git lib/forge-std
+          forge_std_url="$(git config -f .gitmodules --get submodule.lib/forge-std.url)"
+          test "$forge_std_url" = "https://github.com/foundry-rs/forge-std.git"
+          git clone --filter=blob:none "$forge_std_url" lib/forge-std
           git -C lib/forge-std checkout ba4733c33497dd0c0983dcc033d7645576cc46e5
       - name: Run Foundry tests
         run: forge test -vv
