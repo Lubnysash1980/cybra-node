@@ -4,7 +4,7 @@
   "description": "",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js && node --check bin/cybra_auto_pool.js && node --check ecosystem.config.js && node --check module-tests.js"
+    "test": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js && node --check bin/cybra_auto_pool.js && node --check ecosystem.config.js && node --check module-tests.js && node -e \"const c=require('./ecosystem.config.js'); if (!Array.isArray(c.apps) || c.apps.length === 0) process.exit(1); console.log('PM2 apps:', c.apps.length)\""
   },
   "repository": {
     "type": "git",
