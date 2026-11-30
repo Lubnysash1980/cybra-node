@@ -4,7 +4,7 @@
   "description": "",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "node --check ai-pool-manager.js"
+    "test": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js && node --check bin/cybra_auto_pool.js && node --check ecosystem.config.js && node --check module-tests.js"
   },
   "repository": {
     "type": "git",
