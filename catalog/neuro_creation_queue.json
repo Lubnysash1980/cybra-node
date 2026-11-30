@@ -9,10 +9,10 @@
     "actions": {
       "validate_existing_handler": 147,
       "manual_signing_review": 2,
-      "identify_requirements_before_creation": 10,
+      "identify_requirements_before_creation": 4,
+      "validate_module": 13,
       "inspect_existing_and_wire": 4,
-      "compile_and_test_only": 14,
-      "validate_module": 7
+      "compile_and_test_only": 14
     }
   },
   "tasks": [
@@ -2315,18 +2315,16 @@
     {
       "id": "NEURO-CATALOG-legacy-153",
       "catalogId": "legacy-153",
-      "name": "Резерв 153",
+      "name": "Staging Integrity Report (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_153_staging_integrity/main.py",
+      "existingCandidate": "modules/module_153_staging_integrity/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {
@@ -2347,86 +2345,76 @@
     {
       "id": "NEURO-CATALOG-legacy-155",
       "catalogId": "legacy-155",
-      "name": "Резерв 155",
+      "name": "Catalog Crosswalk (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_155_catalog_crosswalk/main.py",
+      "existingCandidate": "modules/module_155_catalog_crosswalk/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-156",
       "catalogId": "legacy-156",
-      "name": "Резерв 156",
+      "name": "Dependency Inventory (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_156_dependency_inventory/main.py",
+      "existingCandidate": "modules/module_156_dependency_inventory/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-157",
       "catalogId": "legacy-157",
-      "name": "Резерв 157",
+      "name": "Test Evidence Index (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_157_test_evidence_index/main.py",
+      "existingCandidate": "modules/module_157_test_evidence_index/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-158",
       "catalogId": "legacy-158",
-      "name": "Резерв 158",
+      "name": "WEB TUI Consistency (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_158_web_tui_consistency/main.py",
+      "existingCandidate": "modules/module_158_web_tui_consistency/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-159",
       "catalogId": "legacy-159",
-      "name": "Резерв 159",
+      "name": "Task Queue Audit (audit candidate)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_159_task_queue_audit/main.py",
+      "existingCandidate": "modules/module_159_task_queue_audit/main.py",
+      "action": "validate_module",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run offline fixture regression",
+        "Review live-data adapters and menu wiring separately"
       ]
     },
     {

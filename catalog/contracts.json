@@ -1671,13 +1671,14 @@
     },
     {
       "id": "legacy-153",
-      "name": "Резерв 153",
+      "name": "Staging Integrity Report (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №153. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_153_staging_integrity/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-154",
@@ -1692,53 +1693,58 @@
     },
     {
       "id": "legacy-155",
-      "name": "Резерв 155",
+      "name": "Catalog Crosswalk (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №155. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_155_catalog_crosswalk/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-156",
-      "name": "Резерв 156",
+      "name": "Dependency Inventory (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №156. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_156_dependency_inventory/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-157",
-      "name": "Резерв 157",
+      "name": "Test Evidence Index (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №157. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_157_test_evidence_index/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-158",
-      "name": "Резерв 158",
+      "name": "WEB TUI Consistency (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №158. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_158_web_tui_consistency/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-159",
-      "name": "Резерв 159",
+      "name": "Task Queue Audit (audit candidate)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №159. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "description": "Нова резервна функція, реалізовано перевірку переданих даних без побічних дій. CI та меню очікують перевірки.",
+      "source": "modules/module_159_task_queue_audit/main.py",
       "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handlerStatus": "no_current_menu_entry",
+      "implementationStatus": "source_created_pending_ci"
     },
     {
       "id": "legacy-160",
