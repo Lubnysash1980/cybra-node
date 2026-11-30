@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "repository": "Lubnysash1980/cybra-node",
-  "branch": "feature/cybra-readonly-contract-catalog-20261128",
+  "branch": "feature/neuro-program-creation-20261201",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "13a48226034fbcc68618755a1d266ce4f6fd8054"
+    "blobSha": "e4f3eb639b3c1cc4e782109cd971d8992ee8d15d"
   },
-  "generatedAt": "2026-11-28",
-  "totalDisplayedItems": 146,
-  "functionalMenuItems": 145,
-  "dispatchCases": 145,
+  "generatedAt": "2026-12-01",
+  "totalDisplayedItems": 150,
+  "functionalMenuItems": 149,
+  "dispatchCases": 149,
   "duplicateDispatchIds": [],
   "note": "Наявність case означає лише підключений dispatch handler; не підтверджує повну працездатність функції. Перевірку виконують Menu Tester і Menu Doctor.",
   "items": [
@@ -1132,6 +1132,38 @@
       "status": "dispatch-wired-unverified",
       "handlerStatus": "static_script_present",
       "handlerEvidence": "bin/cybra-link-manager.sh"
+    },
+    {
+      "id": 160,
+      "name": "FIDIC Контракти — діагностика (read-only)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 160; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 161,
+      "name": "EvoSafe (3%) — діагностика (read-only)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 161; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 162,
+      "name": "Absolute State — діагностика (read-only)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 162; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 163,
+      "name": "7 Levels — діагностика (read-only)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 163; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
     },
     {
       "id": 402,

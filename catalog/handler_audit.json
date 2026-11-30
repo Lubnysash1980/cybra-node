@@ -2,25 +2,25 @@
   "schema": "cybra.menu-handler-audit.v1",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "13a48226034fbcc68618755a1d266ce4f6fd8054"
+    "blobSha": "e4f3eb639b3c1cc4e782109cd971d8992ee8d15d"
   },
   "summary": {
-    "menu_items": 146,
-    "dispatch_cases": 145,
-    "dispatch_items": 145,
-    "static_handler_present": 145,
+    "menu_items": 150,
+    "dispatch_cases": 149,
+    "dispatch_items": 149,
+    "static_handler_present": 149,
     "missing_or_unverified": 0,
     "handler_status_counts": {
       "static_function_present": 95,
-      "static_script_present": 50,
+      "static_script_present": 54,
       "no_handler_expected": 1
     }
   },
   "legacy_catalog": {
     "total": 163,
-    "mapped_to_menu": 140,
-    "without_menu_entry": 23,
-    "static_handler_present": 140,
+    "mapped_to_menu": 144,
+    "without_menu_entry": 19,
+    "static_handler_present": 144,
     "missing_handler": 0
   },
   "items": [
@@ -723,6 +723,26 @@
       "id": 154,
       "handlerStatus": "static_script_present",
       "handlerEvidence": "bin/cybra-link-manager.sh"
+    },
+    {
+      "id": 160,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 161,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 162,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 163,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
     },
     {
       "id": 402,

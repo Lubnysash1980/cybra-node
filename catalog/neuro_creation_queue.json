@@ -8,8 +8,8 @@
     "unallocatedSlots": 316,
     "actions": {
       "validate_existing_handler": 140,
-      "manual_signing_review": 1,
-      "identify_requirements_before_creation": 18,
+      "manual_signing_review": 2,
+      "identify_requirements_before_creation": 17,
       "inspect_existing_and_wire": 4,
       "compile_and_test_only": 14,
       "validate_module": 7
@@ -1933,18 +1933,15 @@
     {
       "id": "NEURO-CATALOG-legacy-127",
       "catalogId": "legacy-127",
-      "name": "Модуль 127",
+      "name": "Multi-sig QR (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "action": "manual_signing_review",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Review historical requirements in config/roadmap.json.tmp without signing or executing transactions"
       ]
     },
     {
@@ -2442,7 +2439,7 @@
     {
       "id": "NEURO-CATALOG-legacy-160",
       "catalogId": "legacy-160",
-      "name": "FIDIC Контракти",
+      "name": "FIDIC Контракти — діагностика (read-only)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": "bin/fidic-engine.py",
@@ -2450,16 +2447,14 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Read-only diagnostic entry wired; verify underlying source and runtime separately",
+        "No automatic execution or deployment"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-161",
       "catalogId": "legacy-161",
-      "name": "EvoSafe (Контроль 3%)",
+      "name": "EvoSafe (3%) — діагностика (read-only)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": "bin/cybra-evo-safe.py",
@@ -2467,16 +2462,14 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Read-only diagnostic entry wired; verify underlying source and runtime separately",
+        "No automatic execution or deployment"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-162",
       "catalogId": "legacy-162",
-      "name": "Absolute State (Трекер 100%)",
+      "name": "Absolute State — діагностика (read-only)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": "bin/cybra-absolute-state.py",
@@ -2484,16 +2477,14 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Read-only diagnostic entry wired; verify underlying source and runtime separately",
+        "No automatic execution or deployment"
       ]
     },
     {
       "id": "NEURO-CATALOG-legacy-163",
       "catalogId": "legacy-163",
-      "name": "7 Levels (Рівні складності)",
+      "name": "7 Levels — діагностика (read-only)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": "bin/cybra-7levels-pm2.py",
@@ -2501,10 +2492,8 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Read-only diagnostic entry wired; verify underlying source and runtime separately",
+        "No automatic execution or deployment"
       ]
     },
     {

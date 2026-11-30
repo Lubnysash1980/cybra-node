@@ -1379,10 +1379,10 @@
     },
     {
       "id": "legacy-127",
-      "name": "Модуль 127",
+      "name": "Multi-sig QR (історичний план)",
       "type": "legacy-menu-action",
       "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №127. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
+      "description": "Історичний опис у config/roadmap.json.tmp; реалізація та вимоги потребують окремого аудиту. Автоматичне підписання не дозволене.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "handler": null,
       "handlerStatus": "no_current_menu_entry"
@@ -1735,43 +1735,47 @@
     },
     {
       "id": "legacy-160",
-      "name": "FIDIC Контракти",
+      "name": "FIDIC Контракти — діагностика (read-only)",
       "type": "legacy-menu-action",
-      "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №160. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
+      "status": "static-handler-present",
+      "description": "Підключено read-only діагностику синтаксису наявного джерела bin/fidic-engine.py. Це не запуск сервісу і не підтвердження його працездатності.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 160; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 160
     },
     {
       "id": "legacy-161",
-      "name": "EvoSafe (Контроль 3%)",
+      "name": "EvoSafe (3%) — діагностика (read-only)",
       "type": "legacy-menu-action",
-      "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №161. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
+      "status": "static-handler-present",
+      "description": "Підключено read-only діагностику синтаксису наявного джерела bin/cybra-evo-safe.py. Це не запуск сервісу і не підтвердження його працездатності.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 161; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 161
     },
     {
       "id": "legacy-162",
-      "name": "Absolute State (Трекер 100%)",
+      "name": "Absolute State — діагностика (read-only)",
       "type": "legacy-menu-action",
-      "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №162. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
+      "status": "static-handler-present",
+      "description": "Підключено read-only діагностику синтаксису наявного джерела bin/cybra-absolute-state.py. Це не запуск сервісу і не підтвердження його працездатності.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 162; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 162
     },
     {
       "id": "legacy-163",
-      "name": "7 Levels (Рівні складності)",
+      "name": "7 Levels — діагностика (read-only)",
       "type": "legacy-menu-action",
-      "status": "catalog-only-no-menu-entry",
-      "description": "Знайдений пункт меню CYBRA №163. Це запис функції/модуля, а не підтвердження розгорнутого смартконтракту.",
+      "status": "static-handler-present",
+      "description": "Підключено read-only діагностику синтаксису наявного джерела bin/cybra-7levels-pm2.py. Це не запуск сервісу і не підтвердження його працездатності.",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 163; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 163
     },
     {
       "id": "source-001",
