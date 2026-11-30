@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test:
@@ -28,6 +28,16 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit
           npm install --prefix openid --package-lock-only --ignore-scripts --no-audit
       - run: npm ci
+      - name: Commit synchronized lockfiles to repair branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/repair/repo-audit-20261130'
+        run: |
+          if ! git diff --quiet -- package-lock.json openid/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json openid/package-lock.json
+            git commit -m "chore: synchronize npm lockfiles"
+            git push origin HEAD:repair/repo-audit-20261130
+          fi
       - name: Preserve dependency repair lockfiles for review
         uses: actions/upload-artifact@v4
         with:
