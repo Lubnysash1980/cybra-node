@@ -53,7 +53,7 @@ test('OAuth callback rejects failed GitHub token exchanges', () => {
 
 test('OpenID requires HTTPS outside localhost and creates private user storage', () => {
   assert.match(serverSource, /BASE_URL must use HTTPS outside localhost/);
-  assert.match(serverSource, /writeFileSync\(DB, "\\[\\]", \{ mode: 0o600 \}\)/);
+  assert.ok(serverSource.includes('writeFileSync(DB, "[]", { mode: 0o600 })'));
   assert.match(serverSource, /mkdirSync\(path\.dirname\(DB\), \{ recursive: true, mode: 0o700 \}\)/);
 });
 
