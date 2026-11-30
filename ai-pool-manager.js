@@ -297,7 +297,7 @@ createV2Pool: tokenA, tokenB, amountA, amountB (цілі числа в wei).
           const increase = Number(p.priceIncreasePercent);
           if (![100, 500, 2500, 10000].includes(feeTier)) throw new Error('AI selected an unsupported V3 fee tier');
           if (!Number.isFinite(increase) || increase <= 0 || increase > 1000) throw new Error('AI selected an invalid position range');
-          if (typeof p.amountHuman !== 'string' || !/^(?:0|[1-9]\\d*)(?:\\.\\d+)?$/.test(p.amountHuman)) {
+          if (typeof p.amountHuman !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(p.amountHuman)) {
             throw new Error('AI selected an invalid token amount');
           }
           const approved = await confirm({ message: `Підтвердити підготовку V3 позиції: ${p.amountHuman} ${token.symbol} / ${quote.symbol}, fee ${feeTier}, range ${increase}%?` });
@@ -309,8 +309,8 @@ createV2Pool: tokenA, tokenB, amountA, amountB (цілі числа в wei).
           const p = cmd.params;
           const tokenA = await loadTokenInfo(p.tokenA);
           const tokenB = await loadTokenInfo(p.tokenB);
-          if (typeof p.amountA !== 'string' || !/^\\d+$/.test(p.amountA) ||
-              typeof p.amountB !== 'string' || !/^\\d+$/.test(p.amountB)) {
+          if (typeof p.amountA !== 'string' || !/^\d+$/.test(p.amountA) ||
+              typeof p.amountB !== 'string' || !/^\d+$/.test(p.amountB)) {
             throw new Error('AI selected invalid V2 token amounts (wei strings required)');
           }
           const amountA = BigInt(p.amountA);
