@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -u
-ROOT="$HOME/CYBRA"
+ROOT="${CYBRA_ROOT:-$HOME/CYBRA}"
+export CYBRA_ROOT="$ROOT"
 NEURO="$ROOT/modules/module_500_neuro/neuro.py"
 while :; do
   clear
@@ -10,6 +11,8 @@ while :; do
   printf '  2) Передати patch до Parliament\n'
   printf '  3) Перевірити статус\n'
   printf '  4) AI: створити пропозиції пунктів меню + задачі\n'
+  printf '  5) Створити нову Python-програму (staging + AutoFix)\n'
+  printf '  6) Запустити офлайн-тести NEURO\n'
   printf '  0) Назад\n'
   read -r -p 'Вибір: ' choice
   case "$choice" in
@@ -20,8 +23,8 @@ while :; do
         echo 'Потрібно вказати задачу та файли.'
       else
         # shellcheck disable=SC2206
-        file_args=( $files )
-        python3 "$NEURO" generate --task "$task" "${file_args[@]}"
+        read -r -a file_args <<< "$files"
+        python3 "$NEURO" generate --task "$task" -- "${file_args[@]}"
       fi
       read -r -p 'Enter…' _
       ;;
@@ -37,6 +40,21 @@ while :; do
     4)
       read -r -p 'Ціль для NEURO (які функції/пункти додати): ' goal
       [ -n "$goal" ] && python3 "$NEURO" plan --goal "$goal"
+      read -r -p 'Enter…' _
+      ;;
+    5)
+      read -r -p 'Опиши нову програму: ' task
+      read -r -p 'Нові Python-файли modules/module_*/...: ' files
+      read -r -a file_args <<< "$files"
+      if [ -n "$task" ] && [ "${#file_args[@]}" -gt 0 ]; then
+        python3 "$NEURO" create --task "$task" -- "${file_args[@]}"
+      else
+        echo 'Потрібно вказати завдання та файли.'
+      fi
+      read -r -p 'Enter…' _
+      ;;
+    6)
+      python3 -m unittest discover -s "$ROOT/modules/module_500_neuro" -p test_neuro.py -v
       read -r -p 'Enter…' _
       ;;
     0) exit 0 ;;
