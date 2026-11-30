@@ -18,6 +18,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Inspect PancakeSwap token package dependency metadata
+        run: |
+          npm view @pancakeswap/tokens@0.10.1 dependencies --json
+          npm view @pancakeswap/tokens@0.9.1 dependencies --json
+          npm view @pancakeswap/token-lists-next versions --json || true
       - name: Synchronize lockfiles with declared dependencies
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit
