@@ -33,7 +33,7 @@ def safe_source_path(raw: str) -> Path:
         raise NeuroError(f"файл завеликий: {raw}")
     return target
 
-def _api_generate(task: str, sources: dict[str, str]) -> dict:
+def _api_generate(task: str, sources: dict[str, str], *, create: bool = False) -> dict:
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key: raise NeuroError("OPENAI_API_KEY не задано в середовищі Termux")
     model = os.environ.get("CYBRA_NEURO_MODEL", MODEL_DEFAULT).strip()
@@ -49,6 +49,9 @@ def _api_generate(task: str, sources: dict[str, str]) -> dict:
         "Do not change baselines, approvals, secrets, user data, PM2 state, or wallet files.",
         "Use deterministic code and explicit error handling."
     ], "source_files": sources}
+    if create:
+        system += " In creation mode, create new Python programs at exactly the supplied paths. Empty source files are placeholders."
+        user["constraints"][0] = "Create only the explicitly supplied new Python paths."
     payload = json.dumps({"model": model, "temperature": 0,
         "response_format": {"type": "json_object"},
         "messages": [{"role": "system", "content": system},
@@ -111,6 +114,57 @@ def generate(task: str, paths: list[str]) -> str:
     (folder / "proposal.diff").write_text("".join(diffs), encoding="utf-8")
     print(f"STAGED={patch_id}\nSUMMARY={manifest['summary']}\nFILES={len(returned)}\nDIFF={folder/'proposal.diff'}")
     return patch_id
+
+def create_program(task: str, paths: list[str]) -> str:
+    """Stage new Python programs for review; never execute or apply them."""
+    if not task.strip() or len(task) > 10000:
+        raise NeuroError("invalid task")
+    if not 1 <= len(paths) <= MAX_FILES or len(set(paths)) != len(paths):
+        raise NeuroError("invalid file count")
+    for raw in paths:
+        if not re.fullmatch(r"modules/module_[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.py", raw):
+            raise NeuroError("only explicit new Python module files are allowed")
+        target = ROOT / raw
+        if any(p.is_symlink() for p in (MODULES, target.parent, target)):
+            raise NeuroError("symlink forbidden")
+        if target.exists() or not target.resolve().is_relative_to(MODULES.resolve()):
+            raise NeuroError("target exists or escapes modules")
+    result = _api_generate(task, dict.fromkeys(paths, ""), create=True)
+    returned = {}
+    for item in result["files"]:
+        if not isinstance(item, dict):
+            raise NeuroError("invalid file entry")
+        path, content = item.get("path"), item.get("content")
+        if not isinstance(path, str) or path not in paths or path in returned:
+            raise NeuroError("unexpected or duplicate path")
+        if not isinstance(content, str) or not content.strip() or len(content.encode()) > MAX_FILE_BYTES:
+            raise NeuroError("invalid content")
+        try:
+            compile(content, path, "exec")
+        except SyntaxError as exc:
+            raise NeuroError("generated Python syntax invalid") from exc
+        returned[path] = content
+    if set(returned) != set(paths):
+        raise NeuroError("missing generated files")
+    patch_id = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
+    if NEURO.is_symlink() or STAGING.is_symlink():
+        raise NeuroError("staging symlink forbidden")
+    folder = STAGING / patch_id
+    (folder / "files").mkdir(parents=True, exist_ok=False)
+    manifest = {"id": patch_id, "status": "creation_review_only",
+                "mode": "create", "syntax": "passed", "runtime": "not_run",
+                "summary": str(result.get("summary", ""))[:2000], "files": {}}
+    for path, content in returned.items():
+        dest = folder / "files" / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        data = content.encode("utf-8")
+        dest.write_bytes(data)
+        manifest["files"][path] = {"before_sha256": None, "after_sha256": sha256_bytes(data)}
+    (folder / "proposal.diff").write_text("".join(_diff("", content, path) for path, content in returned.items()), encoding="utf-8")
+    (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"STAGED={patch_id}\nSTATUS=creation_review_only\nSYNTAX=PASS\nRUNTIME=NOT_RUN")
+    return patch_id
+
 
 def _parliament():
     sys.path.insert(0, str(PARLIAMENT_DIR))
@@ -453,6 +507,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="CYBRA NEURO — staged code writer")
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("generate"); g.add_argument("--task", required=True); g.add_argument("files", nargs="+")
+    c = sub.add_parser("create"); c.add_argument("--task", required=True); c.add_argument("files", nargs="+")
     p = sub.add_parser("propose"); p.add_argument("patch_id")
     a = sub.add_parser("apply"); a.add_argument("patch_id"); a.add_argument("--restart", required=True)
     pl = sub.add_parser("plan"); pl.add_argument("--goal", required=True)
@@ -460,6 +515,7 @@ def main() -> int:
     args = ap.parse_args()
     try:
         if args.cmd == "generate": generate(args.task, args.files)
+        elif args.cmd == "create": create_program(args.task, args.files)
         elif args.cmd == "propose": propose(args.patch_id)
         elif args.cmd == "apply": apply(args.patch_id, args.restart)
         elif args.cmd == "plan": plan_items(args.goal)
