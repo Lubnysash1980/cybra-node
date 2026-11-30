@@ -72,8 +72,15 @@ async def current_user(cred: Optional[HTTPAuthorizationCredentials] = Depends(be
         raise HTTPException(401, "no bearer token")
     try:
         payload = jwt.decode(cred.credentials, JWT_SECRET, algorithms=[JWT_ALGO])
-    except JWTError as e:
-        raise HTTPException(401, f"bad token: {e}")
+    except JWTError:
+        raise HTTPException(401, "invalid or expired token")
+    if (
+        not isinstance(payload, dict)
+        or not isinstance(payload.get("sub"), str)
+        or not payload["sub"]
+        or payload.get("role") not in ("rider", "driver", "both")
+    ):
+        raise HTTPException(401, "invalid token claims")
     return payload
 
 def require_role(*allowed):
@@ -171,7 +178,7 @@ class MatchIn(BaseModel):
 
 class CommissionIn(BaseModel):
     amount: float = Field(..., gt=0)
-    ride_id: Optional[str] = None
+    ride_id: str = Field(..., min_length=1, max_length=100)
 
 class InstantIn(BaseModel):
     from_addr: str = Field(..., alias="from", regex="^0x[a-fA-F0-9]{40}$")
@@ -348,7 +355,7 @@ def cancel_ride(rid: str, user: dict = Depends(current_user)):
 
 # ═══════════════ MAP ═══════════════
 @app.get("/api/map/markers", tags=["map"])
-def map_markers():
+def map_markers(user: dict = Depends(current_user)):
     raw = r.hgetall("cybra:taxi:map:markers")
     out = []
     for k, v in raw.items():
@@ -391,7 +398,7 @@ def map_zone(body: ZoneIn, user: dict = Depends(current_user)):
     return {"status": "ok", "id": body.id}
 
 @app.get("/api/map/zones", tags=["map"])
-def map_zones_list():
+def map_zones_list(user: dict = Depends(current_user)):
     return {"zones": r.hgetall("cybra:taxi:map:zones")}
 
 # ═══════════════ WALLET ═══════════════
@@ -610,14 +617,31 @@ def ai_match(body: MatchIn, user: dict = Depends(current_user)):
 # ═══════════════ PAYMENT ═══════════════
 @app.post("/api/payment/commission", tags=["payment"])
 def payment_commission(body: CommissionIn, user: dict = Depends(current_user)):
-    fee = round(body.amount * COMMISSION_PCT / 100, 2)
-    net = round(body.amount - fee, 2)
+    ride = require_ride_participant(body.ride_id, user)
+    if ride.get("status") != "completed":
+        raise HTTPException(409, "commission can only be prepared for a completed ride")
+    try:
+        ride_amount = float(ride.get("price", "0"))
+    except (TypeError, ValueError):
+        raise HTTPException(409, "ride price is invalid")
+    if abs(ride_amount - body.amount) > 0.000001:
+        raise HTTPException(409, "commission amount must match the completed ride price")
+
+    fee = round(ride_amount * COMMISSION_PCT / 100, 2)
+    net = round(ride_amount - fee, 2)
     rid = gen_id("COM")
+    # One commission record per ride; HSETNX prevents duplicate submissions.
+    if not r.hsetnx("cybra:taxi:commission:by_ride", body.ride_id, rid):
+        raise HTTPException(409, "commission has already been prepared for this ride")
     r.hset("cybra:taxi:commission:data", rid,
-           f"amount={body.amount},fee={fee},net={net},token={TOKEN_CYBRA},status=pending")
-    push_event("payment.commission", body.dict(), "api")
-    return {"ref": rid, "amount": body.amount, "fee": fee, "net": net,
-            "token": TOKEN_CYBRA, "commission_pct": COMMISSION_PCT,
+           f"ride_id={body.ride_id},amount={ride_amount},fee={fee},net={net},token={TOKEN_CYBRA},status=pending")
+    push_event("payment.commission", {
+        "ride_id": body.ride_id, "amount": ride_amount, "fee": fee,
+        "net": net, "requested_by": user["sub"],
+    }, "api")
+    return {"ref": rid, "ride_id": body.ride_id, "amount": ride_amount,
+            "fee": fee, "net": net, "token": TOKEN_CYBRA,
+            "commission_pct": COMMISSION_PCT,
             "note": "on-chain transfer needs wallet signing"}
 
 @app.post("/api/payment/instant", tags=["payment"])
