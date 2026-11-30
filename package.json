@@ -4,7 +4,8 @@
   "description": "",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js && node --check bin/cybra_auto_pool.js && node --check ecosystem.config.js && node --check module-tests.js && node --check modules/rpc/index.js && node --check modules/security/index.js && node --check modules/ai-fixer/index.js && node --check modules/notifier/index.js && node --check modules/pool_v3/index.js && node -e \"const p=require('./modules/pool_v3'); if(p.name!=='pool_v3'||typeof p.run!=='function') process.exit(1); p.run({}).then(r=>{if(!r.success||!r.dryRun)process.exit(1); console.log('pool_v3 dry-run export: OK')})\" && node -e \"const c=require('./ecosystem.config.js'); if (!Array.isArray(c.apps) || c.apps.length === 0) process.exit(1); console.log('PM2 apps:', c.apps.length)\""
+    "test": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js && node --check bin/cybra_auto_pool.js && node --check ecosystem.config.js && node --check module-tests.js && node --check modules/rpc/index.js && node --check modules/security/index.js && node --check modules/ai-fixer/index.js && node --check modules/notifier/index.js && node --check modules/pool_v3/index.js && node -e \"const p=require('./modules/pool_v3'); if(p.name!=='pool_v3'||typeof p.run!=='function') process.exit(1); p.run({}).then(r=>{if(!r.success||!r.dryRun)process.exit(1); console.log('pool_v3 dry-run export: OK')})\" && node -e \"const c=require('./ecosystem.config.js'); if (!Array.isArray(c.apps) || c.apps.length === 0) process.exit(1); console.log('PM2 apps:', c.apps.length)\" && npm run test:pm2:strict",
+    "test:pm2:strict": "node -e \"process.env.CYBRA_STRICT_PM2='1'; require('./ecosystem.config.js')\""
   },
   "repository": {
     "type": "git",
