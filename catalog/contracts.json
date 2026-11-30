@@ -2114,6 +2114,18 @@
           "name": "Offline regression tests",
           "status": "present-needs-validation",
           "menuOption": 6
+        },
+        {
+          "id": "500.7",
+          "name": "Catalog 500+ coverage scan",
+          "status": "present-needs-validation",
+          "menuOption": 7
+        },
+        {
+          "id": "500.8",
+          "name": "Task Engine 405 review queue export",
+          "status": "present-needs-validation",
+          "menuOption": 8
         }
       ]
     },
