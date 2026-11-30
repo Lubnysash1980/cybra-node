@@ -39,4 +39,7 @@ jobs:
         run: python -m compileall -q api/server.py bin/cybra-monolith.py bin/cybra_taxi_events.py bin/cybra_neuro_controller.py bin/cybra_evolution_controller.py
 
       - name: Check Bash syntax
-        run: bash -n api/run.sh autotest.sh cybra-controller-v2.sh cybra_level_tracker.sh parliament_menu_worker.sh bin/cybra_autogit.sh bin/cybra_autorestore.sh bin/cybra_autowatch.sh
+        run: |
+          for script in api/run.sh autotest.sh cybra-controller-v2.sh cybra_level_tracker.sh parliament_menu_worker.sh bin/cybra_autogit.sh bin/cybra_autorestore.sh bin/cybra_autowatch.sh; do
+            bash -n "$script" || exit 1
+          done
