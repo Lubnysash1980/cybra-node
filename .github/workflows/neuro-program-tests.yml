@@ -19,9 +19,15 @@ jobs:
       OPENAI_API_KEY: ''
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Fetch exact commit without submodule traversal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init
+          git -c http.extraHeader="AUTHORIZATION: bearer $GH_TOKEN" fetch --no-tags --depth=1 --no-recurse-submodules "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
