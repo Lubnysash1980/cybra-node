@@ -31,8 +31,29 @@ class FakeRedis:
     def getdel(self, key):
         return self.values.pop(key, None)
 
-    def hset(self, key, field, value):
-        self.hashes.setdefault(key, {})[field] = value
+    def hset(self, key, field=None, value=None, mapping=None):
+        target = self.hashes.setdefault(key, {})
+        if mapping is not None:
+            target.update({name: str(item) for name, item in mapping.items()})
+        else:
+            target[field] = value
+
+    def hget(self, key, field):
+        return self.hashes.get(key, {}).get(field)
+
+    def exists(self, key):
+        return int(key in self.hashes)
+
+    def hsetnx(self, key, field, value):
+        target = self.hashes.setdefault(key, {})
+        if field in target:
+            return 0
+        target[field] = value
+        return 1
+
+    def lrem(self, key, count, value):
+        values = self.lists.get(key, [])
+        self.lists[key] = [item for item in values if item != value]
 
     def rpush(self, key, value):
         self.lists.setdefault(key, []).append(value)
@@ -93,6 +114,31 @@ class WalletSignatureTests(unittest.TestCase):
             server.wallet_challenge("not-an-address", self.user)
         self.assertEqual(raised.exception.status_code, 422)
         self.assertFalse(self.redis.values)
+
+    def test_only_one_driver_can_claim_a_ride(self):
+        key = "cybra:taxi:ride:ride-1"
+        self.redis.hashes[key] = {"rider": "rider-1", "driver": "", "status": "created"}
+        result = server.accept_ride("ride-1", {"sub": "driver-1", "role": "driver"})
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(self.redis.hashes[key]["driver"], "driver-1")
+        self.assertEqual(self.redis.hashes[key]["status"], "accepted")
+
+    def test_rider_cannot_accept_their_own_ride(self):
+        key = "cybra:taxi:ride:ride-2"
+        self.redis.hashes[key] = {"rider": "rider-1", "driver": "", "status": "created"}
+        with self.assertRaises(HTTPException) as raised:
+            server.accept_ride("ride-2", {"sub": "rider-1", "role": "both"})
+        self.assertEqual(raised.exception.status_code, 403)
+
+    def test_unverified_wallet_cannot_be_used_as_payment_source(self):
+        body = server.InstantIn(
+            **{"from": self.private_key.public_key.to_checksum_address(),
+               "to": "0x" + "22" * 20, "amount": 1}
+        )
+        with self.assertRaises(HTTPException) as raised:
+            server.payment_instant(body, self.user)
+        self.assertEqual(raised.exception.status_code, 403)
+        self.assertNotIn("cybra:taxi:payment:data", self.redis.hashes)
 
 
 if __name__ == "__main__":
