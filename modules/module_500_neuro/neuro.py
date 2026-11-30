@@ -129,23 +129,32 @@ def create_program(task: str, paths: list[str]) -> str:
             raise NeuroError("symlink forbidden")
         if target.exists() or not target.resolve().is_relative_to(MODULES.resolve()):
             raise NeuroError("target exists or escapes modules")
-    result = _api_generate(task, dict.fromkeys(paths, ""), create=True)
-    returned = {}
-    for item in result["files"]:
-        if not isinstance(item, dict):
-            raise NeuroError("invalid file entry")
-        path, content = item.get("path"), item.get("content")
-        if not isinstance(path, str) or path not in paths or path in returned:
-            raise NeuroError("unexpected or duplicate path")
-        if not isinstance(content, str) or not content.strip() or len(content.encode()) > MAX_FILE_BYTES:
-            raise NeuroError("invalid content")
-        try:
-            compile(content, path, "exec")
-        except SyntaxError as exc:
-            raise NeuroError("generated Python syntax invalid") from exc
-        returned[path] = content
-    if set(returned) != set(paths):
-        raise NeuroError("missing generated files")
+    MAX_REPAIR_ATTEMPTS = 3
+    request = task
+    for attempt in range(MAX_REPAIR_ATTEMPTS + 1):
+        result = _api_generate(request, dict.fromkeys(paths, ""), create=True)
+        returned = {}
+        syntax_errors = []
+        for item in result["files"]:
+            if not isinstance(item, dict):
+                raise NeuroError("invalid file entry")
+            path, content = item.get("path"), item.get("content")
+            if not isinstance(path, str) or path not in paths or path in returned:
+                raise NeuroError("unexpected or duplicate path")
+            if not isinstance(content, str) or not content.strip() or len(content.encode()) > MAX_FILE_BYTES:
+                raise NeuroError("invalid content")
+            try:
+                compile(content, path, "exec")
+            except SyntaxError as exc:
+                syntax_errors.append(f"{path}: line {exc.lineno}: {exc.msg}")
+            returned[path] = content
+        if set(returned) != set(paths):
+            raise NeuroError("missing generated files")
+        if not syntax_errors:
+            break
+        if attempt == MAX_REPAIR_ATTEMPTS:
+            raise NeuroError("generated Python syntax invalid after 3 repairs; human review required")
+        request = task + "\nPrevious candidate had syntax errors. Return complete corrected files.\n" + "\n".join(syntax_errors)[:2000]
     patch_id = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
     if NEURO.is_symlink() or STAGING.is_symlink():
         raise NeuroError("staging symlink forbidden")
@@ -153,6 +162,7 @@ def create_program(task: str, paths: list[str]) -> str:
     (folder / "files").mkdir(parents=True, exist_ok=False)
     manifest = {"id": patch_id, "status": "creation_review_only",
                 "mode": "create", "syntax": "passed", "runtime": "not_run",
+                "generation_attempts": attempt + 1, "repair_attempts": attempt,
                 "summary": str(result.get("summary", ""))[:2000], "files": {}}
     for path, content in returned.items():
         dest = folder / "files" / path
