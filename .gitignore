@@ -1,12 +1,10 @@
-<<<<<<< HEAD
+# Runtime and generated state
 runtime/
 logs/
 *.log
 *.pid
-=======
 dumps/
 queue/
-logs/
 state/snapshots/
 .cache/
 node/latest
@@ -14,17 +12,8 @@ node/snap_*/
 node/best_*.json
 node/stage_history.jsonl
 .pm2/
-*.log
-*.pid
-api_jwt_secret.txt
-__pycache__/
-*.pyc
-.venv/
-venv/
-runtime/
->>>>>>> fd47209075645fbeab12ee27628b3990d03e7821
-dump.rdb
-*.rdb
+
+# Secrets and credentials
 .env
 *.key
 *.pem
@@ -33,21 +22,26 @@ id_ed25519
 *private*
 *secret*
 *token*
+api_jwt_secret.txt
+owner_identity*
+payer_identity*
 data/cybra_payment_requisites/private/
 posts/private/
 feeds/private/
 proofs/private/
-*.local.json
-owner_identity*
-payer_identity*
 data/cybra_dashboard/dashboard_token.local
-<<<<<<< HEAD
-=======
 
-# дозволити ключові дампи
+# Python artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
 
-# дозволити ключові дампи
+# Database dumps
+dump.rdb
+*.rdb
+
+# Explicitly retain selected backup directories
 !dumps/nohup_*/
 !dumps/web_*/
 !dumps/golden_*/
->>>>>>> fd47209075645fbeab12ee27628b3990d03e7821
