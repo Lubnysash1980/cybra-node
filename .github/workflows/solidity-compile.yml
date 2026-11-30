@@ -262,6 +262,8 @@ jobs:
               report["levels"][0]["files"], report["units"]["size"]["bytes"],
               complexity["level"], complexity["name"]))
           PY
+      - name: Install NEURO demo test dependency
+        run: python3 -m pip install -r modules/module_26_qr_codes/requirements.txt
       - name: Run NEURO and menu tester unit tests
         run: |
           python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
