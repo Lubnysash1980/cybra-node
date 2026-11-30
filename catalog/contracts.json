@@ -2099,9 +2099,23 @@
       "name": "CYBRA NEURO",
       "type": "automation-module",
       "status": "present-needs-validation",
-      "description": "AI-планувальник створює до 10 пропозицій нових пунктів меню та окремі задачі Task Engine у статусі proposed; також готує staged patches для наявних файлів modules/module_*/. Не змінює меню/каталог напряму й не застосовує зміни без погодження Parliament.",
+      "description": "Модуль №500: AI-планування, staged patches, створення нових Python-програм (до 8 файлів), перевірка синтаксису та до 3 повторних спроб AutoFix. Нові програми залишаються у staging для перевірки; виконання та застосування не дозволені автоматично.",
       "source": "modules/module_500_neuro/neuro.py",
-      "handler": "modules/module_500_neuro/main.sh"
+      "handler": "modules/module_500_neuro/main.sh",
+      "capabilities": [
+        {
+          "id": "500.5",
+          "name": "Program Creator + AutoFix",
+          "status": "present-needs-validation",
+          "menuOption": 5
+        },
+        {
+          "id": "500.6",
+          "name": "Offline regression tests",
+          "status": "present-needs-validation",
+          "menuOption": 6
+        }
+      ]
     },
     {
       "id": "automation-501",
