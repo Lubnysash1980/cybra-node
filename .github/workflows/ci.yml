@@ -29,6 +29,10 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit
           npm install --prefix openid --package-lock-only --ignore-scripts --no-audit
+      - name: Apply non-breaking dependency security updates
+        run: |
+          npm audit fix --package-lock-only || true
+          npm audit fix --prefix openid --package-lock-only || true
       - run: npm ci
       - name: Commit synchronized lockfiles to repair branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/repair/repo-audit-20261130'
