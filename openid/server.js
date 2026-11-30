@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const rateLimit = require("express-rate-limit");
 const createOAuthState = require("./oauth-state");
+const { serializeCookie, readCookie } = require("./cookies");
 
 const app = express();
 app.disable("x-powered-by");
@@ -46,6 +47,9 @@ if (parsedBaseUrl.protocol !== "https:" &&
   throw new Error("BASE_URL must use HTTPS outside localhost");
 }
 const secure = parsedBaseUrl.protocol === "https:";
+const cookie = (name, value, maxAge) => serializeCookie(name, value, maxAge, { secure });
+const getCookie = (req, name) => readCookie(req, name);
+
 function loadUsers() {
   return JSON.parse(fs.readFileSync(DB, "utf8"));
 }
@@ -60,7 +64,10 @@ function auth(req, res, next) {
   const token = getCookie(req, "cybra_session");
   try {
     if (!token) throw new Error("No session");
-    req.user = jwt.verify(token, JWT_SECRET, { issuer: "cybra-open-id" });
+    req.user = jwt.verify(token, JWT_SECRET, {
+      issuer: "cybra-open-id",
+      algorithms: ["HS256"]
+    });
     next();
   } catch {
     res.status(401).json({ error: "Authentication required" });
@@ -98,8 +105,9 @@ app.get("/auth/github/callback", async (req, res) => {
     const clearStateCookie = cookie("cybra_oauth_state", "", 0);
     res.setHeader("Set-Cookie", clearStateCookie);
 
-    if (!req.query.code) {
-      return res.status(400).send("Missing OAuth code");
+    if (typeof req.query.code !== "string" ||
+        req.query.code.length < 1 || req.query.code.length > 2048) {
+      return res.status(400).send("Missing or invalid OAuth code");
     }
 
     const tokenResponse = await fetch(
