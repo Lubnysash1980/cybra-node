@@ -107,5 +107,19 @@ class ApiSecurityTests(unittest.TestCase):
         ))
 
 
+    def test_pydantic_v1_constraints_use_regex_keyword(self):
+        requirements = Path(__file__).with_name("requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("pydantic==1.10.18", requirements)
+        self.assertIn('regex="^(rider|driver|both)$"', SOURCE)
+        self.assertIn('regex="^(en|uk|es|de|fr|ar|zh)$"', SOURCE)
+        self.assertNotIn("pattern=", SOURCE)
+
+    def test_numeric_and_address_inputs_are_bounded(self):
+        self.assertIn("lat: float = Field(..., ge=-90, le=90)", SOURCE)
+        self.assertIn("lon: float = Field(..., ge=-180, le=180)", SOURCE)
+        self.assertIn('amount: float = Field(..., gt=0)', SOURCE)
+        self.assertIn('regex="^0x[a-fA-F0-9]{40}$"', SOURCE)
+
+
 if __name__ == "__main__":
     unittest.main()
