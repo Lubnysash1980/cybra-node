@@ -44,6 +44,9 @@ class FakeRedis:
     def exists(self, key):
         return int(key in self.hashes)
 
+    def hgetall(self, key):
+        return dict(self.hashes.get(key, {}))
+
     def hsetnx(self, key, field, value):
         target = self.hashes.setdefault(key, {})
         if field in target:
@@ -139,6 +142,41 @@ class WalletSignatureTests(unittest.TestCase):
             server.payment_instant(body, self.user)
         self.assertEqual(raised.exception.status_code, 403)
         self.assertNotIn("cybra:taxi:payment:data", self.redis.hashes)
+
+    def test_commission_requires_completed_participant_ride_and_exact_amount(self):
+        key = "cybra:taxi:ride:ride-commission"
+        self.redis.hashes[key] = {
+            "rider": self.user["sub"], "driver": "driver-1",
+            "status": "accepted", "price": "100"
+        }
+        body = server.CommissionIn(ride_id="ride-commission", amount=100)
+        with self.assertRaises(HTTPException) as raised:
+            server.payment_commission(body, self.user)
+        self.assertEqual(raised.exception.status_code, 409)
+
+        self.redis.hashes[key]["status"] = "completed"
+        wrong_amount = server.CommissionIn(ride_id="ride-commission", amount=99)
+        with self.assertRaises(HTTPException) as raised:
+            server.payment_commission(wrong_amount, self.user)
+        self.assertEqual(raised.exception.status_code, 409)
+
+        result = server.payment_commission(body, self.user)
+        self.assertEqual(result["fee"], 5.0)
+        self.assertEqual(result["net"], 95.0)
+        with self.assertRaises(HTTPException) as raised:
+            server.payment_commission(body, self.user)
+        self.assertEqual(raised.exception.status_code, 409)
+
+    def test_commission_cannot_be_prepared_by_non_participant(self):
+        key = "cybra:taxi:ride:ride-private"
+        self.redis.hashes[key] = {
+            "rider": "someone-else", "driver": "driver-1",
+            "status": "completed", "price": "100"
+        }
+        body = server.CommissionIn(ride_id="ride-private", amount=100)
+        with self.assertRaises(HTTPException) as raised:
+            server.payment_commission(body, self.user)
+        self.assertEqual(raised.exception.status_code, 403)
 
 
 if __name__ == "__main__":
