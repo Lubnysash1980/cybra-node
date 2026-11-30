@@ -81,12 +81,62 @@ def export_tasks(root=ROOT, limit=5):
         created += 1
     return {"created": created, "status": "review_only", "generated_programs": 0}
 
+def prepare_creation(catalog_id, requirements, paths, root=ROOT):
+    """Prepare explicit creation requirements, never invent unspecified modules."""
+    tasks, _ = load_plan(root)
+    task = next((t for t in tasks if t["catalogId"] == catalog_id), None)
+    if task is None or task["action"] != "identify_requirements_before_creation":
+        raise ValueError("catalog item is not eligible for new program creation")
+    if not isinstance(requirements, str) or not 30 <= len(requirements.strip()) <= 8000:
+        raise ValueError("explicit requirements of 30-8000 characters required")
+    if not 1 <= len(paths) <= 8 or len(set(paths)) != len(paths):
+        raise ValueError("provide 1-8 unique Python paths")
+    import re
+    number = int(catalog_id.split("-")[-1])
+    for raw in paths:
+        if not re.fullmatch(r"modules/module_" + str(number) + r"_[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.py", raw):
+            raise ValueError("new paths must match the catalog module number")
+        target = root / raw
+        if target.exists() or target.is_symlink() or target.parent.is_symlink():
+            raise ValueError("existing or linked target")
+    # Check other module directories with equivalent numeric IDs.
+    for entry in (root / "modules").glob("module_*"):
+        match = re.match(r"module_(\d+)(?:_|$)", entry.name)
+        if match and int(match.group(1)) == number:
+            raise ValueError("module number already exists; inspect before creation")
+    return {"task_id": task["id"], "catalog_id": catalog_id,
+            "requirements": requirements.strip(), "paths": paths,
+            "acceptance": task["acceptance"], "status": "ready_for_staging",
+            "autoApply": False}
+
+def stage_creation(catalog_id, requirements, paths):
+    plan = prepare_creation(catalog_id, requirements, paths)
+    import neuro
+    prompt = ("Catalog task " + plan["task_id"] + "\nRequirements:\n" +
+              plan["requirements"] + "\nAcceptance criteria:\n" +
+              "\n".join(plan["acceptance"]))
+    # Existing NEURO generator validates paths, syntax and bounded repairs.
+    patch_id = neuro.create_program(prompt, plan["paths"])
+    return {**plan, "patch_id": patch_id, "status": "creation_review_only",
+            "runtime": "not_run"}
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["scan", "export"])
+    p.add_argument("command", choices=["scan", "export", "prepare", "stage"])
     p.add_argument("--limit", type=int, default=5)
+    p.add_argument("--catalog-id")
+    p.add_argument("--requirements")
+    p.add_argument("--files", nargs="+")
     a = p.parse_args()
-    result = report() if a.command == "scan" else export_tasks(limit=a.limit)
+    if a.command == "scan":
+        result = report()
+    elif a.command == "export":
+        result = export_tasks(limit=a.limit)
+    else:
+        if not a.catalog_id or not a.requirements or not a.files:
+            p.error("catalog-id, requirements and files are required")
+        fn = prepare_creation if a.command == "prepare" else stage_creation
+        result = fn(a.catalog_id, a.requirements, a.files)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
