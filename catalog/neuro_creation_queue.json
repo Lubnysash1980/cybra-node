@@ -1,0 +1,2924 @@
+{
+  "schema": "cybra.neuro.catalog-queue.v1",
+  "sourceCommit": "8170557d50609d35c4430ee40a92e8eb15964d19",
+  "policy": "Review-only inventory; no automatic execution, signing, deployment, or creation of unspecified reserve slots.",
+  "summary": {
+    "catalogEntries": 184,
+    "target": 500,
+    "unallocatedSlots": 316,
+    "actions": {
+      "validate_existing_handler": 140,
+      "manual_signing_review": 1,
+      "identify_requirements_before_creation": 18,
+      "inspect_existing_and_wire": 4,
+      "compile_and_test_only": 14,
+      "validate_module": 7
+    }
+  },
+  "tasks": [
+    {
+      "id": "NEURO-CATALOG-legacy-001",
+      "catalogId": "legacy-001",
+      "name": "Створити контракт",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-002",
+      "catalogId": "legacy-002",
+      "name": "Список контрактів",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-003",
+      "catalogId": "legacy-003",
+      "name": "Статус контракту",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-004",
+      "catalogId": "legacy-004",
+      "name": "Згенерувати лінки",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-005",
+      "catalogId": "legacy-005",
+      "name": "Підтвердити лінк",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-006",
+      "catalogId": "legacy-006",
+      "name": "Debug",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-007",
+      "catalogId": "legacy-007",
+      "name": "DUAL-LICENSE ledger",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-008",
+      "catalogId": "legacy-008",
+      "name": "CREATION-LICENSE ledger",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-009",
+      "catalogId": "legacy-009",
+      "name": "Hardening",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-010",
+      "catalogId": "legacy-010",
+      "name": "Підписати INVOICE",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "manual_signing_review",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-011",
+      "catalogId": "legacy-011",
+      "name": "Створити INVOICE",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-012",
+      "catalogId": "legacy-012",
+      "name": "Додати позицію",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-013",
+      "catalogId": "legacy-013",
+      "name": "Показати INVOICE",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-014",
+      "catalogId": "legacy-014",
+      "name": "Фіналізувати INVOICE",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-015",
+      "catalogId": "legacy-015",
+      "name": "Експорт PII-masked",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-016",
+      "catalogId": "legacy-016",
+      "name": "Експорт усіх + git",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-017",
+      "catalogId": "legacy-017",
+      "name": "Перевірити PII хеш",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-018",
+      "catalogId": "legacy-018",
+      "name": "Фінальне рішення покупця",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-019",
+      "catalogId": "legacy-019",
+      "name": "Перевірити timeout",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-020",
+      "catalogId": "legacy-020",
+      "name": "Статус refund",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-021",
+      "catalogId": "legacy-021",
+      "name": "Додати умову",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-022",
+      "catalogId": "legacy-022",
+      "name": "Показати курси",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-023",
+      "catalogId": "legacy-023",
+      "name": "Оновити курс",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-024",
+      "catalogId": "legacy-024",
+      "name": "Конвертер",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-025",
+      "catalogId": "legacy-025",
+      "name": "Модуль 25",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-026",
+      "catalogId": "legacy-026",
+      "name": "Модуль 26",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-027",
+      "catalogId": "legacy-027",
+      "name": "Модуль 27",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-028",
+      "catalogId": "legacy-028",
+      "name": "Модуль 28",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-029",
+      "catalogId": "legacy-029",
+      "name": "Модуль 29",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-030",
+      "catalogId": "legacy-030",
+      "name": "Preflight",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-031",
+      "catalogId": "legacy-031",
+      "name": "Self-heal",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-032",
+      "catalogId": "legacy-032",
+      "name": "Dual-backend verify",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-033",
+      "catalogId": "legacy-033",
+      "name": "Ownership scan",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-034",
+      "catalogId": "legacy-034",
+      "name": "Модуль 34",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-035",
+      "catalogId": "legacy-035",
+      "name": "Модуль 35",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-036",
+      "catalogId": "legacy-036",
+      "name": "Модуль 36",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-037",
+      "catalogId": "legacy-037",
+      "name": "Модуль 37",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-038",
+      "catalogId": "legacy-038",
+      "name": "Модуль 38",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-039",
+      "catalogId": "legacy-039",
+      "name": "Модуль 39",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-040",
+      "catalogId": "legacy-040",
+      "name": "AI Аналіз",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-041",
+      "catalogId": "legacy-041",
+      "name": "AI Парсинг рахунку",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-042",
+      "catalogId": "legacy-042",
+      "name": "AI Генерація умов",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-043",
+      "catalogId": "legacy-043",
+      "name": "AI Допомога",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-044",
+      "catalogId": "legacy-044",
+      "name": "AI Вільне питання",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-045",
+      "catalogId": "legacy-045",
+      "name": "AI Task Bar",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-046",
+      "catalogId": "legacy-046",
+      "name": "Executor — повний",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-047",
+      "catalogId": "legacy-047",
+      "name": "Executor — scan",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-048",
+      "catalogId": "legacy-048",
+      "name": "Executor — apply",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-049",
+      "catalogId": "legacy-049",
+      "name": "Executor — список",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-050",
+      "catalogId": "legacy-050",
+      "name": "Додати адресу",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-051",
+      "catalogId": "legacy-051",
+      "name": "Список адрес",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-052",
+      "catalogId": "legacy-052",
+      "name": "Історія адрес",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-053",
+      "catalogId": "legacy-053",
+      "name": "QR-код",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-054",
+      "catalogId": "legacy-054",
+      "name": "Telegram — setup",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-055",
+      "catalogId": "legacy-055",
+      "name": "Telegram — test",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-056",
+      "catalogId": "legacy-056",
+      "name": "Webhook — список",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-057",
+      "catalogId": "legacy-057",
+      "name": "Webhook — додати",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-058",
+      "catalogId": "legacy-058",
+      "name": "CSV — контракти",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-059",
+      "catalogId": "legacy-059",
+      "name": "CSV — ledger",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-060",
+      "catalogId": "legacy-060",
+      "name": "TXT — звіт",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-061",
+      "catalogId": "legacy-061",
+      "name": "Backup — локальний",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-062",
+      "catalogId": "legacy-062",
+      "name": "Backup — хмара",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-063",
+      "catalogId": "legacy-063",
+      "name": "Список мереж",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-064",
+      "catalogId": "legacy-064",
+      "name": "Сканер-tx",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-065",
+      "catalogId": "legacy-065",
+      "name": "Відкрити спір",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-066",
+      "catalogId": "legacy-066",
+      "name": "Список спорів",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-067",
+      "catalogId": "legacy-067",
+      "name": "Голосувати",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-068",
+      "catalogId": "legacy-068",
+      "name": "Audit log",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-069",
+      "catalogId": "legacy-069",
+      "name": "Audit — перевірити",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-070",
+      "catalogId": "legacy-070",
+      "name": "Сфотографувати",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-071",
+      "catalogId": "legacy-071",
+      "name": "OCR",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-072",
+      "catalogId": "legacy-072",
+      "name": "PDF → текст",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-073",
+      "catalogId": "legacy-073",
+      "name": "Повний pipeline",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-074",
+      "catalogId": "legacy-074",
+      "name": "Пошук контракту",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-075",
+      "catalogId": "legacy-075",
+      "name": "Розбір рахунку (preview)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-076",
+      "catalogId": "legacy-076",
+      "name": "AI прогін умов",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-077",
+      "catalogId": "legacy-077",
+      "name": "Статус платежу (read-only)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-078",
+      "catalogId": "legacy-078",
+      "name": "Додати умову (backup)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-079",
+      "catalogId": "legacy-079",
+      "name": "Watchdog (супервізор)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-080",
+      "catalogId": "legacy-080",
+      "name": "Стан системи",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-081",
+      "catalogId": "legacy-081",
+      "name": "Перевірка 100%%",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-082",
+      "catalogId": "legacy-082",
+      "name": "Зареєструвати особу",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-083",
+      "catalogId": "legacy-083",
+      "name": "Показати особу",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-084",
+      "catalogId": "legacy-084",
+      "name": "Перевірити особу",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-085",
+      "catalogId": "legacy-085",
+      "name": "Пристрій",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-086",
+      "catalogId": "legacy-086",
+      "name": "Snapshot",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-087",
+      "catalogId": "legacy-087",
+      "name": "Відновити з git",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-088",
+      "catalogId": "legacy-088",
+      "name": "Відновити з snapshot",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-089",
+      "catalogId": "legacy-089",
+      "name": "AUTO-recovery",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-090",
+      "catalogId": "legacy-090",
+      "name": "Action log",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-091",
+      "catalogId": "legacy-091",
+      "name": "Log verify",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-092",
+      "catalogId": "legacy-092",
+      "name": "Зберегти контракт",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-093",
+      "catalogId": "legacy-093",
+      "name": "Статус autosave",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-094",
+      "catalogId": "legacy-094",
+      "name": "Останні архіви",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-095",
+      "catalogId": "legacy-095",
+      "name": "Відновити контракт",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-096",
+      "catalogId": "legacy-096",
+      "name": "EVO7 (7 рівнів)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-097",
+      "catalogId": "legacy-097",
+      "name": "EVO CONTROLLER (4 SHA)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-098",
+      "catalogId": "legacy-098",
+      "name": "Parawatch (фон)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-099",
+      "catalogId": "legacy-099",
+      "name": "AUTOPATCH",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-100",
+      "catalogId": "legacy-100",
+      "name": "Node manager",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-101",
+      "catalogId": "legacy-101",
+      "name": "Hash ecosystem (5 layers)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-102",
+      "catalogId": "legacy-102",
+      "name": "Binmix daemon",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-103",
+      "catalogId": "legacy-103",
+      "name": "Metrics (Prometheus)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-104",
+      "catalogId": "legacy-104",
+      "name": "HTTP panel",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-105",
+      "catalogId": "legacy-105",
+      "name": "Schedule (cron)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-106",
+      "catalogId": "legacy-106",
+      "name": "Cleanup (ротація)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-107",
+      "catalogId": "legacy-107",
+      "name": "Autopilot (авто-оновлення)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-108",
+      "catalogId": "legacy-108",
+      "name": "metamask sign",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-109",
+      "catalogId": "legacy-109",
+      "name": "metamask verify",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-110",
+      "catalogId": "legacy-110",
+      "name": "metamask history",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-111",
+      "catalogId": "legacy-111",
+      "name": "metamask settings",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-112",
+      "catalogId": "legacy-112",
+      "name": "metamask deeplink",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-113",
+      "catalogId": "legacy-113",
+      "name": "metamask batch",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-114",
+      "catalogId": "legacy-114",
+      "name": "autonode",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-115",
+      "catalogId": "legacy-115",
+      "name": "rpc bench",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-116",
+      "catalogId": "legacy-116",
+      "name": "gas monitor",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-117",
+      "catalogId": "legacy-117",
+      "name": "tx lookup",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-118",
+      "catalogId": "legacy-118",
+      "name": "net health",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-119",
+      "catalogId": "legacy-119",
+      "name": "qr sign",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-120",
+      "catalogId": "legacy-120",
+      "name": "ai guardian",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-121",
+      "catalogId": "legacy-121",
+      "name": "parlament",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-122",
+      "catalogId": "legacy-122",
+      "name": "contract validator",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-123",
+      "catalogId": "legacy-123",
+      "name": "multisig",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-124",
+      "catalogId": "legacy-124",
+      "name": "timelock",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-125",
+      "catalogId": "legacy-125",
+      "name": "anchor",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-126",
+      "catalogId": "legacy-126",
+      "name": "zk",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-127",
+      "catalogId": "legacy-127",
+      "name": "Модуль 127",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-128",
+      "catalogId": "legacy-128",
+      "name": "dashboard",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-129",
+      "catalogId": "legacy-129",
+      "name": "voice",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-130",
+      "catalogId": "legacy-130",
+      "name": "test suite",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-131",
+      "catalogId": "legacy-131",
+      "name": "kyc",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-132",
+      "catalogId": "legacy-132",
+      "name": "compliance",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-133",
+      "catalogId": "legacy-133",
+      "name": "tokens",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-134",
+      "catalogId": "legacy-134",
+      "name": "discord",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-135",
+      "catalogId": "legacy-135",
+      "name": "walletconnect",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-136",
+      "catalogId": "legacy-136",
+      "name": "templates",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-137",
+      "catalogId": "legacy-137",
+      "name": "escrow",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-138",
+      "catalogId": "legacy-138",
+      "name": "arbitration",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-139",
+      "catalogId": "legacy-139",
+      "name": "reputation",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-140",
+      "catalogId": "legacy-140",
+      "name": "analytics",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-141",
+      "catalogId": "legacy-141",
+      "name": "Portfolio Tracker",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-142",
+      "catalogId": "legacy-142",
+      "name": "Invoice PDF Export",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-143",
+      "catalogId": "legacy-143",
+      "name": "Email Notifications",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-144",
+      "catalogId": "legacy-144",
+      "name": "Bitcoin Lightning",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-145",
+      "catalogId": "legacy-145",
+      "name": "IPFS Pinning",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-146",
+      "catalogId": "legacy-146",
+      "name": "Merkle Batching",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-147",
+      "catalogId": "legacy-147",
+      "name": "On-chain Reputation v2",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-148",
+      "catalogId": "legacy-148",
+      "name": "Multisig UI",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-149",
+      "catalogId": "legacy-149",
+      "name": "Advanced Analytics",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-150",
+      "catalogId": "legacy-150",
+      "name": "Custom Scripts",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-151",
+      "catalogId": "legacy-151",
+      "name": "Створити чернетку Ad Contract",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-152",
+      "catalogId": "legacy-152",
+      "name": "План відкату EVO (read-only)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-153",
+      "catalogId": "legacy-153",
+      "name": "Резерв 153",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-154",
+      "catalogId": "legacy-154",
+      "name": "Менеджер посилань (Тунель)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "validate_existing_handler",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-155",
+      "catalogId": "legacy-155",
+      "name": "Резерв 155",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-156",
+      "catalogId": "legacy-156",
+      "name": "Резерв 156",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-157",
+      "catalogId": "legacy-157",
+      "name": "Резерв 157",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-158",
+      "catalogId": "legacy-158",
+      "name": "Резерв 158",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-159",
+      "catalogId": "legacy-159",
+      "name": "Резерв 159",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": null,
+      "action": "identify_requirements_before_creation",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-160",
+      "catalogId": "legacy-160",
+      "name": "FIDIC Контракти",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": "bin/fidic-engine.py",
+      "action": "inspect_existing_and_wire",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-161",
+      "catalogId": "legacy-161",
+      "name": "EvoSafe (Контроль 3%)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": "bin/cybra-evo-safe.py",
+      "action": "inspect_existing_and_wire",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-162",
+      "catalogId": "legacy-162",
+      "name": "Absolute State (Трекер 100%)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": "bin/cybra-absolute-state.py",
+      "action": "inspect_existing_and_wire",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-legacy-163",
+      "catalogId": "legacy-163",
+      "name": "7 Levels (Рівні складності)",
+      "type": "legacy-menu-action",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
+      "existingCandidate": "bin/cybra-7levels-pm2.py",
+      "action": "inspect_existing_and_wire",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Confirm purpose and existing implementation before generation",
+        "Reject duplicate IDs and paths",
+        "Stage any new Python code for review",
+        "Validate TUI and web catalog mapping"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-001",
+      "catalogId": "source-001",
+      "name": "TimeLock",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "modules/module_124_timelock/contracts/TimeLock.sol",
+        "blobSha": "7a041ed25204e40b8277c634e529fcf093fa0831",
+        "pragma": "^0.8.20",
+        "declaration": "contract TimeLock"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-002",
+      "catalogId": "source-002",
+      "name": "Anchor",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "modules/module_125_anchor/contracts/Anchor.sol",
+        "blobSha": "4277fa4f7f6136101365e6b8858ac885d384e222",
+        "pragma": "^0.8.20",
+        "declaration": "contract Anchor"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-003",
+      "catalogId": "source-003",
+      "name": "Escrow",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "modules/module_137_escrow/contracts/Escrow.sol",
+        "blobSha": "ab57d2db19ca281cfbcfc47402facdd7d819ed95",
+        "pragma": "^0.8.20",
+        "declaration": "contract Escrow"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-004",
+      "catalogId": "source-004",
+      "name": "Reputation",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "modules/module_147_reputation_v2/contracts/Reputation.sol",
+        "blobSha": "794736f69a7bb2d929c6935dcb27c844d824ea11",
+        "pragma": "^0.8.20",
+        "declaration": "contract Reputation"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-005",
+      "catalogId": "source-005",
+      "name": "CYBRABinaryMixerLicense",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRABinaryMixerLicense.sol",
+        "blobSha": "808eae076cee6a091a15b121e0dbed0d5c5683d6",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRABinaryMixerLicense"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-006",
+      "catalogId": "source-006",
+      "name": "CYBRADualLicenseRoyalty15",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRADualLicenseRoyalty15.sol",
+        "blobSha": "925db80fda17d5eba9cb50eb44794665410164d2",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRADualLicenseRoyalty15"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-007",
+      "catalogId": "source-007",
+      "name": "CYBRAEscrow",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRAEscrow.sol",
+        "blobSha": "5c74dc89355cf0a11efc0fbb8098e6e64049aaaf",
+        "pragma": "^0.8.20",
+        "declaration": "contract CYBRAEscrow"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-008",
+      "catalogId": "source-008",
+      "name": "CYBRAExoskeletonAIParliament",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRAExoskeletonAIParliament.sol",
+        "blobSha": "3620345f8075d6b85e62ccec0017b68799d43050",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRAExoskeletonAIParliament"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-009",
+      "catalogId": "source-009",
+      "name": "CYBRALevelController",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRALevelController.sol",
+        "blobSha": "4886c8479da569422575fa325e26396c1e9dc9e9",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRALevelController"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-010",
+      "catalogId": "source-010",
+      "name": "CYBRAP2PPurchase",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRAP2PPurchase.sol",
+        "blobSha": "2cdb06807cd0afea74de4bf9634b97681526fe02",
+        "pragma": "^0.8.24",
+        "declaration": "contract CYBRAP2PPurchase"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-011",
+      "catalogId": "source-011",
+      "name": "CYBRARefundClaim",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRARefundClaim.sol",
+        "blobSha": "43da6db19d5c03d7bb845f3fdb8b5e820965af7d",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRARefundClaim"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-012",
+      "catalogId": "source-012",
+      "name": "CYBRAResponsibilityContract",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRAResponsibilityContract.sol",
+        "blobSha": "74c991ce167d42d90f00f20e210641a779a73d06",
+        "pragma": "^0.8.20",
+        "declaration": "contract CYBRAResponsibilityContract"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-013",
+      "catalogId": "source-013",
+      "name": "CYBRASelfLearning",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRASelfLearning.sol",
+        "blobSha": "a38c32b8dd77e59e20f2e213cbcc8531c90d1fab",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRASelfLearning"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-source-014",
+      "catalogId": "source-014",
+      "name": "CYBRASelfLearningV2",
+      "type": "solidity-source",
+      "source": {
+        "repository": "Lubnysash1980/cybra-node",
+        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "path": "src/CYBRASelfLearningV2.sol",
+        "blobSha": "ecdbd98921c1d21174c932db53a4f898d2f869eb",
+        "pragma": "^0.8.19",
+        "declaration": "contract CYBRASelfLearningV2"
+      },
+      "existingCandidate": null,
+      "action": "compile_and_test_only",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-402",
+      "catalogId": "automation-402",
+      "name": "Menu Doctor",
+      "type": "automation-module",
+      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-405",
+      "catalogId": "automation-405",
+      "name": "Task Engine",
+      "type": "automation-module",
+      "source": "modules/module_405_task_engine/engine.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-408",
+      "catalogId": "automation-408",
+      "name": "Menu Tester",
+      "type": "automation-module",
+      "source": "modules/module_408_menu_tester/tester.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-500",
+      "catalogId": "automation-500",
+      "name": "CYBRA NEURO",
+      "type": "automation-module",
+      "source": "modules/module_500_neuro/neuro.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-501",
+      "catalogId": "automation-501",
+      "name": "Evolution Dashboard",
+      "type": "automation-module",
+      "source": "evolution_dashboard/server.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-151",
+      "catalogId": "automation-151",
+      "name": "Advertising Contract Draft",
+      "type": "automation-module",
+      "source": "modules/module_151_ad_contract/main.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    },
+    {
+      "id": "NEURO-CATALOG-automation-152",
+      "catalogId": "automation-152",
+      "name": "EVO Rollback Planner",
+      "type": "automation-module",
+      "source": "modules/module_152_rollback_evo/main.py",
+      "existingCandidate": null,
+      "action": "validate_module",
+      "status": "pending_review",
+      "autoApply": false,
+      "acceptance": [
+        "Verify source and handler evidence",
+        "Record test results without claiming deployment"
+      ]
+    }
+  ]
+}
