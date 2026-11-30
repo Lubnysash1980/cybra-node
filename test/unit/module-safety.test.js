@@ -9,12 +9,12 @@ const rpc = fs.readFileSync(path.join(root, 'modules/rpc/index.js'), 'utf8');
 
 test('AI task dispatch does not interpolate input into a shell command', () => {
   assert.ok(aiFixer.includes("execFileSync('cybra-it', ['task', taskText]"));
-  assert.doesNotMatch(aiFixer, /execSync\\(/);
+  assert.ok(!aiFixer.includes('execSync('));
 });
 
 test('BSC RPC selection verifies chain ID and does not log raw endpoint URLs', () => {
-  assert.match(rpc, /network\\.chainId !== BigInt\\(BSC_CHAIN_ID\\)/);
-  assert.match(rpc, /function rpcLabel\\(rawUrl\\)/);
-  assert.match(rpc, /connected to \\$\\{label\\}/);
-  assert.doesNotMatch(rpc, /connected to \\$\\{url\\}/);
+  assert.ok(rpc.includes('network.chainId !== BigInt(BSC_CHAIN_ID)'));
+  assert.ok(rpc.includes('function rpcLabel(rawUrl)'));
+  assert.ok(rpc.includes('connected to ${label}'));
+  assert.ok(!rpc.includes('connected to ${url}'));
 });
