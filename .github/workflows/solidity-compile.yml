@@ -14,6 +14,8 @@ on:
       - "modules/module_*/**/*.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - "catalog/contracts.json"
+      - "catalog/capabilities.json"
+      - "catalog/index.html"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
       - "bin/cybra-7levels-pm2.py"
@@ -30,6 +32,8 @@ on:
       - "modules/module_*/**/*.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - "catalog/contracts.json"
+      - "catalog/capabilities.json"
+      - "catalog/index.html"
       - "evolution_dashboard/**/*.py"
       - "evolution_dashboard/*.sh"
 
@@ -128,6 +132,7 @@ jobs:
             modules/module_405_task_engine \
             modules/module_408_menu_tester \
             modules/module_500_neuro \
+            modules/module_501_cybra_chat \
             modules/module_96_evo7 \
             modules/module_114_autonode \
             modules/module_121_parlament \
@@ -141,6 +146,7 @@ jobs:
           bash -n modules/module_405_task_engine/cron.sh
           bash -n modules/module_408_menu_tester/main.sh
           bash -n modules/module_500_neuro/main.sh
+          bash -n modules/module_501_cybra_chat/main.sh
           bash -n evolution_dashboard/cybra-evolution.sh
           bash -n evolution_dashboard/main.sh
           bash -n evolution_dashboard/run-tests.sh
@@ -188,9 +194,28 @@ jobs:
           PY
       - name: Test adaptive seven-level complexity controller
         run: python3 bin/test_cybra_7levels.py -v
+      - name: Validate CYBRA AI Studio capability registry
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("catalog/capabilities.json").read_text())
+          items = data.get("items", [])
+          ids = [x.get("id") for x in items]
+          assert items and len(ids) == len(set(ids)), "capability IDs must be present and unique"
+          allowed = {"proposed", "partial", "implemented", "blocked"}
+          for item in items:
+              assert item.get("name") and item.get("category") and item.get("description")
+              assert item.get("status") in allowed, item.get("id")
+              assert item.get("execution") and isinstance(item.get("acceptanceCriteria"), list)
+          html = Path("catalog/index.html").read_text()
+          assert 'fetch("./capabilities.json")' in html, "dashboard does not load capability registry"
+          print(f"AI_STUDIO_CATALOG_OK capabilities={len(items)}")
+          PY
       - name: Run NEURO and menu tester unit tests
         run: |
           python3 -m unittest discover -s modules/module_96_evo7 -p 'test_*.py' -v
+          python3 -m unittest discover -s modules/module_501_cybra_chat -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_500_neuro -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_405_task_engine -p 'test_*.py' -v
           python3 -m unittest discover -s modules/module_408_menu_tester -p 'test_*.py' -v

@@ -27,6 +27,18 @@ NEURO is a staged code-writing agent. Generation never edits live source files.
 - NEURO stores a plan JSON under `modules/module_500_neuro/data/plans/` and creates review-only task JSON records under `modules/module_405_task_engine/data/tasks/`.
 - It does not edit the live menu or catalog, create source files, approve itself, or deploy. A proposal must be reviewed and implemented through the existing guarded workflow.
 
+## CYBRA AI Studio capability queue
+
+The dashboard capability registry lives in `catalog/capabilities.json` and is displayed separately from the smart-contract inventory.
+
+Create deduplicated, review-only Task Engine records from proposed/partial capabilities:
+
+```bash
+python3 modules/module_500_neuro/neuro.py catalog-tasks
+```
+
+Or choose `[500] → 5` in the NEURO menu. The command creates a plan under `modules/module_500_neuro/data/plans/` and task records under `modules/module_405_task_engine/data/tasks/`. It skips already implemented/blocked entries and previously queued capability IDs. It does not generate media, call external providers, edit source code, execute tasks, approve proposals, or deploy anything.
+
 ## Root isolation
 - NEURO, EVOLUTION, Metrics, the Test Suite, and PM Supervisor resolve the same root from `CYBRA_ROOT` when set, otherwise from their own repository location.
 - A worktree such as `~/CYBRA_NEURO` is a validation copy. NEURO `apply` is blocked there, and PM Supervisor start/stop actions are blocked there, so copied process configuration cannot operate on `~/CYBRA`.

@@ -420,6 +420,110 @@ def plan_items(goal: str) -> str:
     return plan_id
 
 
+
+def seed_capability_tasks() -> str:
+    """Turn dashboard capability proposals into deduplicated, review-only Task Engine records."""
+    catalog_path = ROOT / "catalog" / "capabilities.json"
+    if not catalog_path.is_file():
+        raise NeuroError(f"відсутній каталог можливостей: {catalog_path}")
+    try:
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise NeuroError(f"не вдалося прочитати каталог можливостей: {exc}") from exc
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise NeuroError("catalog/capabilities.json має містити масив items")
+
+    task_dir = MODULES / "module_405_task_engine" / "data" / "tasks"
+    plan_dir = MODULES / "module_500_neuro" / "data" / "plans"
+    task_dir.mkdir(parents=True, exist_ok=True)
+    plan_dir.mkdir(parents=True, exist_ok=True)
+
+    existing_ids = set()
+    for task_file in task_dir.glob("*.json"):
+        try:
+            task = json.loads(task_file.read_text(encoding="utf-8"))
+            action = task.get("action") or {}
+            issue = task.get("issue") or {}
+            if isinstance(action, dict) and action.get("capability_id"):
+                existing_ids.add(action["capability_id"])
+            if issue.get("type") == "ai_capability":
+                existing_ids.add(issue.get("target"))
+        except (OSError, ValueError, AttributeError):
+            continue
+
+    plan_id = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
+    created, skipped = [], []
+    clean = []
+    for index, item in enumerate(items, 1):
+        if not isinstance(item, dict):
+            raise NeuroError(f"пункт {index}: неправильний формат")
+        capability_id = item.get("id")
+        name = item.get("name")
+        category = item.get("category")
+        description = item.get("description")
+        status_value = item.get("status")
+        if not isinstance(capability_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,63}", capability_id):
+            raise NeuroError(f"пункт {index}: неправильний ID")
+        if not all(isinstance(v, str) and v.strip() for v in (name, category, description, status_value)):
+            raise NeuroError(f"пункт {index}: відсутні обов'язкові поля")
+        if status_value not in ("proposed", "partial", "implemented", "blocked"):
+            raise NeuroError(f"пункт {index}: невідомий статус {status_value}")
+        if status_value in ("implemented", "blocked") or capability_id in existing_ids:
+            skipped.append(capability_id)
+            continue
+        criteria = item.get("acceptanceCriteria", [])
+        if not isinstance(criteria, list) or any(not isinstance(x, str) or not x.strip() for x in criteria):
+            raise NeuroError(f"пункт {index}: acceptanceCriteria мають бути масивом рядків")
+        clean.append({
+            "id": capability_id, "name": name.strip(), "category": category.strip(),
+            "description": description.strip(), "status": status_value,
+            "execution": str(item.get("execution", "not_implemented")),
+            "acceptanceCriteria": criteria[:12]
+        })
+
+    for item in clean:
+        task_id = f"AI-{int(time.time())}-{uuid.uuid4().hex[:8]}"
+        task = {
+            "id": task_id,
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "status": "created",
+            "issue": {
+                "type": "ai_capability",
+                "target": item["id"],
+                "severity": "normal",
+                "detail": item["description"],
+                "source": "catalog/capabilities.json"
+            },
+            "action": {"plan_id": plan_id, "capability_id": item["id"], **item},
+            "sandbox_path": None, "test_result": None,
+            "apply_result": None, "verify_result": None
+        }
+        (task_dir / f"{task_id}.json").write_text(
+            json.dumps(task, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        created.append(task_id)
+        existing_ids.add(item["id"])
+
+    plan = {
+        "id": plan_id,
+        "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "status": "proposed",
+        "source": "catalog/capabilities.json",
+        "created_tasks": created,
+        "skipped_capabilities": skipped,
+        "items": clean,
+        "policy": "review-only; no source edits, execution, provider calls, deployment, or self-approval"
+    }
+    plan_path = plan_dir / f"ai_studio_{plan_id}.json"
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"AI_STUDIO_PLAN={plan_id}")
+    print(f"TASKS_CREATED={len(created)}")
+    print(f"DUPLICATES_OR_NON_ACTIONABLE_SKIPPED={len(skipped)}")
+    print(f"PLAN_FILE={plan_path}")
+    print("STATUS=REVIEW_ONLY; implementation and approval are separate steps")
+    return plan_id
+
 def status() -> None:
     manifests = sorted(STAGING.glob("*/manifest.json")) if STAGING.exists() else []
     baseline_path = PARLIAMENT_DIR / "data" / "evolve" / "baseline.json"
@@ -456,6 +560,7 @@ def main() -> int:
     p = sub.add_parser("propose"); p.add_argument("patch_id")
     a = sub.add_parser("apply"); a.add_argument("patch_id"); a.add_argument("--restart", required=True)
     pl = sub.add_parser("plan"); pl.add_argument("--goal", required=True)
+    sub.add_parser("catalog-tasks")
     sub.add_parser("status")
     args = ap.parse_args()
     try:
@@ -463,6 +568,7 @@ def main() -> int:
         elif args.cmd == "propose": propose(args.patch_id)
         elif args.cmd == "apply": apply(args.patch_id, args.restart)
         elif args.cmd == "plan": plan_items(args.goal)
+        elif args.cmd == "catalog-tasks": seed_capability_tasks()
         else: status()
         return 0
     except Exception as exc:
