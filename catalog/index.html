@@ -12,7 +12,7 @@ main{max-width:1100px;margin:auto;padding:28px 18px}header{display:flex;justify-
 h1{margin:0;font-size:clamp(24px,4vw,36px)}.sub,.muted{color:var(--muted)}.badge{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--green)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.num{font-size:28px;font-weight:700}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px;min-width:180px}
+button{background:var(--panel);border:1px solid var(--blue);color:var(--text);padding:10px;border-radius:8px;cursor:pointer}.controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px;min-width:180px}
 table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
 .status{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;white-space:nowrap}.confirmed{color:var(--green)}.proposed{color:var(--yellow)}.blocked{color:var(--red)}.source-present-not-deployed{color:var(--blue)}.present-needs-validation{color:var(--yellow)}
 .note{margin-top:18px;padding:14px;border-left:3px solid var(--yellow);background:var(--panel);color:var(--muted)}
@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:
 <div class="card"><div class="muted">Запропоновано</div><div class="num" id="proposed">0</div></div>
 <div class="card"><div class="muted">Заблоковано</div><div class="num" id="blocked">0</div></div>
 </section>
+<section class="card" aria-labelledby="neuroTitle"><h2 id="neuroTitle">500 · CYBRA NEURO</h2><p class="muted">Program Creator · AutoFix · офлайн-тести. Режим перегляду: без запуску команд із браузера.</p><div id="neuroCapabilities">Завантаження функцій…</div><button id="neuroFilter" type="button">Показати NEURO в каталозі</button></section>
 <div class="controls"><input id="q" type="search" placeholder="Пошук за назвою, ID або описом" aria-label="Пошук"><select id="filter" aria-label="Фільтр статусу"><option value="">Усі статуси</option><option value="source-present-not-deployed">Код є, deployment не підтверджено</option><option value="present-needs-validation">Модуль є, очікує перевірки</option><option value="confirmed">Розгортання підтверджено</option><option value="proposed">Запропоновано</option><option value="blocked">Заблоковано</option></select></div>
 <div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Назва</th><th>Тип</th><th>Статус</th><th>Джерело / примітка</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Завантаження реєстру…</td></tr></tbody></table></div>
 <div class="note" id="notice">Реєстр ще не наповнений перевіреними записами. Пункти не генеруються автоматично: кожен контракт має мати джерело, призначення та статус перевірки.</div>
@@ -45,9 +46,10 @@ function render(){
  $("rows").innerHTML=filtered.length?filtered.map(x=>'<tr><td data-label="ID">'+esc(x.id)+'</td><td data-label="Назва">'+esc(x.name)+'</td><td data-label="Тип">'+esc(x.type||"—")+'</td><td data-label="Статус"><span class="status '+esc(x.status)+'">'+esc(labels[x.status]||"Невідомо")+'</span></td><td data-label="Джерело">'+esc(sourceText(x))+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Немає записів за цим фільтром.</td></tr>';
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("neuroFilter").addEventListener("click",()=>{$("q").value="NEURO";$("filter").value="";render();});
 $("q").addEventListener("input",render);$("filter").addEventListener("change",render);
 fetch("./contracts.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{
- items=Array.isArray(d.items)?d.items:[];$("target").textContent=d.targetCount??500;
+ items=Array.isArray(d.items)?d.items:[];const caps=items.find(x=>x.id==="automation-500")?.capabilities;const panel=$("neuroCapabilities");panel.replaceChildren();if(Array.isArray(caps)){for(const c of caps){const p=document.createElement("p");p.textContent=`${c.id} · ${c.name} — ${labels[c.status]||"Невідомо"} (TUI: 500 → ${c.menuOption})`;panel.append(p);}}else{panel.textContent="Функції NEURO не знайдено.";}$("target").textContent=d.targetCount??500;
  $("total").textContent=items.length;
  $("sourceCount").textContent=items.filter(x=>x.type==="solidity-source"||x.type==="automation-module").length;
  for(const s of ["confirmed","proposed","blocked"])$(s).textContent=items.filter(x=>x.status===s).length;
