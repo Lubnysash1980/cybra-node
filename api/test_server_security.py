@@ -40,8 +40,9 @@ class ApiSecurityTests(unittest.TestCase):
 
     def test_sensitive_endpoints_require_authentication(self):
         protected = (
-            "state_100", "open_rides", "get_ride", "map_add", "map_zone",
-            "wallet_connect", "wallet_list", "wallet_remove", "wallet_balance",
+            "state_100", "open_rides", "get_ride", "map_markers", "map_add",
+            "map_zone", "map_zones_list", "wallet_connect", "wallet_list",
+            "wallet_remove", "wallet_balance",
             "price_per_km", "ai_interests", "ai_match", "payment_commission",
             "payment_instant", "payment_contract", "post_event", "events_stats",
         )
