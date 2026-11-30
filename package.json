@@ -4,7 +4,7 @@
   "description": "",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --check ai-pool-manager.js"
   },
   "repository": {
     "type": "git",
@@ -27,6 +27,7 @@
     "dotenv": "^18.0.10",
     "ethers": "^6.17.0",
     "nodemailer": "^10.5.0",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode-terminal": "^0.12.0",
+    "@pancakeswap/tokens": "^0.8.0"
   }
 }
