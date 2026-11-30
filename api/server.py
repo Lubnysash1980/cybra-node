@@ -3,7 +3,7 @@
    Swagger: http://localhost:8000/docs
    Auth: Bearer JWT (HS256)
 """
-import os, sys, json, time, hmac, hashlib, subprocess, secrets
+import os, sys, json, time, hmac, hashlib, subprocess, secrets, re
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
@@ -15,6 +15,8 @@ from pydantic import BaseModel, Field
 import jwt
 from jwt.exceptions import InvalidTokenError as JWTError
 import redis
+from eth_account import Account
+from eth_account.messages import encode_defunct
 
 # ─── config ───
 CYBRA = Path(os.environ.get("CYBRA", Path.home()/"CYBRA"))
@@ -146,6 +148,7 @@ class ZoneIn(BaseModel):
 class WalletIn(BaseModel):
     address: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
     role: str = Field("rider", regex="^(rider|driver|both)$")
+    signature: str = Field(..., min_length=132, max_length=132, regex="^0x[a-fA-F0-9]{130}$")
 
 class PriceOfferIn(BaseModel):
     ride_id: str = Field(..., min_length=1, max_length=100)
@@ -385,13 +388,57 @@ def map_zones_list():
     return {"zones": r.hgetall("cybra:taxi:map:zones")}
 
 # ═══════════════ WALLET ═══════════════
+def wallet_signing_message(address: str, user_id: str, nonce: str) -> str:
+    return (
+        "CYBRA Wallet Ownership Verification\\n"
+        f"Address: {address.lower()}\\n"
+        f"User: {user_id}\\n"
+        f"Nonce: {nonce}\\n"
+        "Chain ID: 56"
+    )
+
+
+@app.get("/api/wallet/challenge/{address}", tags=["wallet"])
+def wallet_challenge(address: str, user: dict = Depends(current_user)):
+    if not re.fullmatch(r"0x[a-fA-F0-9]{40}", address):
+        raise HTTPException(422, "invalid EVM wallet address")
+    nonce = secrets.token_hex(32)
+    key = f"cybra:wallet:nonce:{user['sub']}:{address.lower()}"
+    r.setex(key, 300, nonce)
+    return {
+        "address": address,
+        "message": wallet_signing_message(address, user["sub"], nonce),
+        "expires_in": 300,
+        "chain_id": 56,
+    }
+
+
 @app.post("/api/wallet/connect", tags=["wallet"])
 def wallet_connect(body: WalletIn, user: dict = Depends(current_user)):
+    nonce_key = f"cybra:wallet:nonce:{user['sub']}:{body.address.lower()}"
+    # GETDEL consumes the challenge atomically so a signature cannot be replayed.
+    nonce = r.getdel(nonce_key)
+    if not nonce:
+        raise HTTPException(401, "wallet challenge missing or expired")
+    message = wallet_signing_message(body.address, user["sub"], nonce)
+    try:
+        recovered = Account.recover_message(
+            encode_defunct(text=message), signature=body.signature
+        )
+    except Exception:
+        raise HTTPException(401, "invalid wallet signature")
+    if recovered.lower() != body.address.lower():
+        raise HTTPException(403, "signature does not prove ownership of this address")
     r.hset("cybra:taxi:wallet:data", body.address, json.dumps({
-        "owner": user["sub"], "role": body.role, "at": now_iso()
+        "owner": user["sub"], "role": body.role, "at": now_iso(),
+        "verified": True, "chain_id": 56,
     }))
-    push_event("wallet.connected", body.dict(), "api")
-    return {"status": "connected", "address": body.address, "role": body.role}
+    push_event("wallet.connected", {
+        "address": body.address, "role": body.role, "owner": user["sub"],
+        "verified": True,
+    }, "api")
+    return {"status": "connected", "address": body.address, "role": body.role,
+            "verified": True, "chain_id": 56}
 
 @app.get("/api/wallet", tags=["wallet"])
 def wallet_list(user: dict = Depends(current_user)):
