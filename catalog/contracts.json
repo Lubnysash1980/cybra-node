@@ -2126,6 +2126,12 @@
           "name": "Task Engine 405 review queue export",
           "status": "present-needs-validation",
           "menuOption": 8
+        },
+        {
+          "id": "500.9",
+          "name": "Catalog Program Creator + AutoFix",
+          "status": "present-needs-validation",
+          "menuOption": 9
         }
       ]
     },
