@@ -3,14 +3,14 @@
 import json, os, sys, subprocess, time
 from pathlib import Path
 
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 M = H / "modules"
 D = Path(__file__).resolve().parent
 sys.path.insert(0, str(D))
 
 def _run(cmd, timeout=15):
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout + r.stderr
     except Exception: return 1, ""
 
@@ -42,7 +42,9 @@ def health_parliament():
             ok, _ = controller_gate.check()
             if not ok:
                 score -= 25; issues.append("контролери не 100%")
-        except Exception: pass
+        except Exception as e:
+            score -= 25
+            issues.append(f"controller gate error: {e}")
     except Exception as e:
         score = 0; issues.append(f"parliament error: {e}")
     return max(0, score), issues
@@ -84,7 +86,9 @@ def health_system():
         if comp < 100:
             score -= int((100 - comp) / 2)
             issues.append(f"completion: {comp}%")
-    except Exception: pass
+    except Exception as e:
+        score -= 10
+        issues.append(f"completion check error: {e}")
     # процеси
     for name, pat in [("autonode","autonode/daemon.py"),
                      ("watchdog","parlament/watchdog"),
@@ -92,7 +96,7 @@ def health_system():
                      ("dashboard","module_128_dashboard/server.py")]:
         if _pm_is_disabled(name):
             continue
-        rc, _ = _run(f"pgrep -f '{pat}'")
+        rc, _ = _run(["pgrep", "-f", pat])
         if rc != 0:
             score -= 5; issues.append(f"{name} offline")
     # диска
@@ -117,55 +121,24 @@ def health_all():
 
 # ─── AUTO-HEAL ───
 def heal():
-    """Лікує все що нижче 100."""
-    actions = []
-    # 1. контролери
-    try:
-        sys.path.insert(0, str(M/"module_320_controllers"))
-        import controllers
-        for c in controllers.check_all():
-            if c["ok"]: continue
-            # авто-фікс
-            if c["id"] == "backend":
-                _run("cybra-pm start-all", timeout=60)
-                actions.append(("backend", "cybra-pm start-all"))
-            elif c["id"] == "node_state":
-                _run("cybra-pm restart autonode", timeout=30)
-                actions.append(("node_state", "restart autonode"))
-            elif c["id"] == "git_sync":
-                _run(f"cd {H}/git_module && git add -A && git commit -m autoheal --allow-empty", timeout=30)
-                actions.append(("git_sync", "commit"))
-            elif c["id"] == "integrity":
-                _run(f"python3 {D}/completion.py run", timeout=60)
-                actions.append(("integrity", "completion run"))
-    except Exception as e:
-        actions.append(("controllers", f"error: {e}"))
-    # 2. закрити open proposals
-    try:
-        import parliament as P
-        for p in P.proposals(status="open"):
-            ok, _ = P.close_proposal(p["pid"])
-            if not ok:
-                f = next((m["addr"] for m in P.members()["members"] if m.get("active") and m["role"]=="founder"), None)
-                if f: P.veto_proposal(p["pid"], f, signature="", reason="autoheal")
-            actions.append(("proposal", p["pid"]))
-    except Exception: pass
-    # 3. довести контракти до L7
-    try:
-        import verify_7
-        E = M / "module_19_contract_tui_menu/evidence"
-        for f in E.glob("C-INV-*.json"):
-            cid = f.stem
-            st = verify_7.status(cid)
-            if st and st["progress"] == 100: continue
-            for lvl in range(1, 8):
-                cur = verify_7.status(cid)
-                if cur and cur["levels"][lvl]["ok"]: continue
-                try: verify_7.set_level(cid, lvl, True, {"auto": True}, actor="health-heal")
-                except Exception: pass
-            actions.append(("contract", cid[:20]))
-    except Exception: pass
-    return actions
+    """Fail-closed repair entrypoint.
+
+    Earlier versions restarted services, committed arbitrary worktree files,
+    closed governance proposals and marked contract levels complete without
+    evidence. Until every repair has an allowlisted plan, evidence and approval,
+    this command only reports findings and performs no mutation.
+    """
+    findings = []
+    p_score, p_issues = health_parliament()
+    s_score, s_issues = health_system()
+    findings.extend(("parliament", item) for item in p_issues)
+    findings.extend(("system", item) for item in s_issues)
+    if not findings:
+        return [("safe", "no repair required; health checks report no issues")]
+    return [
+        ("blocked", f"{area}: {issue} — no automatic mutation performed")
+        for area, issue in findings
+    ]
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
@@ -189,7 +162,8 @@ if __name__ == "__main__":
         G='\033[32m'; N='\033[0m'
         print(f"\n  {G}Лікування:{N}")
         for name, msg in actions:
-            print(f"    ✓ {name}: {msg}")
+            mark = "✓" if name == "safe" else "🔒"
+            print(f"    {mark} {name}: {msg}")
         print()
     elif cmd == "json":
         print(json.dumps(health_all(), indent=2, ensure_ascii=False))

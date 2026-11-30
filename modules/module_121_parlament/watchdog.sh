@@ -1,11 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # CYBRA Parliament watchdog v2 — справжній daemon
-D="$HOME/CYBRA/modules/module_121_parlament"
-PID="$HOME/CYBRA/run/parlament.pid"
-LOG="$HOME/CYBRA/logs/parlament.log"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+H="${CYBRA_ROOT:-$(cd "$HERE/../.." && pwd)}"
+export CYBRA_ROOT="$H"
+D="$H/modules/module_121_parlament"
+PID="$H/run/parlament.pid"
+LOG="$H/logs/parlament.log"
 INTERVAL="${PARLAMENT_INTERVAL:-900}"
 REPORT_EVERY="${PARLAMENT_REPORT_EVERY:-8}"
-mkdir -p "$HOME/CYBRA/run" "$HOME/CYBRA/logs"
+mkdir -p "$H/run" "$H/logs"
 
 running(){ [ -f "$PID" ] && kill -0 "$(cat "$PID" 2>/dev/null)" 2>/dev/null; }
 
@@ -14,29 +17,26 @@ run_cycle(){
   local i="$1"
   {
     echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] цикл $i"
-    python3 "$D/executor.py" auto 2>&1
-    python3 "$D/executor.py" apply 2>&1
-    python3 "$D/progress.py" tick 2>&1
-    python3 "$D/orchestrator.py" run 2>&1
-    python3 "$D/evolve.py" run 2>&1
-    # SRC — snapshot + recovery
-    python3 "$HOME/CYBRA/modules/module_390_src/src.py" cycle 2>&1
-    python3 "$HOME/CYBRA/modules/module_390_src/cascade.py" rotate 2>&1
-    # SELF-HEAL ENGINE (детекція + лікування)
-    python3 "$HOME/CYBRA/modules/module_330_selfheal/engine.py" cycle 2>&1
-    # HEALTH + AUTO-HEAL
-    python3 "$D/health.py" heal 2>&1
-    python3 "$D/completion.py" run 2>&1
-    # контролери
-    python3 "$HOME/CYBRA/modules/module_320_controllers/controllers.py" check 2>&1
+    # Default mode is diagnostic-only. Mutating workflows require explicit opt-in.
+    python3 "$D/health.py" check 2>&1
+    python3 "$D/controller_gate.py" check 2>&1
+    python3 "$D/todo.py" json 2>&1
+    if [ "${PARLAMENT_ALLOW_MUTATIONS:-0}" = "1" ]; then
+      echo "[WARN] PARLAMENT_ALLOW_MUTATIONS=1 — running legacy automation"
+      python3 "$D/executor.py" auto 2>&1
+      python3 "$D/executor.py" apply 2>&1
+      python3 "$D/progress.py" tick 2>&1
+      python3 "$D/orchestrator.py" run 2>&1
+      python3 "$D/evolve.py" run 2>&1
+      [ -f "$H/modules/module_390_src/src.py" ] && python3 "$H/modules/module_390_src/src.py" cycle 2>&1
+      [ -f "$H/modules/module_390_src/cascade.py" ] && python3 "$H/modules/module_390_src/cascade.py" rotate 2>&1
+      [ -f "$H/modules/module_330_selfheal/engine.py" ] && python3 "$H/modules/module_330_selfheal/engine.py" cycle 2>&1
+      python3 "$D/completion.py" run 2>&1
+      python3 "$D/sync.py" sync 2>&1
+      if [ $((i % REPORT_EVERY)) -eq 0 ]; then python3 "$D/telegram_report.py" 2>&1; fi
+    fi
     if [ $((i % 2)) -eq 0 ]; then
       python3 "$D/self_audit.py" 2>&1
-    fi
-    if [ $((i % 4)) -eq 0 ]; then
-      python3 "$D/sync.py" sync 2>&1
-    fi
-    if [ $((i % REPORT_EVERY)) -eq 0 ]; then
-      python3 "$D/telegram_report.py" 2>&1
     fi
     echo "── кінець циклу $i ──"
   } >> "$LOG" 2>&1
@@ -62,7 +62,7 @@ case "${1:-status}" in
       exit 0
     fi
     # прямий запуск daemon_loop у фоні
-    nohup bash "$0" daemon </dev/null >>"$HOME/CYBRA/logs/parlament.log" 2>&1 &
+    nohup bash "$0" daemon </dev/null >>"$LOG" 2>&1 &
     echo $! > "$PID"
     sleep 3
     if running; then
