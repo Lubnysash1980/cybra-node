@@ -20,7 +20,15 @@ import redis
 CYBRA = Path(os.environ.get("CYBRA", Path.home()/"CYBRA"))
 REDIS_HOST = os.environ.get("REDIS_HOST", "127.0.0.1")
 REDIS_PORT = int(os.environ.get("REDIS_PORT", 6379))
-JWT_SECRET = os.environ.get("CYBRA_JWT_SECRET") or secrets.token_hex(32)
+JWT_SECRET = os.environ.get("CYBRA_JWT_SECRET")
+if not JWT_SECRET or len(JWT_SECRET) < 32:
+    raise RuntimeError("CYBRA_JWT_SECRET must be configured with at least 32 characters")
+DEV_OTP_ENABLED = os.environ.get("CYBRA_DEV_OTP", "0") == "1"
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CYBRA_CORS_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
 JWT_ALGO = "HS256"
 JWT_EXPIRE_HOURS = 24*7
 TOKEN_CYBRA = "0x74dA52028E42A37bc89E05c2fD5c52daBE4CB48f"
@@ -38,7 +46,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -108,8 +116,8 @@ class LoginIn(BaseModel):
 class RideIn(BaseModel):
     pickup: str
     dropoff: str
-    km: float = 5.0
-    price: Optional[float] = None
+    km: float = Field(5.0, gt=0, le=1000)
+    price: Optional[float] = Field(None, gt=0)
     pickup_lat: Optional[float] = None
     pickup_lon: Optional[float] = None
 
@@ -131,8 +139,8 @@ class WalletIn(BaseModel):
     role: str = Field("rider", pattern="^(rider|driver|both)$")
 
 class PriceOfferIn(BaseModel):
-    ride_id: str
-    amount: float
+    ride_id: str = Field(..., min_length=1, max_length=100)
+    amount: float = Field(..., gt=0)
 
 class PriceAcceptIn(BaseModel):
     ride_id: str
@@ -150,13 +158,13 @@ class MatchIn(BaseModel):
     rider_id: str
 
 class CommissionIn(BaseModel):
-    amount: float
+    amount: float = Field(..., gt=0)
     ride_id: Optional[str] = None
 
 class InstantIn(BaseModel):
     from_addr: str = Field(..., alias="from")
     to_addr: str = Field(..., alias="to")
-    amount: float
+    amount: float = Field(..., gt=0)
     class Config: allow_population_by_field_name = True
 
 class ContractIn(BaseModel):
@@ -195,7 +203,7 @@ def health():
     }
 
 @app.get("/api/state/100", tags=["system"])
-def state_100():
+def state_100(user: dict = Depends(current_user)):
     res = call_module(266, "check")
     return {"rc": res["rc"], "output": res["stdout"], "ready": res["rc"] == 0}
 
@@ -206,10 +214,11 @@ def register(body: RegisterIn):
     if r.exists(key):
         raise HTTPException(400, "already registered")
     r.hset(key, mapping={"phone": body.phone, "role": body.role, "created": now_iso()})
-    # TODO: send OTP via SMS. For dev: return fixed code
-    dev_code = "1234"
+    if not DEV_OTP_ENABLED:
+        raise HTTPException(503, "OTP delivery is not configured; development OTP is disabled")
+    dev_code = f"{secrets.randbelow(1_000_000):06d}"
     r.setex(f"cybra:otp:{body.phone}", 300, dev_code)
-    return {"status": "registered", "dev_otp": dev_code, "note": "dev mode — use code=1234"}
+    return {"status": "registered", "dev_otp": dev_code, "note": "development-only OTP"}
 
 @app.post("/api/auth/login", tags=["auth"])
 def login(body: LoginIn):
@@ -254,15 +263,17 @@ def list_rides(user: dict = Depends(current_user), limit: int = 20):
     return {"count": len(ids), "rides": [r.hgetall(f"cybra:taxi:ride:{i}") for i in ids]}
 
 @app.get("/api/rides/open", tags=["rides"])
-def open_rides(limit: int = 30):
+def open_rides(limit: int = Query(30, ge=1, le=100), user: dict = Depends(require_role("driver", "both"))):
     ids = r.lrange("cybra:taxi:rides:open", -limit, -1)
     return {"count": len(ids), "rides": [r.hgetall(f"cybra:taxi:ride:{i}") for i in ids]}
 
 @app.get("/api/rides/{rid}", tags=["rides"])
-def get_ride(rid: str):
+def get_ride(rid: str, user: dict = Depends(current_user)):
     data = r.hgetall(f"cybra:taxi:ride:{rid}")
     if not data:
         raise HTTPException(404, "ride not found")
+    if user["sub"] not in (data.get("rider"), data.get("driver")):
+        raise HTTPException(403, "not a participant in this ride")
     return data
 
 @app.post("/api/rides/{rid}/accept", tags=["rides"])
@@ -278,14 +289,18 @@ def accept_ride(rid: str, user: dict = Depends(require_role("driver", "both"))):
 @app.post("/api/rides/{rid}/start", tags=["rides"])
 def start_ride(rid: str, user: dict = Depends(require_role("driver", "both"))):
     key = f"cybra:taxi:ride:{rid}"
+    if not r.exists(key): raise HTTPException(404, "ride not found")
     if r.hget(key, "driver") != user["sub"]: raise HTTPException(403, "not your ride")
+    if r.hget(key, "status") != "accepted": raise HTTPException(400, "ride must be accepted before starting")
     r.hset(key, mapping={"status": "in_progress", "started_at": now_iso()})
     return {"status": "in_progress"}
 
 @app.post("/api/rides/{rid}/complete", tags=["rides"])
 def complete_ride(rid: str, user: dict = Depends(require_role("driver", "both"))):
     key = f"cybra:taxi:ride:{rid}"
+    if not r.exists(key): raise HTTPException(404, "ride not found")
     if r.hget(key, "driver") != user["sub"]: raise HTTPException(403)
+    if r.hget(key, "status") != "in_progress": raise HTTPException(400, "ride must be in progress before completion")
     price = float(r.hget(key, "price") or 0)
     fee = round(price * COMMISSION_PCT / 100, 2)
     net = round(price - fee, 2)
@@ -302,6 +317,9 @@ def complete_ride(rid: str, user: dict = Depends(require_role("driver", "both"))
 def cancel_ride(rid: str, user: dict = Depends(current_user)):
     key = f"cybra:taxi:ride:{rid}"
     cur = r.hget(key, "status")
+    if not cur: raise HTTPException(404, "ride not found")
+    if user["sub"] not in (r.hget(key, "rider"), r.hget(key, "driver")):
+        raise HTTPException(403, "not your ride")
     if cur in ("completed", "cancelled"): raise HTTPException(400, "cannot cancel")
     r.hset(key, mapping={"status": "cancelled", "cancelled_at": now_iso()})
     r.lrem("cybra:taxi:rides:open", 0, rid)
@@ -322,7 +340,7 @@ def map_markers():
     return {"count": len(out), "markers": out}
 
 @app.post("/api/map/markers", tags=["map"])
-def map_add(body: MarkerIn):
+def map_add(body: MarkerIn, user: dict = Depends(current_user)):
     r.hset("cybra:taxi:map:markers", body.id, f"{body.lat},{body.lon},{body.note},{now_iso()}")
     push_event("map.marker_added", body.dict(), "api")
     return {"status": "ok", "id": body.id}
@@ -346,7 +364,7 @@ def map_near(lat: float = Query(...), lon: float = Query(...), km: float = 5.0):
     return {"count": len(out), "within_km": km, "markers": out}
 
 @app.post("/api/map/zones", tags=["map"])
-def map_zone(body: ZoneIn):
+def map_zone(body: ZoneIn, user: dict = Depends(current_user)):
     r.hset("cybra:taxi:map:zones", body.id,
            f"{body.lat},{body.lon},{body.radius},{body.reason}")
     push_event("map.zone_added", body.dict(), "api")
@@ -359,21 +377,47 @@ def map_zones_list():
 # ═══════════════ WALLET ═══════════════
 @app.post("/api/wallet/connect", tags=["wallet"])
 def wallet_connect(body: WalletIn, user: dict = Depends(current_user)):
-    r.hset("cybra:taxi:wallet:data", body.address, f"role={body.role},at={now_iso()}")
+    r.hset("cybra:taxi:wallet:data", body.address, json.dumps({
+        "owner": user["sub"], "role": body.role, "at": now_iso()
+    }))
     push_event("wallet.connected", body.dict(), "api")
     return {"status": "connected", "address": body.address, "role": body.role}
 
 @app.get("/api/wallet", tags=["wallet"])
-def wallet_list():
-    return {"wallets": r.hgetall("cybra:taxi:wallet:data")}
+def wallet_list(user: dict = Depends(current_user)):
+    owned = {}
+    for address, raw in r.hgetall("cybra:taxi:wallet:data").items():
+        try:
+            record = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if record.get("owner") == user["sub"]:
+            owned[address] = record
+    return {"wallets": owned}
 
 @app.delete("/api/wallet/{addr}", tags=["wallet"])
-def wallet_remove(addr: str):
+def wallet_remove(addr: str, user: dict = Depends(current_user)):
+    raw = r.hget("cybra:taxi:wallet:data", addr)
+    if not raw:
+        raise HTTPException(404, "wallet not found")
+    try:
+        record = json.loads(raw)
+    except (TypeError, ValueError):
+        raise HTTPException(404, "wallet not found")
+    if record.get("owner") != user["sub"]:
+        raise HTTPException(403, "not your wallet")
     r.hdel("cybra:taxi:wallet:data", addr)
     return {"status": "removed"}
 
 @app.get("/api/wallet/{addr}/balance", tags=["wallet"])
-def wallet_balance(addr: str):
+def wallet_balance(addr: str, user: dict = Depends(current_user)):
+    raw = r.hget("cybra:taxi:wallet:data", addr)
+    try:
+        record = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        record = {}
+    if record.get("owner") != user["sub"]:
+        raise HTTPException(404, "wallet not found")
     return {"address": addr,
             "cybra": r.get(f"cybra:wallet:{addr}:cybra") or "0",
             "bnb": r.get(f"cybra:wallet:{addr}:bnb") or "0",
@@ -402,7 +446,7 @@ def price_accept(body: PriceAcceptIn, user: dict = Depends(current_user)):
     return {"status": "accepted"}
 
 @app.post("/api/price/per_km", tags=["price"])
-def price_per_km(body: PerKmIn):
+def price_per_km(body: PerKmIn, user: dict = Depends(current_user)):
     r.hset("cybra:taxi:price:perkm", body.who, str(body.price))
     push_event("price.per_km", body.dict(), "api")
     return {"status": "ok", "who": body.who, "price": body.price}
@@ -418,7 +462,9 @@ def price_negotiate(rid: str):
 
 # ═══════════════ AI MATCH ═══════════════
 @app.post("/api/ai/interests", tags=["ai"])
-def ai_interests(body: InterestsIn):
+def ai_interests(body: InterestsIn, user: dict = Depends(current_user)):
+    if body.who != user["sub"]:
+        raise HTTPException(403, "can only update your own interests")
     key = f"cybra:taxi:interests:{body.who}"
     r.delete(key)
     for tag in body.tags:
@@ -426,7 +472,9 @@ def ai_interests(body: InterestsIn):
     return {"who": body.who, "tags": body.tags}
 
 @app.post("/api/ai/match", tags=["ai"])
-def ai_match(body: MatchIn):
+def ai_match(body: MatchIn, user: dict = Depends(current_user)):
+    if body.rider_id != user["sub"]:
+        raise HTTPException(403, "can only match your own rider profile")
     rider_tags = r.smembers(f"cybra:taxi:interests:{body.rider_id}")
     best = None; best_score = 0
     for k in r.keys("cybra:taxi:interests:*"):
@@ -441,7 +489,7 @@ def ai_match(body: MatchIn):
 
 # ═══════════════ PAYMENT ═══════════════
 @app.post("/api/payment/commission", tags=["payment"])
-def payment_commission(body: CommissionIn):
+def payment_commission(body: CommissionIn, user: dict = Depends(current_user)):
     fee = round(body.amount * COMMISSION_PCT / 100, 2)
     net = round(body.amount - fee, 2)
     rid = gen_id("COM")
@@ -453,7 +501,7 @@ def payment_commission(body: CommissionIn):
             "note": "on-chain transfer needs wallet signing"}
 
 @app.post("/api/payment/instant", tags=["payment"])
-def payment_instant(body: InstantIn):
+def payment_instant(body: InstantIn, user: dict = Depends(current_user)):
     rid = gen_id("PAY")
     r.hset("cybra:taxi:payment:data", rid,
            f"from={body.from_addr},to={body.to_addr},amount={body.amount},status=queued")
@@ -462,7 +510,7 @@ def payment_instant(body: InstantIn):
             "note": "bank card→card needs PSP (LiqPay/Fondy)"}
 
 @app.post("/api/payment/contract", tags=["payment"])
-def payment_contract(body: ContractIn):
+def payment_contract(body: ContractIn, user: dict = Depends(current_user)):
     res = call_module(248, "contract", str(body.amount), body.driver, body.rider, timeout=30)
     return {"rc": res["rc"], "stdout": res["stdout"], "note": "sign via MetaMask"}
 
@@ -496,12 +544,12 @@ def i18n_set(body: I18nIn, user: dict = Depends(current_user)):
 
 # ═══════════════ EVENTS (proxy) ═══════════════
 @app.post("/api/taxi/events", tags=["events"])
-def post_event(body: EventIn):
+def post_event(body: EventIn, user: dict = Depends(current_user)):
     ev = push_event(body.type, body.data, body.src)
     return {"status": "queued", "event_id": ev}
 
 @app.get("/api/taxi/events/stats", tags=["events"])
-def events_stats():
+def events_stats(user: dict = Depends(current_user)):
     return r.hgetall("cybra:taxi:events:stats")
 
 # ═══════════════ ENTRYPOINT ═══════════════
