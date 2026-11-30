@@ -1,0 +1,45 @@
+name: CYBRA repository checks
+
+on:
+  push:
+    branches: [main, "repair/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install OpenID dependencies
+        run: npm ci --prefix openid
+      - name: Report npm dependency vulnerabilities
+        run: |
+          npm audit --json > /tmp/cybra-root-audit.json || true
+          npm audit --prefix openid --json > /tmp/cybra-openid-audit.json || true
+          node -e 'for (const file of ["/tmp/cybra-root-audit.json", "/tmp/cybra-openid-audit.json"]) { const a=require(file); console.log("\\n"+file); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,fix:v.fixAvailable,nodes:v.nodes,via:(v.via||[]).map(x=>typeof x==="string"?x:{name:x.name,title:x.title,range:x.range,url:x.url})})); }'
+      - run: npm test
+      - run: npm run test:syntax
+      - name: Check JavaScript syntax across repository
+        run: find . -path './node_modules' -prune -o -path '*/node_modules' -prune -o -path './.backup' -prune -o -path './tw-repo' -prune -o -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install API test dependencies
+        run: python -m pip install -r api/requirements.txt
+      - run: python -m compileall -q api
+      - name: Check Python syntax across repository
+        run: find . -path './node_modules' -prune -o -path '*/node_modules' -prune -o -path './.backup' -prune -o -path './tw-repo' -prune -o -type f -name '*.py' -print0 | xargs -0 -r -n1 python -m py_compile
+      - name: Check shell syntax across repository
+        run: find . -path './node_modules' -prune -o -path '*/node_modules' -prune -o -path './.backup' -prune -o -path './tw-repo' -prune -o -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+      - run: python -m unittest discover -s api -p 'test_*.py'
+      - name: Run OpenID regression tests
+        run: npm test --prefix openid

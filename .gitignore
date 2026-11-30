@@ -1,53 +1,59 @@
-<<<<<<< HEAD
-runtime/
-logs/
-*.log
-*.pid
-=======
-dumps/
-queue/
-logs/
-state/snapshots/
-.cache/
-node/latest
-node/snap_*/
-node/best_*.json
-node/stage_history.jsonl
-.pm2/
-*.log
-*.pid
-api_jwt_secret.txt
-__pycache__/
-*.pyc
-.venv/
-venv/
-runtime/
->>>>>>> fd47209075645fbeab12ee27628b3990d03e7821
-dump.rdb
-*.rdb
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment and credentials
 .env
+.env.*
+!.env.example
 *.key
 *.pem
 id_rsa
 id_ed25519
-*private*
-*secret*
-*token*
+# Secret files only; do not ignore source modules whose names contain "token".
+**/secrets.*
+**/*secret*.txt
+**/*_secret.*
+**/*token*.local
+**/*token*.local.*
+api_jwt_secret.txt
+state/api_jwt_secret.txt
+
+# Runtime data and generated output
+openid/data/users.json
+openid/data/*.tmp
+runtime/
+logs/
+*.log
+*.pid
+.cache/
+.pm2/
+queue/
+state/snapshots/
+dumps/
+node/latest
+node/snap_*/
+node/best_*.json
+node/stage_history.jsonl
+*.rdb
+dump.rdb
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local-only application data
+*.local.json
 data/cybra_payment_requisites/private/
 posts/private/
 feeds/private/
 proofs/private/
-*.local.json
 owner_identity*
 payer_identity*
 data/cybra_dashboard/dashboard_token.local
-<<<<<<< HEAD
-=======
 
-# дозволити ключові дампи
-
-# дозволити ключові дампи
-!dumps/nohup_*/
-!dumps/web_*/
-!dumps/golden_*/
->>>>>>> fd47209075645fbeab12ee27628b3990d03e7821
+# OS/editor
+.DS_Store
+Thumbs.db

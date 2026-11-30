@@ -6,6 +6,8 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const rateLimit = require("express-rate-limit");
+const createOAuthState = require("./oauth-state");
+const { serializeCookie, readCookie } = require("./cookies");
 
 const app = express();
 app.disable("x-powered-by");
@@ -17,16 +19,19 @@ const CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 const CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET;
 const BASE_URL = process.env.BASE_URL;
 
+
 if (!JWT_SECRET || JWT_SECRET.length < 32 ||
     !CLIENT_ID || !CLIENT_SECRET || !BASE_URL) {
   console.error("CYBRA OPEN ID: configure .env first");
   process.exit(1);
 }
 
-fs.mkdirSync(path.dirname(DB), { recursive: true });
-if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]");
+const { signState, verifyState, consumeOAuthState } = createOAuthState(JWT_SECRET);
 
-app.use(express.json());
+fs.mkdirSync(path.dirname(DB), { recursive: true, mode: 0o700 });
+if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]", { mode: 0o600 });
+
+app.use(express.json({ limit: "16kb" }));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -36,34 +41,14 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-const secure = BASE_URL.startsWith("https://");
-
-function cookie(name, value, maxAge) {
-  return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+const parsedBaseUrl = new URL(BASE_URL);
+if (parsedBaseUrl.protocol !== "https:" &&
+    !["localhost", "127.0.0.1"].includes(parsedBaseUrl.hostname)) {
+  throw new Error("BASE_URL must use HTTPS outside localhost");
 }
-
-function getCookie(req, name) {
-  const raw = req.headers.cookie || "";
-  const item = raw.split(";").map(x => x.trim())
-    .find(x => x.startsWith(name + "="));
-  return item ? item.slice(name.length + 1) : "";
-}
-
-function signState(state) {
-  const sig = crypto.createHmac("sha256", JWT_SECRET)
-    .update(state).digest("hex");
-  return `${state}.${sig}`;
-}
-
-function verifyState(value) {
-  const parts = value.split(".");
-  if (parts.length !== 2) return false;
-  const expected = signState(parts[0]);
-  return crypto.timingSafeEqual(
-    Buffer.from(value),
-    Buffer.from(expected)
-  );
-}
+const secure = parsedBaseUrl.protocol === "https:";
+const cookie = (name, value, maxAge) => serializeCookie(name, value, maxAge, { secure });
+const getCookie = (req, name) => readCookie(req, name);
 
 function loadUsers() {
   return JSON.parse(fs.readFileSync(DB, "utf8"));
@@ -79,7 +64,10 @@ function auth(req, res, next) {
   const token = getCookie(req, "cybra_session");
   try {
     if (!token) throw new Error("No session");
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = jwt.verify(token, JWT_SECRET, {
+      issuer: "cybra-open-id",
+      algorithms: ["HS256"]
+    });
     next();
   } catch {
     res.status(401).json({ error: "Authentication required" });
@@ -96,7 +84,7 @@ app.get("/auth/github", (req, res) => {
 
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", CLIENT_ID);
-  url.searchParams.set("redirect_uri", BASE_URL + "/auth/github/callback");
+  url.searchParams.set("redirect_uri", new URL("/auth/github/callback", BASE_URL).toString());
   url.searchParams.set("scope", "read:user user:email");
   url.searchParams.set("state", state);
 
@@ -108,16 +96,18 @@ app.get("/auth/github/callback", async (req, res) => {
     const stateCookie = getCookie(req, "cybra_oauth_state");
     const state = req.query.state;
 
-    if (!state || !stateCookie ||
+    if (typeof state !== "string" || !stateCookie ||
         !verifyState(stateCookie) ||
-        stateCookie.split(".")[0] !== state) {
+        stateCookie.split(".")[0] !== state || !consumeOAuthState(state)) {
       return res.status(403).send("Invalid OAuth state");
     }
 
-    res.setHeader("Set-Cookie", cookie("cybra_oauth_state", "", 0));
+    const clearStateCookie = cookie("cybra_oauth_state", "", 0);
+    res.setHeader("Set-Cookie", clearStateCookie);
 
-    if (!req.query.code) {
-      return res.status(400).send("Missing OAuth code");
+    if (typeof req.query.code !== "string" ||
+        req.query.code.length < 1 || req.query.code.length > 2048) {
+      return res.status(400).send("Missing or invalid OAuth code");
     }
 
     const tokenResponse = await fetch(
@@ -132,12 +122,16 @@ app.get("/auth/github/callback", async (req, res) => {
           client_id: CLIENT_ID,
           client_secret: CLIENT_SECRET,
           code: req.query.code
-        })
+        }),
+        signal: AbortSignal.timeout(10000)
       }
     );
 
+    if (!tokenResponse.ok) {
+      return res.status(401).send("GitHub token exchange failed");
+    }
     const tokenData = await tokenResponse.json();
-    if (!tokenData.access_token) {
+    if (!tokenData.access_token || typeof tokenData.access_token !== "string") {
       return res.status(401).send("GitHub authorization failed");
     }
 
@@ -147,7 +141,8 @@ app.get("/auth/github/callback", async (req, res) => {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "CYBRA-OPEN-ID"
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!githubResponse.ok) {
@@ -186,7 +181,7 @@ app.get("/auth/github/callback", async (req, res) => {
       login: user.login
     }, JWT_SECRET, { expiresIn: "12h", issuer: "cybra-open-id" });
 
-    res.setHeader("Set-Cookie", cookie("cybra_session", session, 43200));
+    res.setHeader("Set-Cookie", [clearStateCookie, cookie("cybra_session", session, 43200)]);
     res.redirect("/");
 
   } catch (error) {
@@ -223,6 +218,10 @@ app.get("/", (req, res) => {
   `);
 });
 
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(`CYBRA OPEN ID listening on 127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, "127.0.0.1", () => {
+    console.log(`CYBRA OPEN ID listening on 127.0.0.1:${PORT}`);
+  });
+}
+
+module.exports = { signState, verifyState, consumeOAuthState };

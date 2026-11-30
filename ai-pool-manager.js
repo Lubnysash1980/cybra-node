@@ -8,17 +8,14 @@ const { ethers } = require('ethers');
 const { SignClient } = require('@walletconnect/sign-client');
 const qrcode = require('qrcode-terminal');
 const { select, input, confirm } = require('@inquirer/prompts');
-const { Pool, Position, NonfungiblePositionManager, FeeAmount, nearestUsableTick } = require('@pancakeswap/v3-sdk');
+const { Pool, Position, NonfungiblePositionManager, FeeAmount } = require('@pancakeswap/v3-sdk');
+const rpcManager = require('./modules/rpc');
+const { calculatePositionTicks } = require('./modules/pool_v3/math');
 const { Token } = require('@pancakeswap/swap-sdk-core');
 const { ChainId } = require('@pancakeswap/chains');
 const { bscTokens } = require('@pancakeswap/tokens');
 
 // ========== 1. RPC ТА КОНСТАНТИ ==========
-const RPC_CANDIDATES = [
-  'https://bsc-dataseed1.binance.org',
-  'https://bsc-rpc.publicnode.com',
-  'https://bsc.rpc.blxrbdn.com',
-];
 const CHAIN_ID = 'eip155:56';
 const ROUTER_V2 = '0x10ED43C718714eb63d5aA57B78B54704E256024E';
 const NFPM_V3 = '0x46A15B0b27311cedF172AB29E4f4766fbE7F4364';
@@ -27,15 +24,24 @@ const FACTORY_V3 = '0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865';
 let provider, rpcUrl;
 
 async function getWorkingProvider() {
-  for (const url of RPC_CANDIDATES) {
-    try {
-      const p = new ethers.JsonRpcProvider(url);
-      await p.getBlockNumber();
-      console.log(`✅ RPC: ${url}`);
-      return { provider: p, rpcUrl: url };
-    } catch (e) { /* ignore */ }
-  }
-  throw new Error('Немає робочого RPC');
+  provider = await rpcManager.getProvider();
+  rpcUrl = rpcManager.getCurrentUrl();
+  const network = await provider.getNetwork();
+  if (network.chainId !== 56n) throw new Error('Connected RPC is not BNB Chain (56)');
+  console.log(`✅ BSC RPC: ${rpcUrl}; block ${await provider.getBlockNumber()}`);
+  return { provider, rpcUrl };
+}
+
+async function loadTokenInfo(address) {
+  if (!ethers.isAddress(address)) throw new Error('Invalid ERC-20 address');
+  const contract = new ethers.Contract(address, [
+    'function decimals() view returns (uint8)',
+    'function symbol() view returns (string)'
+  ], provider);
+  const [decimals, symbol] = await Promise.all([contract.decimals(), contract.symbol()]);
+  const d = Number(decimals);
+  if (!Number.isInteger(d) || d < 0 || d > 36) throw new Error('Unsupported token decimals');
+  return { address: ethers.getAddress(address), decimals: d, symbol: String(symbol).slice(0, 32) };
 }
 
 // ========== 2. WALLETCONNECT ==========
@@ -58,8 +64,11 @@ async function connectWallet(projectId) {
   console.log('MetaMask:', `https://metamask.app.link/wc?uri=${encodeURIComponent(uri)}`);
   qrcode.generate(uri, { small: true });
   const session = await approval();
-  const account = session.namespaces.eip155.accounts[0].split(':')[2];
-  console.log('✅ Гаманець:', account);
+  const accounts = session.namespaces?.eip155?.accounts || [];
+  const bscAccount = accounts.find(value => value.startsWith('eip155:56:'));
+  if (!bscAccount) throw new Error('Wallet session is not connected to BNB Chain (56)');
+  const account = ethers.getAddress(bscAccount.split(':')[2]);
+  console.log('✅ Гаманець BSC:', account);
   return { signClient, session, account };
 }
 
@@ -118,21 +127,20 @@ async function chooseToken(account, signClient, session, label) {
 
 // ========== 4. ФУНКЦІЇ ДЛЯ V2 ТА V3 (СПРОЩЕНО) ==========
 async function sendTxWithFix(signClient, session, tx) {
-  try {
-    const hash = await signClient.request({
-      topic: session.topic,
-      chainId: CHAIN_ID,
-      request: { method: 'eth_sendTransaction', params: [tx] },
-    });
-    console.log('📤 Tx:', hash);
-    return hash;
-  } catch (e) {
-    if (e.message.includes('gas')) {
-      tx.gas = '0x2dc6c0'; // 3M
-      return signClient.request({ topic: session.topic, chainId: CHAIN_ID, request: { method: 'eth_sendTransaction', params: [tx] } });
-    }
-    throw e;
+  const hash = await signClient.request({
+    topic: session.topic,
+    chainId: CHAIN_ID,
+    request: { method: 'eth_sendTransaction', params: [tx] },
+  });
+  if (typeof hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+    throw new Error('Wallet returned an invalid transaction hash');
   }
+  console.log('📤 Tx:', hash, '— очікуємо підтвердження в BSC...');
+  const receipt = await provider.waitForTransaction(hash, 1, 120000);
+  if (!receipt) throw new Error('Transaction confirmation timed out; check the explorer before retrying');
+  if (receipt.status !== 1) throw new Error('Transaction reverted on-chain');
+  console.log('✅ Транзакцію підтверджено, block:', receipt.blockNumber);
+  return hash;
 }
 
 async function ensureApproval(tokenAddr, spender, amount, account, signClient, session) {
@@ -146,55 +154,93 @@ async function ensureApproval(tokenAddr, spender, amount, account, signClient, s
 
 async function createV2Pool(params) {
   const { tokenA, tokenB, amountA, amountB, account, signClient, session } = params;
-  const router = new ethers.Contract(ROUTER_V2, ['function addLiquidity(address,address,uint,uint,uint,uint,address,uint) returns (uint,uint,uint)'], provider);
+  const slippageBps = params.slippageBps ?? 100;
+  if (!ethers.isAddress(tokenA.address) || !ethers.isAddress(tokenB.address) ||
+      tokenA.address.toLowerCase() === tokenB.address.toLowerCase()) {
+    throw new Error('V2 requires two different valid token addresses');
+  }
+  if (amountA <= 0n || amountB <= 0n) throw new Error('Both liquidity amounts must be greater than zero');
+  if (!Number.isInteger(slippageBps) || slippageBps < 1 || slippageBps > 1000) {
+    throw new Error('Slippage tolerance must be between 1 and 1000 bps (0.01–10%)');
+  }
+
+  await ensureApproval(tokenA.address, ROUTER_V2, amountA, account, signClient, session);
+  await ensureApproval(tokenB.address, ROUTER_V2, amountB, account, signClient, session);
+
+  const amountAMin = amountA * BigInt(10000 - slippageBps) / 10000n;
+  const amountBMin = amountB * BigInt(10000 - slippageBps) / 10000n;
+  const router = new ethers.Contract(ROUTER_V2, [
+    'function addLiquidity(address,address,uint,uint,uint,uint,address,uint) returns (uint,uint,uint)'
+  ], provider);
   const deadline = Math.floor(Date.now() / 1000) + 600;
   const data = router.interface.encodeFunctionData('addLiquidity', [
-    tokenA.address, tokenB.address, amountA, amountB, 0, 0, account, deadline,
+    tokenA.address, tokenB.address, amountA, amountB, amountAMin, amountBMin, account, deadline,
   ]);
-  await sendTxWithFix(signClient, session, { from: account, to: ROUTER_V2, data, value: '0x0' });
+  return sendTxWithFix(signClient, session, { from: account, to: ROUTER_V2, data, value: '0x0' });
 }
 
 async function createV3Position(params) {
   const { token, quoteToken, feeTier, amountHuman, priceIncreasePercent, account, signClient, session } = params;
+  if (!Number.isInteger(Number(feeTier)) || ![100, 500, 2500, 10000].includes(Number(feeTier))) {
+    throw new Error('Unsupported PancakeSwap V3 fee tier');
+  }
+  if (!Number.isFinite(priceIncreasePercent) || priceIncreasePercent <= 0 || priceIncreasePercent > 1000) {
+    throw new Error('Position range must be between 0 and 1000 percent');
+  }
+  if (!Number.isFinite(Number(amountHuman)) || Number(amountHuman) <= 0) {
+    throw new Error('Token amount must be greater than zero');
+  }
 
-  const factory = new ethers.Contract(FACTORY_V3, ['function getPool(address,address,uint24) view returns (address)'], provider);
-  const poolAddress = await factory.getPool(token.address, quoteToken.address, feeTier);
-  if (poolAddress === ethers.ZeroAddress) throw new Error('Пул не існує. Спочатку створіть пул V3.');
+  const tokenA = new Token(ChainId.BSC, token.address, Number(token.decimals), token.symbol);
+  const tokenB = new Token(ChainId.BSC, quoteToken.address, Number(quoteToken.decimals), quoteToken.symbol);
+  if (tokenA.address.toLowerCase() === tokenB.address.toLowerCase()) throw new Error('Token addresses must differ');
+  const token0 = tokenA.sortsBefore(tokenB) ? tokenA : tokenB;
+  const token1 = tokenA.sortsBefore(tokenB) ? tokenB : tokenA;
+
+  const factory = new ethers.Contract(FACTORY_V3, [
+    'function getPool(address,address,uint24) view returns (address)'
+  ], provider);
+  const poolAddress = await factory.getPool(token0.address, token1.address, feeTier);
+  if (poolAddress === ethers.ZeroAddress) throw new Error('V3 pool does not exist for this token pair and fee tier.');
 
   const poolContract = new ethers.Contract(poolAddress, [
     'function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16, uint16, uint16, uint32, bool)',
     'function liquidity() view returns (uint128)',
   ], provider);
   const [slot0, liquidity] = await Promise.all([poolContract.slot0(), poolContract.liquidity()]);
+  const pool = new Pool(token0, token1, feeTier, slot0.sqrtPriceX96.toString(), liquidity.toString(), slot0.tick);
 
-  const t0 = new Token(ChainId.BSC, token.address, token.decimals, token.symbol);
-  const t1 = new Token(ChainId.BSC, quoteToken.address, quoteToken.decimals, quoteToken.symbol);
-  const pool = new Pool(t0, t1, feeTier, slot0.sqrtPriceX96.toString(), liquidity.toString(), slot0.tick);
+  const isToken0 = token.address.toLowerCase() === token0.address.toLowerCase();
+  const delta = Math.max(1, Math.round(Math.log(1 + priceIncreasePercent / 100) / Math.log(1.0001)));
+  const { tickLower, tickUpper } = calculatePositionTicks(slot0.tick, pool.tickSpacing, delta, isToken0);
+  const amountDesired = ethers.parseUnits(String(amountHuman), token.decimals);
+  if (amountDesired <= 0n) throw new Error('Token amount rounds to zero at the token decimal precision');
 
-  const tickSpacing = pool.tickSpacing;
-  const delta = Math.round(Math.log(1 + priceIncreasePercent / 100) / Math.log(1.0001));
-  let tickLower = nearestUsableTick(slot0.tick + delta, tickSpacing);
-  let tickUpper = nearestUsableTick(slot0.tick + delta * 2, tickSpacing);
-  if (tickLower <= slot0.tick) {
-    tickLower = nearestUsableTick(slot0.tick + tickSpacing, tickSpacing);
-    tickUpper = nearestUsableTick(slot0.tick + tickSpacing * 2, tickSpacing);
-  }
-
-  const amount0Desired = ethers.parseUnits(amountHuman, token.decimals);
   const position = Position.fromAmounts({
-    pool, tickLower, tickUpper, amount0: amount0Desired.toString(), amount1: '0', useFullPrecision: false,
+    pool,
+    tickLower,
+    tickUpper,
+    amount0: isToken0 ? amountDesired.toString() : '0',
+    amount1: isToken0 ? '0' : amountDesired.toString(),
+    useFullPrecision: false,
   });
 
   const mintAmounts = position.mintAmounts;
-  await ensureApproval(token.address, NFPM_V3, BigInt(mintAmounts.amount0.toString()), account, signClient, session);
+  if (BigInt(mintAmounts.amount0.toString()) > 0n) {
+    await ensureApproval(token0.address, NFPM_V3, BigInt(mintAmounts.amount0.toString()), account, signClient, session);
+  }
   if (BigInt(mintAmounts.amount1.toString()) > 0n) {
-    await ensureApproval(quoteToken.address, NFPM_V3, BigInt(mintAmounts.amount1.toString()), account, signClient, session);
+    await ensureApproval(token1.address, NFPM_V3, BigInt(mintAmounts.amount1.toString()), account, signClient, session);
   }
 
   const { calldata, value } = NonfungiblePositionManager.addCallParameters(position, {
-    slippageTolerance: new Percent(5, 1000), recipient: account, deadline: Math.floor(Date.now() / 1000) + 600,
+    slippageTolerance: new Percent(5, 1000),
+    recipient: account,
+    deadline: Math.floor(Date.now() / 1000) + 600,
   });
-  await sendTxWithFix(signClient, session, { from: account, to: NFPM_V3, data: calldata, value, gas: '0x2dc6c0' });
+  return sendTxWithFix(signClient, session, {
+    from: account, to: NFPM_V3, data: calldata, value, gas: '0x2dc6c0'
+  });
 }
 
 // ========== 5. AI-АГЕНТ (ЦИКЛ WHILE TRUE) ==========
@@ -207,12 +253,12 @@ async function aiLoop(account, signClient, session) {
     if (userInput.toLowerCase() === 'exit') break;
 
     // Системний промпт: описуємо AI, які дії доступні
-    const systemPrompt = `Ти — асистент для керування пулами PancakeSwap у Termux.
-Доступні дії:
-- createV3Position: створити односторонню V3-позицію. Потрібні параметри: token (адреса), quoteToken (адреса), feeTier (500, 2500, 10000), amountHuman (рядок), priceIncreasePercent (число).
-- createV2Pool: створити пул V2. Потрібні: tokenA, tokenB, amountA (wei), amountB (wei).
-Якщо користувач просить щось зробити, поверни ЛИШЕ JSON у форматі {"action": "...", "params": {...}}.
-Якщо це запит на пояснення або код — поверни звичайний текст.`;
+    const systemPrompt = `Ти — помічник для підготовки планів PancakeSwap BNB Chain.
+Можеш запропонувати JSON-чернетку дії, але ніколи не стверджуй, що транзакція виконана.
+createV3Position: token, quoteToken, feeTier (100, 500, 2500, 10000), amountHuman, priceIncreasePercent.
+createV2Pool: tokenA, tokenB, amountA, amountB (цілі числа в wei).
+Поверни JSON лише для цих дій; інакше дай текстове пояснення.
+Усі параметри будуть перевірені, а виконання вимагатиме окремого підтвердження користувача.`;
 
     try {
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -230,30 +276,52 @@ async function aiLoop(account, signClient, session) {
           temperature: 0.2,
         }),
       });
+      if (!response.ok) throw new Error(`OpenAI request failed: HTTP ${response.status}`);
       const data = await response.json();
-      const reply = data.choices[0].message.content.trim();
+      const reply = data.choices?.[0]?.message?.content?.trim();
+      if (typeof reply !== 'string' || !reply) throw new Error('OpenAI returned an empty or invalid response');
       console.log('\n🤖 AI:', reply, '\n');
 
-      // Якщо AI повернув JSON з дією — намагаємось виконати
+      // Model output is untrusted: validate every field and require a separate
+      // explicit confirmation before any wallet request is sent.
       if (reply.startsWith('{')) {
         const cmd = JSON.parse(reply);
+        if (!cmd || typeof cmd !== 'object' || !cmd.params || typeof cmd.params !== 'object') {
+          throw new Error('AI action payload is invalid');
+        }
         if (cmd.action === 'createV3Position') {
           const p = cmd.params;
-          const token = { address: p.token, decimals: 18, symbol: 'TOKEN' }; // decimals можна уточнити
-          const quote = { address: p.quoteToken, decimals: 18, symbol: 'QUOTE' };
-          await createV3Position({
-            token, quoteToken: quote, feeTier: p.feeTier || FeeAmount.MEDIUM,
-            amountHuman: p.amountHuman, priceIncreasePercent: p.priceIncreasePercent || 100,
-            account, signClient, session,
+          const token = await loadTokenInfo(p.token);
+          const quote = await loadTokenInfo(p.quoteToken);
+          const feeTier = Number(p.feeTier);
+          const increase = Number(p.priceIncreasePercent);
+          if (![100, 500, 2500, 10000].includes(feeTier)) throw new Error('AI selected an unsupported V3 fee tier');
+          if (!Number.isFinite(increase) || increase <= 0 || increase > 1000) throw new Error('AI selected an invalid position range');
+          if (typeof p.amountHuman !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(p.amountHuman)) {
+            throw new Error('AI selected an invalid token amount');
+          }
+          const approved = await confirm({ message: `Підтвердити підготовку V3 позиції: ${p.amountHuman} ${token.symbol} / ${quote.symbol}, fee ${feeTier}, range ${increase}%?` });
+          if (approved) await createV3Position({
+            token, quoteToken: quote, feeTier, amountHuman: p.amountHuman,
+            priceIncreasePercent: increase, account, signClient, session,
           });
         } else if (cmd.action === 'createV2Pool') {
-          await createV2Pool({
-            tokenA: { address: cmd.params.tokenA }, tokenB: { address: cmd.params.tokenB },
-            amountA: BigInt(cmd.params.amountA), amountB: BigInt(cmd.params.amountB),
+          const p = cmd.params;
+          const tokenA = await loadTokenInfo(p.tokenA);
+          const tokenB = await loadTokenInfo(p.tokenB);
+          if (typeof p.amountA !== 'string' || !/^\d+$/.test(p.amountA) ||
+              typeof p.amountB !== 'string' || !/^\d+$/.test(p.amountB)) {
+            throw new Error('AI selected invalid V2 token amounts (wei strings required)');
+          }
+          const amountA = BigInt(p.amountA);
+          const amountB = BigInt(p.amountB);
+          const approved = await confirm({ message: `Підтвердити V2 add-liquidity для ${tokenA.symbol} + ${tokenB.symbol} із захистом slippage 1%?` });
+          if (approved) await createV2Pool({
+            tokenA, tokenB, amountA, amountB, slippageBps: 100,
             account, signClient, session,
           });
         } else {
-          console.log('⚠️ Невідома дія:', cmd.action);
+          console.log('⚠️ Невідома AI дія:', cmd.action);
         }
       }
     } catch (e) {
@@ -292,12 +360,11 @@ async function aiLoop(account, signClient, session) {
       const tokenB = await chooseToken(account, signClient, session, 'Token B');
       const amountA = await input({ message: `Скільки ${tokenA.symbol} внести?` });
       const amountB = await input({ message: `Скільки ${tokenB.symbol} внести?` });
-      await ensureApproval(tokenA.address, ROUTER_V2, ethers.parseUnits(amountA, tokenA.decimals), account, signClient, session);
-      await ensureApproval(tokenB.address, ROUTER_V2, ethers.parseUnits(amountB, tokenB.decimals), account, signClient, session);
       await createV2Pool({
         tokenA, tokenB,
         amountA: ethers.parseUnits(amountA, tokenA.decimals),
         amountB: ethers.parseUnits(amountB, tokenB.decimals),
+        slippageBps: 100,
         account, signClient, session,
       });
     } else if (action === 'v3') {

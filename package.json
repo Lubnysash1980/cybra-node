@@ -1,10 +1,11 @@
 {
   "name": "cybra",
   "version": "1.0.0",
-  "description": "",
+  "description": "CYBRA modular node",
   "main": "ai-pool-manager.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/unit/*.test.js",
+    "test:syntax": "node --check ai-pool-manager.js && node --check pancake-v3-pool-creator.js"
   },
   "repository": {
     "type": "git",
@@ -27,6 +28,19 @@
     "dotenv": "^18.0.10",
     "ethers": "^6.17.0",
     "nodemailer": "^10.5.0",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode-terminal": "^0.12.0",
+    "@pancakeswap/tokens": "0.9.1"
+  },
+  "overrides": {
+    "bn.js": "^5.2.5",
+    "stream-json": "^3.9.0",
+    "uuid": "^11.1.1",
+    "ws": "^8.23.1",
+    "viem": "^2.58.8",
+    "@solana/buffer-layout-utils": "0.3.0",
+    "@solana/spl-token": "0.4.15",
+    "@solana/spl-token-group": "0.0.7",
+    "@solana/spl-token-metadata": "0.1.6",
+    "@solana/web3.js": "1.99.0"
   }
 }
