@@ -25,7 +25,7 @@ jobs:
         run: |
           npm audit --json > /tmp/cybra-root-audit.json || true
           npm audit --prefix openid --json > /tmp/cybra-openid-audit.json || true
-          node -e 'for (const file of ["/tmp/cybra-root-audit.json", "/tmp/cybra-openid-audit.json"]) { const a=require(file); console.log("\\n"+file); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name+" | "+v.severity+" | direct="+v.isDirect+" | fix="+JSON.stringify(v.fixAvailable)); }'
+          node -e 'for (const file of ["/tmp/cybra-root-audit.json", "/tmp/cybra-openid-audit.json"]) { const a=require(file); console.log("\\n"+file); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,fix:v.fixAvailable,nodes:v.nodes,via:(v.via||[]).map(x=>typeof x==="string"?x:{name:x.name,title:x.title,range:x.range,url:x.url})})); }'
       - run: npm test
       - run: npm run test:syntax
       - name: Check JavaScript syntax across repository
