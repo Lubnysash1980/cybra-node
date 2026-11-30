@@ -26,7 +26,7 @@ if (!JWT_SECRET || JWT_SECRET.length < 32 ||
 fs.mkdirSync(path.dirname(DB), { recursive: true, mode: 0o700 });
 if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]", { mode: 0o600 });
 
-app.use(express.json());
+app.use(express.json({ limit: "16kb" }));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -42,6 +42,7 @@ if (parsedBaseUrl.protocol !== "https:" &&
   throw new Error("BASE_URL must use HTTPS outside localhost");
 }
 const secure = parsedBaseUrl.protocol === "https:";
+const usedOAuthStates = new Map();
 
 function cookie(name, value, maxAge) {
   return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
@@ -55,24 +56,41 @@ function getCookie(req, name) {
 }
 
 function signState(state) {
+  const issuedAt = Date.now().toString();
+  const payload = `${state}.${issuedAt}`;
   const sig = crypto.createHmac("sha256", JWT_SECRET)
-    .update(state).digest("hex");
-  return `${state}.${sig}`;
+    .update(payload).digest("hex");
+  return `${payload}.${sig}`;
 }
 
 function verifyState(value) {
   if (typeof value !== "string") return false;
   const parts = value.split(".");
-  if (parts.length !== 2) return false;
-  const [state, signature] = parts;
-  if (!/^[a-f0-9]{64}$/i.test(state) || !/^[a-f0-9]{64}$/i.test(signature)) {
+  if (parts.length !== 3) return false;
+  const [state, issuedAt, signature] = parts;
+  if (!/^[a-f0-9]{64}$/i.test(state) ||
+      !/^\\d{13}$/.test(issuedAt) ||
+      !/^[a-f0-9]{64}$/i.test(signature)) {
     return false;
   }
+  const age = Date.now() - Number(issuedAt);
+  if (age < -30000 || age > 10 * 60 * 1000) return false;
+  const payload = `${state}.${issuedAt}`;
   const expected = crypto.createHmac("sha256", JWT_SECRET)
-    .update(state).digest();
+    .update(payload).digest();
   const actual = Buffer.from(signature, "hex");
   return actual.length === expected.length &&
     crypto.timingSafeEqual(actual, expected);
+}
+
+function consumeOAuthState(state) {
+  const now = Date.now();
+  for (const [used, expiresAt] of usedOAuthStates) {
+    if (expiresAt <= now) usedOAuthStates.delete(used);
+  }
+  if (usedOAuthStates.has(state)) return false;
+  usedOAuthStates.set(state, now + 10 * 60 * 1000);
+  return true;
 }
 
 function loadUsers() {
@@ -89,7 +107,7 @@ function auth(req, res, next) {
   const token = getCookie(req, "cybra_session");
   try {
     if (!token) throw new Error("No session");
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = jwt.verify(token, JWT_SECRET, { issuer: "cybra-open-id" });
     next();
   } catch {
     res.status(401).json({ error: "Authentication required" });
@@ -106,7 +124,7 @@ app.get("/auth/github", (req, res) => {
 
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", CLIENT_ID);
-  url.searchParams.set("redirect_uri", BASE_URL + "/auth/github/callback");
+  url.searchParams.set("redirect_uri", new URL("/auth/github/callback", BASE_URL).toString());
   url.searchParams.set("scope", "read:user user:email");
   url.searchParams.set("state", state);
 
@@ -120,7 +138,7 @@ app.get("/auth/github/callback", async (req, res) => {
 
     if (typeof state !== "string" || !stateCookie ||
         !verifyState(stateCookie) ||
-        stateCookie.split(".")[0] !== state) {
+        stateCookie.split(".")[0] !== state || !consumeOAuthState(state)) {
       return res.status(403).send("Invalid OAuth state");
     }
 
@@ -143,7 +161,8 @@ app.get("/auth/github/callback", async (req, res) => {
           client_id: CLIENT_ID,
           client_secret: CLIENT_SECRET,
           code: req.query.code
-        })
+        }),
+        signal: AbortSignal.timeout(10000)
       }
     );
 
@@ -161,7 +180,8 @@ app.get("/auth/github/callback", async (req, res) => {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "CYBRA-OPEN-ID"
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!githubResponse.ok) {
