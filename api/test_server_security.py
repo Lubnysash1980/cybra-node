@@ -56,5 +56,56 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertIn('if user["sub"] not in (r.hget(key, "rider"), r.hget(key, "driver")):', SOURCE)
 
 
+    def test_registration_fails_before_creating_an_account_without_otp_delivery(self):
+        register = FUNCTIONS["register"]
+        nodes = list(register.body)
+        guard_index = next(
+            i for i, node in enumerate(nodes)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.UnaryOp)
+            and isinstance(node.test.op, ast.Not)
+            and isinstance(node.test.operand, ast.Name)
+            and node.test.operand.id == "DEV_OTP_ENABLED"
+        )
+        write_index = next(
+            i for i, node in enumerate(nodes)
+            if any(
+                isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Attribute)
+                and child.func.attr == "hset"
+                for child in ast.walk(node)
+            )
+        )
+        self.assertLess(guard_index, write_index)
+
+    def test_price_negotiation_is_scoped_to_ride_participants(self):
+        self.assertIn("def require_ride_participant", SOURCE)
+        for name in ("price_offer", "price_counter", "price_accept", "price_negotiate"):
+            with self.subTest(endpoint=name):
+                self.assertTrue(
+                    any(
+                        isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id == "require_ride_participant"
+                        for node in ast.walk(FUNCTIONS[name])
+                    ),
+                    name,
+                )
+
+    def test_price_acceptance_uses_authenticated_identity_not_request_claim(self):
+        fn = ast.get_source_segment(SOURCE, FUNCTIONS["price_accept"])
+        self.assertIn('"accepted_by", user["sub"]', fn)
+        self.assertNotIn('"accepted_by", body.who', fn)
+
+    def test_price_suggestion_bounds_distance(self):
+        fn = FUNCTIONS["price_suggest"]
+        self.assertTrue(any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "Query"
+            for node in ast.walk(fn)
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
