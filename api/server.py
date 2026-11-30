@@ -104,6 +104,15 @@ def push_event(etype: str, data: dict, src: str = "api"):
     r.rpush("cybra:taxi:events", json.dumps(ev, ensure_ascii=False))
     return ev["id"]
 
+def require_ride_participant(ride_id: str, user: dict) -> dict:
+    """Load a ride and ensure the authenticated user is one of its participants."""
+    ride = r.hgetall(f"cybra:taxi:ride:{ride_id}")
+    if not ride:
+        raise HTTPException(404, "ride not found")
+    if user.get("sub") not in (ride.get("rider"), ride.get("driver")):
+        raise HTTPException(403, "not a participant in this ride")
+    return ride
+
 # ═══════════════ MODELS ═══════════════
 class RegisterIn(BaseModel):
     phone: str = Field(..., min_length=5, max_length=20)
@@ -210,13 +219,14 @@ def state_100(user: dict = Depends(current_user)):
 # ═══════════════ AUTH ═══════════════
 @app.post("/api/auth/register", tags=["auth"])
 def register(body: RegisterIn):
+    # Fail before writing any account data when no OTP delivery provider exists.
+    if not DEV_OTP_ENABLED:
+        raise HTTPException(503, "OTP delivery is not configured; development OTP is disabled")
     key = f"cybra:user:{body.phone}"
     if r.exists(key):
         raise HTTPException(400, "already registered")
-    r.hset(key, mapping={"phone": body.phone, "role": body.role, "created": now_iso()})
-    if not DEV_OTP_ENABLED:
-        raise HTTPException(503, "OTP delivery is not configured; development OTP is disabled")
     dev_code = f"{secrets.randbelow(1_000_000):06d}"
+    r.hset(key, mapping={"phone": body.phone, "role": body.role, "created": now_iso()})
     r.setex(f"cybra:otp:{body.phone}", 300, dev_code)
     return {"status": "registered", "dev_otp": dev_code, "note": "development-only OTP"}
 
@@ -426,6 +436,11 @@ def wallet_balance(addr: str, user: dict = Depends(current_user)):
 # ═══════════════ PRICE ═══════════════
 @app.post("/api/price/offer", tags=["price"])
 def price_offer(body: PriceOfferIn, user: dict = Depends(current_user)):
+    ride = require_ride_participant(body.ride_id, user)
+    if ride.get("rider") != user["sub"]:
+        raise HTTPException(403, "only the rider can make the initial offer")
+    if ride.get("status") not in ("created", "accepted"):
+        raise HTTPException(400, "price negotiation is closed for this ride")
     r.hset(f"cybra:taxi:price:negotiate:{body.ride_id}",
            "client_offer", str(body.amount))
     push_event("price.offered", body.dict(), "api")
@@ -433,6 +448,11 @@ def price_offer(body: PriceOfferIn, user: dict = Depends(current_user)):
 
 @app.post("/api/price/counter", tags=["price"])
 def price_counter(body: PriceOfferIn, user: dict = Depends(current_user)):
+    ride = require_ride_participant(body.ride_id, user)
+    if not ride.get("driver") or ride.get("driver") != user["sub"]:
+        raise HTTPException(403, "only the assigned driver can counter")
+    if ride.get("status") not in ("accepted", "in_progress"):
+        raise HTTPException(400, "price negotiation is closed for this ride")
     r.hset(f"cybra:taxi:price:negotiate:{body.ride_id}",
            "driver_ask", str(body.amount))
     push_event("price.countered", body.dict(), "api")
@@ -440,24 +460,32 @@ def price_counter(body: PriceOfferIn, user: dict = Depends(current_user)):
 
 @app.post("/api/price/accept", tags=["price"])
 def price_accept(body: PriceAcceptIn, user: dict = Depends(current_user)):
+    require_ride_participant(body.ride_id, user)
+    # Never trust the caller-supplied "who" field as an identity claim.
     r.hset(f"cybra:taxi:price:negotiate:{body.ride_id}",
-           "accepted_by", body.who)
-    push_event("price.accepted", body.dict(), "api")
+           "accepted_by", user["sub"])
+    push_event("price.accepted", {"ride_id": body.ride_id, "accepted_by": user["sub"]}, "api")
     return {"status": "accepted"}
 
 @app.post("/api/price/per_km", tags=["price"])
 def price_per_km(body: PerKmIn, user: dict = Depends(current_user)):
+    role = user.get("role")
+    if role == "rider" and body.who != "client":
+        raise HTTPException(403, "riders can only update the client rate")
+    if role == "driver" and body.who != "driver":
+        raise HTTPException(403, "drivers can only update the driver rate")
     r.hset("cybra:taxi:price:perkm", body.who, str(body.price))
-    push_event("price.per_km", body.dict(), "api")
+    push_event("price.per_km", {"who": body.who, "price": body.price, "user": user["sub"]}, "api")
     return {"status": "ok", "who": body.who, "price": body.price}
 
 @app.get("/api/price/suggest", tags=["price"])
-def price_suggest(km: float = 5.0):
+def price_suggest(km: float = Query(5.0, gt=0, le=1000)):
     base = round(km * 15, 2)
     return {"km": km, "low": round(base*0.8, 2), "base": base, "high": round(base*1.2, 2)}
 
 @app.get("/api/price/negotiate/{rid}", tags=["price"])
-def price_negotiate(rid: str):
+def price_negotiate(rid: str, user: dict = Depends(current_user)):
+    require_ride_participant(rid, user)
     return r.hgetall(f"cybra:taxi:price:negotiate:{rid}")
 
 # ═══════════════ AI MATCH ═══════════════
@@ -563,5 +591,5 @@ if __name__ == "__main__":
     print(f"  commission: {COMMISSION_PCT}%")
     print(f"  redis:   {REDIS_HOST}:{REDIS_PORT}")
     print(f"  modules: {CYBRA/'modules'}")
-    print(f"  jwt_secret: {'[saved]' if os.environ.get('CYBRA_JWT_SECRET') else '[RANDOM — set env to persist]'}")
+    print("  jwt_secret: [configured]")
     uvicorn.run("server:app", host="0.0.0.0", port=port, reload=False)
