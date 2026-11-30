@@ -432,7 +432,7 @@ def wallet_connect(body: WalletIn, user: dict = Depends(current_user)):
             raise ValueError("invalid recovery id")
         message_bytes = message.encode("utf-8")
         message_hash = keccak(
-            b"\\x19Ethereum Signed Message:\\n"
+            b"\x19Ethereum Signed Message:\n"
             + str(len(message_bytes)).encode("ascii")
             + message_bytes
         )
