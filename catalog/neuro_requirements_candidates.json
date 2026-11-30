@@ -1,6 +1,6 @@
 {
   "schema": "cybra.neuro.requirements-candidates.v1",
-  "notice": "Historical names verified; proposed requirements are not approved for generation. Check existing functionality before creating.",
+  "notice": "Historical names verified. User requested generation of seven demo implementations; full runtime and original scope remain unverified.",
   "candidates": [
     {
       "catalogId": "legacy-025",
@@ -10,7 +10,7 @@
       "proposedPaths": [
         "modules/module_25_address_book/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -21,7 +21,7 @@
       "proposedPaths": [
         "modules/module_26_qr_codes/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -32,7 +32,7 @@
       "proposedPaths": [
         "modules/module_27_telegram_bot/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -43,7 +43,7 @@
       "proposedPaths": [
         "modules/module_28_export/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -54,7 +54,7 @@
       "proposedPaths": [
         "modules/module_29_backup/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -65,7 +65,7 @@
       "proposedPaths": [
         "modules/module_34_doc_scanner/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     },
     {
@@ -76,7 +76,7 @@
       "proposedPaths": [
         "modules/module_35_cybra_guardian/main.py"
       ],
-      "status": "requirements_review",
+      "status": "demo_source_created_pending_ci",
       "autoApply": false
     }
   ]

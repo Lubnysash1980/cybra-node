@@ -7,9 +7,9 @@
     "target": 500,
     "unallocatedSlots": 316,
     "actions": {
-      "validate_existing_handler": 140,
+      "validate_existing_handler": 147,
       "manual_signing_review": 2,
-      "identify_requirements_before_creation": 17,
+      "identify_requirements_before_creation": 10,
       "inspect_existing_and_wire": 4,
       "compile_and_test_only": 14,
       "validate_module": 7
@@ -383,16 +383,14 @@
       "catalogId": "legacy-025",
       "name": "Address Book (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_25_address_book/main.py",
+      "existingCandidate": "modules/module_25_address_book/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -401,16 +399,14 @@
       "catalogId": "legacy-026",
       "name": "QR Codes (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_26_qr_codes/main.py",
+      "existingCandidate": "modules/module_26_qr_codes/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -419,16 +415,14 @@
       "catalogId": "legacy-027",
       "name": "Telegram Bot (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_27_telegram_bot/main.py",
+      "existingCandidate": "modules/module_27_telegram_bot/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -437,16 +431,14 @@
       "catalogId": "legacy-028",
       "name": "Export (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_28_export/main.py",
+      "existingCandidate": "modules/module_28_export/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -455,16 +447,14 @@
       "catalogId": "legacy-029",
       "name": "Backup (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_29_backup/main.py",
+      "existingCandidate": "modules/module_29_backup/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -533,16 +523,14 @@
       "catalogId": "legacy-034",
       "name": "Doc Scanner (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_34_doc_scanner/main.py",
+      "existingCandidate": "modules/module_34_doc_scanner/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -551,16 +539,14 @@
       "catalogId": "legacy-035",
       "name": "CYBRA Guardian (історичний план)",
       "type": "legacy-menu-action",
-      "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
-      "existingCandidate": null,
-      "action": "identify_requirements_before_creation",
+      "source": "modules/module_35_cybra_guardian/main.py",
+      "existingCandidate": "modules/module_35_cybra_guardian/main.py",
+      "action": "validate_existing_handler",
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Confirm purpose and existing implementation before generation",
-        "Reject duplicate IDs and paths",
-        "Stage any new Python code for review",
-        "Validate TUI and web catalog mapping"
+        "Run candidate regression tests",
+        "Review demo scope and complete TUI integration separately"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
