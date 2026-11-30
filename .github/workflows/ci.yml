@@ -5,11 +5,9 @@ on:
     branches: [main, "repair/**"]
   pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
   test:
@@ -20,45 +18,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Inspect PancakeSwap token package dependency metadata
-        run: |
-          npm view @pancakeswap/tokens@0.10.1 dependencies --json
-          npm view @pancakeswap/tokens@0.9.1 dependencies --json
-          npm view @pancakeswap/token-lists-next versions --json || true
-      - name: Synchronize lockfiles with declared dependencies
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit
-          npm install --prefix openid --package-lock-only --ignore-scripts --no-audit
-      - name: Apply non-breaking dependency security updates
-        run: |
-          npm audit fix --package-lock-only || true
-          npm audit fix --prefix openid --package-lock-only || true
       - run: npm ci
-      - name: Commit synchronized lockfiles to repair branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/repair/repo-audit-20261130'
-        run: |
-          if ! git diff --quiet -- package-lock.json openid/package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json openid/package-lock.json
-            git commit -m "chore: synchronize npm lockfiles"
-            git push origin HEAD:repair/repo-audit-20261130
-            curl --fail-with-body -sS -X POST \
-              -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "Accept: application/vnd.github+json" \
-              https://api.github.com/repos/Lubnysash1980/cybra-node/actions/workflows/ci.yml/dispatches \
-              -d '{"ref":"repair/repo-audit-20261130"}'
-          fi
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Preserve dependency repair lockfiles for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: cybra-dependency-repair-lockfiles
-          path: |
-            package-lock.json
-            openid/package-lock.json
-          if-no-files-found: error
       - name: Report npm dependency vulnerabilities
         run: |
           npm audit --json > /tmp/cybra-root-audit.json || true
