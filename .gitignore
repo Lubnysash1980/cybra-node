@@ -17,6 +17,8 @@ api_jwt_secret.txt
 state/api_jwt_secret.txt
 
 # Runtime data and generated output
+openid/data/users.json
+openid/data/*.tmp
 runtime/
 logs/
 *.log
