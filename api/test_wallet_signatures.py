@@ -12,7 +12,7 @@ from fastapi import HTTPException
 def sign_personal_message(private_key, message):
     raw = message.encode("utf-8")
     digest = keccak(
-        b"\\x19Ethereum Signed Message:\\n"
+        b"\x19Ethereum Signed Message:\n"
         + str(len(raw)).encode("ascii")
         + raw
     )
