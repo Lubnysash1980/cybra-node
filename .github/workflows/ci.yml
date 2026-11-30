@@ -21,3 +21,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:syntax
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q api
+      - run: python -m unittest discover -s api -p 'test_*.py'
