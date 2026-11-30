@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only source diagnostics. Never imports or executes the legacy modules."""
+"""Read-only source diagnostics and fixed, reviewed report entrypoints."""
 import argparse
 import json
+import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,11 +30,23 @@ def inspect(number, root=ROOT):
         result["syntax"] = "unavailable"
     return result
 
+def report(number):
+    result = inspect(number)
+    if result["syntax"] != "pass" or number == 160:
+        return result
+    path = ROOT / SOURCES[number]
+    spec = importlib.util.spec_from_file_location("cybra_legacy_report", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    result["diagnostic"] = module.diagnose() if number == 163 else module.report(ROOT)
+    result["runtime"] = "read_only_report"
+    return result
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("number", type=int, choices=sorted(SOURCES))
     args = parser.parse_args()
-    result = inspect(args.number)
+    result = report(args.number)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["syntax"] == "pass" else 1
 

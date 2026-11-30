@@ -2,7 +2,7 @@
   "schema": "cybra.menu-handler-audit.v1",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "e4f3eb639b3c1cc4e782109cd971d8992ee8d15d"
+    "blobSha": "285bb1bd4c0b0bad683e4eee6595da1b793f4a51"
   },
   "summary": {
     "menu_items": 150,
@@ -727,7 +727,7 @@
     {
       "id": 160,
       "handlerStatus": "static_script_present",
-      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+      "handlerEvidence": "bin/fidic-menu.sh"
     },
     {
       "id": 161,

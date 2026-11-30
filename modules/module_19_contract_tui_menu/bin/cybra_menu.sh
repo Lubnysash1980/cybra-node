@@ -781,7 +781,7 @@ print_menu() {
     printf '  🟢 %s[151]%s Створити чернетку Ad Contract\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[152]%s План відкату EVO (read-only)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[154]%s Менеджер посилань (Тунель)\n' "$C_BOLD" "$C_RESET"
-    printf '  🟡 %s[160]%s FIDIC Контракти — діагностика (read-only)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[160]%s FIDIC Контракти — локальні чернетки\n' "$C_BOLD" "$C_RESET"
     printf '  🟡 %s[161]%s EvoSafe (3%) — діагностика (read-only)\n' "$C_BOLD" "$C_RESET"
     printf '  🟡 %s[162]%s Absolute State — діагностика (read-only)\n' "$C_BOLD" "$C_RESET"
     printf '  🟡 %s[163]%s 7 Levels — діагностика (read-only)\n' "$C_BOLD" "$C_RESET"
@@ -1154,7 +1154,7 @@ while true; do
         152) bash "$HOME/CYBRA/modules/module_152_rollback_evo/main.sh" ;;
         154) bash "$HOME/CYBRA/bin/cybra-link-manager.sh" ;;
         79) action_watchdog ;;
-        160) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 160; read -r _ ;;
+        160) bash "$HOME/CYBRA/bin/fidic-menu.sh" ;;
         161) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 161; read -r _ ;;
         162) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 162; read -r _ ;;
         163) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 163; read -r _ ;;

@@ -4,7 +4,7 @@
   "branch": "feature/neuro-program-creation-20261201",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "e4f3eb639b3c1cc4e782109cd971d8992ee8d15d"
+    "blobSha": "285bb1bd4c0b0bad683e4eee6595da1b793f4a51"
   },
   "generatedAt": "2026-12-01",
   "totalDisplayedItems": 150,
@@ -1135,11 +1135,11 @@
     },
     {
       "id": 160,
-      "name": "FIDIC Контракти — діагностика (read-only)",
-      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/legacy_status.py\" 160; read -r _",
+      "name": "FIDIC Контракти — локальні чернетки",
+      "handler": "bash \"$HOME/CYBRA/bin/fidic-menu.sh\"",
       "status": "dispatch-wired-unverified",
       "handlerStatus": "static_script_present",
-      "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+      "handlerEvidence": "bin/fidic-menu.sh"
     },
     {
       "id": 161,

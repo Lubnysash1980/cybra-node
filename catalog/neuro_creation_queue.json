@@ -381,7 +381,7 @@
     {
       "id": "NEURO-CATALOG-legacy-025",
       "catalogId": "legacy-025",
-      "name": "Модуль 25",
+      "name": "Address Book (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -393,12 +393,13 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-026",
       "catalogId": "legacy-026",
-      "name": "Модуль 26",
+      "name": "QR Codes (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -410,12 +411,13 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-027",
       "catalogId": "legacy-027",
-      "name": "Модуль 27",
+      "name": "Telegram Bot (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -427,12 +429,13 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-028",
       "catalogId": "legacy-028",
-      "name": "Модуль 28",
+      "name": "Export (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -444,12 +447,13 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-029",
       "catalogId": "legacy-029",
-      "name": "Модуль 29",
+      "name": "Backup (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -461,7 +465,8 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-030",
@@ -526,7 +531,7 @@
     {
       "id": "NEURO-CATALOG-legacy-034",
       "catalogId": "legacy-034",
-      "name": "Модуль 34",
+      "name": "Doc Scanner (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -538,12 +543,13 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-035",
       "catalogId": "legacy-035",
-      "name": "Модуль 35",
+      "name": "CYBRA Guardian (історичний план)",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": null,
@@ -555,7 +561,8 @@
         "Reject duplicate IDs and paths",
         "Stage any new Python code for review",
         "Validate TUI and web catalog mapping"
-      ]
+      ],
+      "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-036",
@@ -2439,7 +2446,7 @@
     {
       "id": "NEURO-CATALOG-legacy-160",
       "catalogId": "legacy-160",
-      "name": "FIDIC Контракти — діагностика (read-only)",
+      "name": "FIDIC Контракти — локальні чернетки",
       "type": "legacy-menu-action",
       "source": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh @ 22b63edc272359891ddcf4d2b81c0026b615c483",
       "existingCandidate": "bin/fidic-engine.py",
@@ -2447,8 +2454,8 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Read-only diagnostic entry wired; verify underlying source and runtime separately",
-        "No automatic execution or deployment"
+        "Review local draft creation and structural validation",
+        "No automatic signing, payment or deployment"
       ]
     },
     {

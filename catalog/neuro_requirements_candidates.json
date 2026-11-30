@@ -1,0 +1,83 @@
+{
+  "schema": "cybra.neuro.requirements-candidates.v1",
+  "notice": "Historical names verified; proposed requirements are not approved for generation. Check existing functionality before creating.",
+  "candidates": [
+    {
+      "catalogId": "legacy-025",
+      "name": "Address Book",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Local test contact labels and synthetic entries only; validate input, search and export without reading private contacts or wallet secrets.",
+      "proposedPaths": [
+        "modules/module_25_address_book/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-026",
+      "name": "QR Codes",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Encode user-provided plain text locally as a QR image; no automatic opening of links or signing; test against fixed public fixtures.",
+      "proposedPaths": [
+        "modules/module_26_qr_codes/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-027",
+      "name": "Telegram Bot",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Offline command routing and response formatting using mock messages; no network, credentials or personal data in tests.",
+      "proposedPaths": [
+        "modules/module_27_telegram_bot/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-028",
+      "name": "Export",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Export explicitly selected non-sensitive demo records to JSON or CSV with schema validation; no automatic upload.",
+      "proposedPaths": [
+        "modules/module_28_export/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-029",
+      "name": "Backup",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Create and verify an archive of explicitly selected non-sensitive demo files; no restore, credentials or deletion.",
+      "proposedPaths": [
+        "modules/module_29_backup/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-034",
+      "name": "Doc Scanner",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Process explicitly provided test images locally and return a document metadata report; no automatic uploads or claims of OCR accuracy.",
+      "proposedPaths": [
+        "modules/module_34_doc_scanner/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    },
+    {
+      "catalogId": "legacy-035",
+      "name": "CYBRA Guardian",
+      "source": "modules/module_121_parlament/catalog/default.json",
+      "proposedRequirements": "Read-only local health report using synthetic telemetry, with review recommendations and no process control. Compare existing module_120_ai_guardian first.",
+      "proposedPaths": [
+        "modules/module_35_cybra_guardian/main.py"
+      ],
+      "status": "requirements_review",
+      "autoApply": false
+    }
+  ]
+}
