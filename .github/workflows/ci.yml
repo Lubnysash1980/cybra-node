@@ -18,7 +18,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Apply non-breaking npm security updates to lockfiles
+        run: |
+          npm audit fix --package-lock-only || true
+          npm audit fix --prefix openid --package-lock-only || true
       - run: npm ci
+      - name: Preserve dependency repair lockfiles for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: cybra-dependency-repair-lockfiles
+          path: |
+            package-lock.json
+            openid/package-lock.json
+          if-no-files-found: error
       - name: Report npm dependency vulnerabilities
         run: |
           npm audit --json > /tmp/cybra-root-audit.json || true
