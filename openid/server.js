@@ -69,7 +69,7 @@ function verifyState(value) {
   if (parts.length !== 3) return false;
   const [state, issuedAt, signature] = parts;
   if (!/^[a-f0-9]{64}$/i.test(state) ||
-      !/^\\d{13}$/.test(issuedAt) ||
+      !/^\d{13}$/.test(issuedAt) ||
       !/^[a-f0-9]{64}$/i.test(signature)) {
     return false;
   }
