@@ -33,6 +33,11 @@ const configuredApps = [
     { name: 'cybra-ctl-v2',     script: `${CYBRA}/cybra-controller-v2.sh`,                 interpreter: 'bash', max_memory_restart: '50M', autorestart: true },
 ];
 
+const missingApps = configuredApps.filter((app) => app.script !== 'redis-server' && !fs.existsSync(app.script));
+if (process.env.CYBRA_STRICT_PM2 === '1' && missingApps.length) {
+  throw new Error('Missing PM2 entrypoints: ' + missingApps.map(app => app.name + ': ' + app.script).join(', '));
+}
+
 const apps = configuredApps.filter((app) => {
   const exists = app.script === 'redis-server' || fs.existsSync(app.script);
   if (!exists) {
