@@ -25,6 +25,26 @@ Recovery attempts are bounded at three. Exhausted or malformed retry metadata is
 
 The cycle controller is diagnostic/queue-building only. It does not approve proposals, change source files, rewrite the EVO baseline, perform wallet/contract actions, or restart PM2. A source fix must pass through NEURO staging and Parliament approval.
 
+## New program creation (review only)
+
+Create new Python files without modifying the repository's live source:
+
+```bash
+python3 modules/module_500_neuro/neuro.py create --task "Create a read-only system monitor returning JSON" modules/module_system_monitor/main.py
+```
+
+Set OPENAI_API_KEY securely in the environment before a real API request.
+The create command accepts one to eight explicit Python paths, rejects existing files,
+validates returned paths and syntax, and stages a manifest, hashes, and diff.
+The status is creation_review_only; generated code is not executed, submitted to Parliament,
+or applied. Runtime verification and approved creation are separate future gates.
+
+Offline regression tests:
+
+```bash
+python3 -m unittest discover -s modules/module_500_neuro -p test_neuro.py -v
+```
+
 ## Approved apply sequence
 
 1. Generate and stage a patch:
@@ -38,7 +58,7 @@ NEURO owns the Golden Dump, changed-file/full-suite tests, EVO 3% gate, explicit
 
 ## Existing safeguards and limits
 
-- Only existing source files under `modules/module_*/` can be changed by NEURO.
+- The approved apply sequence supports existing source files only. New Python files are supported in review-only creation staging.
 - No secrets, configs, wallet files, user data, PM2 state, or arbitrary paths.
 - No automatic merge to main.
 - The coordinator does not claim a cycle is complete unless its audit, operability controllers, executor plan, Task Engine, Git index, and 3% gate all pass.
