@@ -235,7 +235,26 @@ def sample() -> dict:
     return data
 
 
+def diagnose() -> dict:
+    """Measure current resources without changing state, tasks or PM2."""
+    ram, cpu, disk = read_ram_pct(), read_cpu_pct(), read_disk_pct()
+    workload, available = read_workload_bytes(), read_available_ram_bytes()
+    ratio = min(100.0, workload / available * 100.0) if workload is not None and available and available > 0 else None
+    desired, pressure = classify_complexity(ram, cpu, disk, ratio)
+    return {"mode": "read_only", "recommended_level": desired,
+            "level_name": LEVELS[desired]["name"], "pressure_pct": pressure,
+            "ram_pct": ram, "cpu_pct": cpu, "disk_pct": disk, "workload_pct": ratio,
+            "state_changed": False, "pm2_changed": False}
+
+
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--diagnose", action="store_true")
+    args = parser.parse_args()
+    if args.diagnose:
+        print(json.dumps(diagnose(), ensure_ascii=False, indent=2))
+        return
     log("7-level adaptive complexity monitor started")
     while True:
         try:

@@ -6,6 +6,9 @@ on:
       - 'catalog/contracts.json'
       - 'catalog/neuro_creation_queue.json'
       - 'catalog/index.html'
+      - 'bin/fidic-engine.py'
+      - 'bin/fidic-menu.sh'
+      - 'bin/cybra-7levels-pm2.py'
       - 'bin/cybra-evo-safe.py'
       - 'bin/cybra-absolute-state.py'
       - 'readiness/true100_manifest.json'
@@ -16,6 +19,9 @@ on:
       - 'catalog/contracts.json'
       - 'catalog/neuro_creation_queue.json'
       - 'catalog/index.html'
+      - 'bin/fidic-engine.py'
+      - 'bin/fidic-menu.sh'
+      - 'bin/cybra-7levels-pm2.py'
       - 'bin/cybra-evo-safe.py'
       - 'bin/cybra-absolute-state.py'
       - 'readiness/true100_manifest.json'
@@ -40,7 +46,7 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$auth"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 --no-recurse-submodules "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
-          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro catalog/contracts.json catalog/neuro_creation_queue.json catalog/index.html bin/cybra-evo-safe.py bin/cybra-absolute-state.py readiness/true100_manifest.json
+          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro catalog/contracts.json catalog/neuro_creation_queue.json catalog/index.html bin/fidic-engine.py bin/fidic-menu.sh bin/cybra-7levels-pm2.py bin/cybra-evo-safe.py bin/cybra-absolute-state.py readiness/true100_manifest.json
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
@@ -53,5 +59,9 @@ jobs:
         run: python -m unittest discover -s modules/module_500_neuro -p test_catalog_queue.py -v
       - name: Legacy diagnostic regression
         run: python -m unittest discover -s modules/module_500_neuro -p test_legacy_repair.py -v
+      - name: FIDIC and Seven Levels regression
+        run: |
+          bash -n bin/fidic-menu.sh
+          python -m unittest discover -s modules/module_500_neuro -p test_fidic_levels.py -v
       - name: Offline generation regression
         run: python -m unittest discover -s modules/module_500_neuro -p test_neuro.py -v
