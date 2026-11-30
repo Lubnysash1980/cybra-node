@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Regenerate lockfile for reviewed overrides
+        run: npm install --package-lock-only --ignore-scripts --no-fund
       - name: Apply compatible security updates only
         run: npm audit fix --no-fund || true
       - name: Report remaining advisories
