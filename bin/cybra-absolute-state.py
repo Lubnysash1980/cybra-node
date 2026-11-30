@@ -1,111 +1,45 @@
 #!/usr/bin/env python3
-import os, time, subprocess, json, uuid
+"""Absolute State: read-only evidence report, not live runtime telemetry."""
+import json
+import os
+import sys
 from pathlib import Path
-from datetime import datetime, timezone
 
-HOME = Path(os.environ["HOME"])
-CYBRA = HOME / "CYBRA"
-LOG = CYBRA / "logs/absolute_state.log"
-TASKS_DIR = CYBRA / "parliament_core/tasks"
-STATE_HISTORY = CYBRA / "state/state_history.json"
+ROOT = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[1])).resolve()
+METRIC = "verified_required_manifest_percent"
 
-def log(msg):
-    t = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with open(LOG, "a") as f: f.write(f"[{t}] {msg}\n")
-    print(f"[{t}] {msg}")
-
-def run(cmd):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
-    except: return None
-
-def get_100_percent_state():
-    """Визначає, чи система в ідеальному стані."""
-    issues = []
-    score = 100.0
-
-    # 1. Перевірка PM2 процесів (Ядро)
-    out = run("pm2 jlist")
-    if out and out.returncode == 0:
-        try:
-            procs = json.loads(out.stdout)
-            # Шукаємо завислі процеси (errored або stopped)
-            for p in procs:
-                if p["pm2_env"]["status"] in ["errored", "stopped"]:
-                    issues.append(f"Процес {p['name']} впав ({p['pm2_env']['status']})")
-                    score -= 20
-        except: pass
-    else:
-        issues.append("PM2 daemon не відповідає")
-        score -= 50
-
-    # 2. Перевірка FIDIC (чи не зламалися контракти)
-    fidic_dir = CYBRA / "data/fidic"
-    if fidic_dir.exists():
-        for f in fidic_dir.glob("*.json"):
-            if run(f"python3 -m json.tool {f}").returncode != 0:
-                issues.append(f"FIDIC контракт {f.name} пошкоджено")
-                score -= 10
-
-    return score, issues
-
-def create_task(action, issue):
-    """Створює задачу для екзекутора."""
-    task_id = f"TASK-{uuid.uuid4().hex[:6]}"
-    task_file = TASKS_DIR / f"{task_id}.json"
-    task_data = {
-        "id": task_id,
-        "action": action,
-        "issue": issue,
-        "created": datetime.now(timezone.utc).isoformat(),
-        "status": "PENDING"
-    }
-    task_file.write_text(json.dumps(task_data, indent=2))
-    log(f"📝 Створено задачу {task_id}: {action} (Причина: {issue})")
-
-def auto_heal(issue):
-    """Автоматичне виправлення простих проблем."""
-    if "впав" in issue:
-        log(f"🔧 Auto-Heal: Перезапуск процесу...")
-        log("⚠️ Перезапуск (ігноровано, ми всередині Моноліту)")
-    elif "не відповідає" in issue:
-        log("🔧 Auto-Heal: Підняття PM2...")
-        log("⚠️ Resurrect (ігноровано)")
+def report(root=ROOT):
+    path = root / "readiness/true100_manifest.json"
+    try:
+        if path.is_symlink() or path.parent.is_symlink() or path.stat().st_size > 2_000_000:
+            raise ValueError("invalid manifest path or size")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        items = [i for group in data["workstreams"] for i in group["items"]]
+        ids = [i["id"] for i in items]
+        if len(set(ids)) != len(ids) or any(type(i["required"]) is not bool for i in items):
+            raise ValueError("invalid item IDs or required flags")
+        allowed = {"verified", "partial", "blocked", "not_started", "unverified"}
+        if any(i["status"] not in allowed or
+               (i["status"] == "verified" and not i.get("evidence")) for i in items):
+            raise ValueError("invalid status or missing evidence")
+        required = [i for i in items if i["required"]]
+        if not required:
+            raise ValueError("no required items")
+        verified = sum(i["status"] == "verified" for i in required)
+        return {"metric": METRIC, "status": "manifest_report_only",
+                "score": round(100 * verified / len(required), 2),
+                "verified": verified, "required": len(required),
+                "runtime_verified": False, "true100": False,
+                "blockers": [i["id"] for i in required if i["status"] != "verified"]}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {"metric": METRIC, "status": "blocked_manifest",
+                "score": None, "runtime_verified": False, "true100": False,
+                "error": type(exc).__name__}
 
 def main():
-    log("=== АБСОЛЮТНИЙ ТРЕКЕР СТАНУ ЗАПУЩЕНО ===")
-    if not STATE_HISTORY.exists():
-        STATE_HISTORY.write_text('{"history": [], "baseline": 100.0}')
-
-    while True:
-        try:
-            score, issues = get_100_percent_state()
-            
-            # Записуємо історію
-            state = json.loads(STATE_HISTORY.read_text())
-            state["history"].append({"time": datetime.now(timezone.utc).isoformat(), "score": score})
-            if len(state["history"]) > 100: state["history"] = state["history"][-100:] # Тримаємо останні 100 записів
-            STATE_HISTORY.write_text(json.dumps(state, indent=2))
-
-            if score < 100.0:
-                log(f"⚠️ ВІДХИЛЕННЯ ВІД 100%! Поточний стан: {score}%")
-                for issue in issues:
-                    log(f"   - {issue}")
-                    auto_heal(issue)
-                    # Даємо задачу екзекутору, якщо автовідновлення не допоможе
-                    create_task("fix_system", issue)
-                
-                # Якщо падіння критичне (менше 90%), робимо відкат
-                if score < 90:
-                    log("🚨 КРИТИЧНИЙ РЕГРЕС (<90%). Відкат до Git Baseline!")
-                    run("git reset --hard HEAD")
-                    log("⚠️ Перезапуск (ігноровано, ми всередині Моноліту)")
-            else:
-                log("✅ СИСТЕМА В 100% СТАНІ. Середовище сприятливе для розвитку.")
-
-        except Exception as e:
-            log(f"❌ ПОМИЛКА ТРЕКЕРА: {e}")
-        
-        time.sleep(30) # Перевірка кожні 30 секунд
+    result = report()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["score"] is not None else 2
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
