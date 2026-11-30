@@ -257,6 +257,10 @@ app.get("/", (req, res) => {
   `);
 });
 
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(`CYBRA OPEN ID listening on 127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, "127.0.0.1", () => {
+    console.log(`CYBRA OPEN ID listening on 127.0.0.1:${PORT}`);
+  });
+}
+
+module.exports = { signState, verifyState, consumeOAuthState };
