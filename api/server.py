@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field
 import jwt
 from jwt.exceptions import InvalidTokenError as JWTError
 import redis
-from eth_account import Account
-from eth_account.messages import encode_defunct
+from eth_keys import keys
+from eth_utils import keccak
 
 # ─── config ───
 CYBRA = Path(os.environ.get("CYBRA", Path.home()/"CYBRA"))
@@ -422,9 +422,28 @@ def wallet_connect(body: WalletIn, user: dict = Depends(current_user)):
         raise HTTPException(401, "wallet challenge missing or expired")
     message = wallet_signing_message(body.address, user["sub"], nonce)
     try:
-        recovered = Account.recover_message(
-            encode_defunct(text=message), signature=body.signature
+        raw_signature = bytes.fromhex(body.signature[2:])
+        if len(raw_signature) != 65:
+            raise ValueError("signature must be 65 bytes")
+        recovery_id = raw_signature[64]
+        if recovery_id >= 27:
+            recovery_id -= 27
+        if recovery_id not in (0, 1):
+            raise ValueError("invalid recovery id")
+        message_bytes = message.encode("utf-8")
+        message_hash = keccak(
+            b"\\x19Ethereum Signed Message:\\n"
+            + str(len(message_bytes)).encode("ascii")
+            + message_bytes
         )
+        signature = keys.Signature(vrs=(
+            recovery_id,
+            int.from_bytes(raw_signature[0:32], "big"),
+            int.from_bytes(raw_signature[32:64], "big"),
+        ))
+        recovered = signature.recover_public_key_from_msg_hash(
+            message_hash
+        ).to_checksum_address()
     except Exception:
         raise HTTPException(401, "invalid wallet signature")
     if recovered.lower() != body.address.lower():
