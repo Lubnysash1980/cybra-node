@@ -1,0 +1,4 @@
+# Runtime dumps can include machine-local symlinks and are not site inputs.
+exclude:
+  - dumps
+  - node_modules
