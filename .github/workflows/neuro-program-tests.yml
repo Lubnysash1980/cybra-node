@@ -3,10 +3,16 @@ on:
   push:
     paths:
       - 'modules/module_500_neuro/**'
+      - 'catalog/contracts.json'
+      - 'catalog/neuro_creation_queue.json'
+      - 'catalog/index.html'
       - '.github/workflows/neuro-program-tests.yml'
   pull_request:
     paths:
       - 'modules/module_500_neuro/**'
+      - 'catalog/contracts.json'
+      - 'catalog/neuro_creation_queue.json'
+      - 'catalog/index.html'
       - '.github/workflows/neuro-program-tests.yml'
   workflow_dispatch:
 permissions:
@@ -28,12 +34,16 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$auth"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 --no-recurse-submodules "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
-          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro
+          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro catalog/contracts.json catalog/neuro_creation_queue.json catalog/index.html
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Syntax check
         run: python -m py_compile modules/module_500_neuro/neuro.py modules/module_500_neuro/test_neuro.py
+      - name: TUI syntax
+        run: bash -n modules/module_500_neuro/main.sh
+      - name: Catalog coverage and queue regression
+        run: python -m unittest discover -s modules/module_500_neuro -p test_catalog_queue.py -v
       - name: Offline generation regression
         run: python -m unittest discover -s modules/module_500_neuro -p test_neuro.py -v
