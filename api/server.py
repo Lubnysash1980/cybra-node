@@ -116,36 +116,36 @@ def require_ride_participant(ride_id: str, user: dict) -> dict:
 # ═══════════════ MODELS ═══════════════
 class RegisterIn(BaseModel):
     phone: str = Field(..., min_length=5, max_length=20)
-    role: str = Field("rider", pattern="^(rider|driver|both)$")
+    role: str = Field("rider", regex="^(rider|driver|both)$")
 
 class LoginIn(BaseModel):
     phone: str
     code: str = Field(..., min_length=4)
 
 class RideIn(BaseModel):
-    pickup: str
-    dropoff: str
+    pickup: str = Field(..., min_length=1, max_length=300)
+    dropoff: str = Field(..., min_length=1, max_length=300)
     km: float = Field(5.0, gt=0, le=1000)
     price: Optional[float] = Field(None, gt=0)
     pickup_lat: Optional[float] = None
     pickup_lon: Optional[float] = None
 
 class MarkerIn(BaseModel):
-    id: str
-    lat: float
-    lon: float
+    id: str = Field(..., min_length=1, max_length=100)
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
     note: str = "order"
 
 class ZoneIn(BaseModel):
-    id: str
-    lat: float
-    lon: float
-    radius: int = 200
-    reason: str = "residential"
+    id: str = Field(..., min_length=1, max_length=100)
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    radius: int = Field(200, ge=1, le=50000)
+    reason: str = Field("residential", max_length=200)
 
 class WalletIn(BaseModel):
-    address: str = Field(..., pattern="^0x[a-fA-F0-9]{40}$")
-    role: str = Field("rider", pattern="^(rider|driver|both)$")
+    address: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
+    role: str = Field("rider", regex="^(rider|driver|both)$")
 
 class PriceOfferIn(BaseModel):
     ride_id: str = Field(..., min_length=1, max_length=100)
@@ -156,8 +156,8 @@ class PriceAcceptIn(BaseModel):
     who: str = "client"
 
 class PerKmIn(BaseModel):
-    who: str = Field("client", pattern="^(client|driver)$")
-    price: float
+    who: str = Field("client", regex="^(client|driver)$")
+    price: float = Field(..., gt=0)
 
 class InterestsIn(BaseModel):
     who: str
@@ -171,15 +171,15 @@ class CommissionIn(BaseModel):
     ride_id: Optional[str] = None
 
 class InstantIn(BaseModel):
-    from_addr: str = Field(..., alias="from")
-    to_addr: str = Field(..., alias="to")
+    from_addr: str = Field(..., alias="from", regex="^0x[a-fA-F0-9]{40}$")
+    to_addr: str = Field(..., alias="to", regex="^0x[a-fA-F0-9]{40}$")
     amount: float = Field(..., gt=0)
     class Config: allow_population_by_field_name = True
 
 class ContractIn(BaseModel):
-    amount: float
-    driver: str
-    rider: str
+    amount: float = Field(..., gt=0)
+    driver: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
+    rider: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
 
 class RatingIn(BaseModel):
     who: str
@@ -187,7 +187,7 @@ class RatingIn(BaseModel):
     comment: str = ""
 
 class I18nIn(BaseModel):
-    lang: str = Field(..., pattern="^(en|uk|es|de|fr|ar|zh)$")
+    lang: str = Field(..., regex="^(en|uk|es|de|fr|ar|zh)$")
 
 class EventIn(BaseModel):
     type: str
