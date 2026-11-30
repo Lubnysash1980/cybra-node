@@ -117,7 +117,7 @@ class WalletSignatureTests(unittest.TestCase):
 
     def test_only_one_driver_can_claim_a_ride(self):
         key = "cybra:taxi:ride:ride-1"
-        self.redis.hashes[key] = {"rider": "rider-1", "driver": "", "status": "created"}
+        self.redis.hashes[key] = {"rider": "rider-1", "status": "created"}
         result = server.accept_ride("ride-1", {"sub": "driver-1", "role": "driver"})
         self.assertEqual(result["status"], "accepted")
         self.assertEqual(self.redis.hashes[key]["driver"], "driver-1")
