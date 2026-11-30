@@ -1,0 +1,41 @@
+name: GitHub Pages source validation
+
+on:
+  push:
+    branches:
+      - fix/pages-remove-termux-symlink-20261130
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pages-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Reject dangling symlinks
+        run: |
+          python - <<'PY'
+          import os
+          broken = []
+          for root, dirs, files in os.walk(".", followlinks=False):
+              for name in dirs + files:
+                  path = os.path.join(root, name)
+                  if os.path.islink(path) and not os.path.exists(path):
+                      broken.append(path)
+          if broken:
+              print("Dangling symlinks:")
+              print("\n".join(broken))
+              raise SystemExit(1)
+          print("All repository symlinks resolve.")
+          PY
+      - name: Build with the same Jekyll action used by GitHub Pages
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
