@@ -3,9 +3,9 @@ const { ethers } = require('ethers');
 const { SignClient } = require('@walletconnect/sign-client');
 const qrcode = require('qrcode-terminal');
 const { input, select, confirm } = require('@inquirer/prompts');
-const { Token } = require('@pancakeswap/swap-sdk-core');
+const { Token, Percent } = require('@pancakeswap/swap-sdk-core');
 const { ChainId } = require('@pancakeswap/chains');
-const { Pool, Position, NonfungiblePositionManager, FeeAmount, nearestUsableTick, Percent } = require('@pancakeswap/v3-sdk');
+const { Pool, Position, NonfungiblePositionManager, FeeAmount, nearestUsableTick } = require('@pancakeswap/v3-sdk');
 
 // ========== КОНСТАНТИ ==========
 const CHAIN_ID = 'eip155:56';
