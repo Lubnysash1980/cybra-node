@@ -9,7 +9,7 @@ const { SignClient } = require('@walletconnect/sign-client');
 const qrcode = require('qrcode-terminal');
 const { select, input, confirm } = require('@inquirer/prompts');
 const { Pool, Position, NonfungiblePositionManager, FeeAmount, nearestUsableTick } = require('@pancakeswap/v3-sdk');
-const { Token } = require('@pancakeswap/swap-sdk-core');
+const { Token, Percent } = require('@pancakeswap/swap-sdk-core');
 const { ChainId } = require('@pancakeswap/chains');
 const { bscTokens } = require('@pancakeswap/tokens');
 
