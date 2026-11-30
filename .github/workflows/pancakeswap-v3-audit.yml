@@ -1,0 +1,32 @@
+name: CYBRA PancakeSwap V3 audit tests
+
+on:
+  push:
+    branches:
+      - feature/pancakeswap-v3-readonly-audit
+  pull_request:
+    branches:
+      - neuro/isolated-development-20261126
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  module-153:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned test dependency
+        run: npm install --no-save --no-package-lock ethers@6.17.0
+      - name: Check module syntax
+        run: node --check modules/module_153_pancakeswap_v3_audit/audit.mjs
+      - name: Run read-only audit unit tests
+        run: node --test modules/module_153_pancakeswap_v3_audit/tests/audit.test.mjs
+      - name: Check launcher shell syntax
+        run: sh -n modules/module_153_pancakeswap_v3_audit/main.sh
