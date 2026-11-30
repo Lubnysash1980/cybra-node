@@ -129,8 +129,8 @@ class RideIn(BaseModel):
     dropoff: str = Field(..., min_length=1, max_length=300)
     km: float = Field(5.0, gt=0, le=1000)
     price: Optional[float] = Field(None, gt=0)
-    pickup_lat: Optional[float] = None
-    pickup_lon: Optional[float] = None
+    pickup_lat: Optional[float] = Field(None, ge=-90, le=90)
+    pickup_lon: Optional[float] = Field(None, ge=-180, le=180)
 
 class MarkerIn(BaseModel):
     id: str = Field(..., min_length=1, max_length=100)
@@ -155,7 +155,7 @@ class PriceOfferIn(BaseModel):
     amount: float = Field(..., gt=0)
 
 class PriceAcceptIn(BaseModel):
-    ride_id: str
+    ride_id: str = Field(..., min_length=1, max_length=100)
     who: str = "client"
 
 class PerKmIn(BaseModel):
@@ -180,6 +180,7 @@ class InstantIn(BaseModel):
     class Config: allow_population_by_field_name = True
 
 class ContractIn(BaseModel):
+    ride_id: str = Field(..., min_length=1, max_length=100)
     amount: float = Field(..., gt=0)
     driver: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
     rider: str = Field(..., regex="^0x[a-fA-F0-9]{40}$")
@@ -258,7 +259,7 @@ def create_ride(body: RideIn, user: dict = Depends(current_user)):
     rid = gen_id("R")
     price = body.price or round(body.km * 15, 2)
     data = {
-        "id": rid, "rider": user["sub"], "driver": None,
+        "id": rid, "rider": user["sub"], "driver": "",
         "pickup": body.pickup, "dropoff": body.dropoff,
         "km": body.km, "price": price, "status": "created",
         "created_at": now_iso(),
@@ -271,7 +272,7 @@ def create_ride(body: RideIn, user: dict = Depends(current_user)):
     return {"ride": data, "event_id": ev}
 
 @app.get("/api/rides", tags=["rides"])
-def list_rides(user: dict = Depends(current_user), limit: int = 20):
+def list_rides(user: dict = Depends(current_user), limit: int = Query(20, ge=1, le=100)):
     ids = r.lrange(f"cybra:taxi:rides:{user['sub']}", -limit, -1)
     return {"count": len(ids), "rides": [r.hgetall(f"cybra:taxi:ride:{i}") for i in ids]}
 
@@ -293,9 +294,15 @@ def get_ride(rid: str, user: dict = Depends(current_user)):
 def accept_ride(rid: str, user: dict = Depends(require_role("driver", "both"))):
     key = f"cybra:taxi:ride:{rid}"
     if not r.exists(key): raise HTTPException(404)
+    if r.hget(key, "rider") == user["sub"]:
+        raise HTTPException(403, "rider cannot accept their own ride")
     cur = r.hget(key, "status")
-    if cur != "created": raise HTTPException(400, f"cannot accept from status={cur}")
-    r.hset(key, mapping={"driver": user["sub"], "status": "accepted", "accepted_at": now_iso()})
+    if cur != "created":
+        raise HTTPException(400, f"cannot accept from status={cur}")
+    # HSETNX arbitrates concurrent driver requests; only one can claim the ride.
+    if not r.hsetnx(key, "driver", user["sub"]):
+        raise HTTPException(409, "ride has already been claimed")
+    r.hset(key, mapping={"status": "accepted", "accepted_at": now_iso()})
     push_event("ride.accepted", {"ride_id": rid, "driver": user["sub"]}, "api")
     return {"status": "accepted", "ride_id": rid}
 
@@ -388,6 +395,26 @@ def map_zones_list():
     return {"zones": r.hgetall("cybra:taxi:map:zones")}
 
 # ═══════════════ WALLET ═══════════════
+def verified_wallet_record(address: str) -> dict:
+    raw = r.hget("cybra:taxi:wallet:data", address)
+    if not raw:
+        raise HTTPException(403, "wallet ownership has not been verified")
+    try:
+        record = json.loads(raw)
+    except (TypeError, ValueError):
+        raise HTTPException(403, "wallet ownership has not been verified")
+    if record.get("verified") is not True or record.get("chain_id") != 56:
+        raise HTTPException(403, "wallet ownership has not been verified on BNB Chain")
+    return record
+
+
+def require_verified_wallet(address: str, user: dict) -> dict:
+    record = verified_wallet_record(address)
+    if record.get("owner") != user.get("sub"):
+        raise HTTPException(403, "wallet is not owned by the authenticated user")
+    return record
+
+
 def wallet_signing_message(address: str, user_id: str, nonce: str) -> str:
     return (
         "CYBRA Wallet Ownership Verification\n"
@@ -487,13 +514,12 @@ def wallet_remove(addr: str, user: dict = Depends(current_user)):
 
 @app.get("/api/wallet/{addr}/balance", tags=["wallet"])
 def wallet_balance(addr: str, user: dict = Depends(current_user)):
-    raw = r.hget("cybra:taxi:wallet:data", addr)
     try:
-        record = json.loads(raw) if raw else {}
-    except (TypeError, ValueError):
-        record = {}
-    if record.get("owner") != user["sub"]:
-        raise HTTPException(404, "wallet not found")
+        require_verified_wallet(addr, user)
+    except HTTPException as exc:
+        if exc.status_code == 403:
+            raise HTTPException(404, "wallet not found")
+        raise
     return {"address": addr,
             "cybra": r.get(f"cybra:wallet:{addr}:cybra") or "0",
             "bnb": r.get(f"cybra:wallet:{addr}:bnb") or "0",
@@ -596,6 +622,7 @@ def payment_commission(body: CommissionIn, user: dict = Depends(current_user)):
 
 @app.post("/api/payment/instant", tags=["payment"])
 def payment_instant(body: InstantIn, user: dict = Depends(current_user)):
+    require_verified_wallet(body.from_addr, user)
     rid = gen_id("PAY")
     r.hset("cybra:taxi:payment:data", rid,
            f"from={body.from_addr},to={body.to_addr},amount={body.amount},status=queued")
@@ -605,6 +632,21 @@ def payment_instant(body: InstantIn, user: dict = Depends(current_user)):
 
 @app.post("/api/payment/contract", tags=["payment"])
 def payment_contract(body: ContractIn, user: dict = Depends(current_user)):
+    ride = require_ride_participant(body.ride_id, user)
+    if ride.get("status") not in ("accepted", "in_progress"):
+        raise HTTPException(400, "contract can only be prepared for an accepted ride")
+    driver_wallet = verified_wallet_record(body.driver)
+    rider_wallet = verified_wallet_record(body.rider)
+    if driver_wallet.get("owner") != ride.get("driver"):
+        raise HTTPException(403, "driver wallet does not belong to the assigned driver")
+    if rider_wallet.get("owner") != ride.get("rider"):
+        raise HTTPException(403, "rider wallet does not belong to the ride owner")
+    try:
+        ride_price = float(ride.get("price", "0"))
+    except (TypeError, ValueError):
+        raise HTTPException(409, "ride price is invalid")
+    if abs(ride_price - body.amount) > 0.000001:
+        raise HTTPException(409, "contract amount must match the ride price")
     res = call_module(248, "contract", str(body.amount), body.driver, body.rider, timeout=30)
     return {"rc": res["rc"], "stdout": res["stdout"], "note": "sign via MetaMask"}
 
