@@ -43,3 +43,13 @@ jobs:
           for script in api/run.sh autotest.sh cybra-controller-v2.sh cybra_level_tracker.sh parliament_menu_worker.sh bin/cybra_autogit.sh bin/cybra_autorestore.sh bin/cybra_autowatch.sh; do
             bash -n "$script" || exit 1
           done
+
+  pages-build:
+    name: Check Jekyll build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: .
+          destination: ./_site
