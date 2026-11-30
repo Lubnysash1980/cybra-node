@@ -15,6 +15,7 @@ while :; do
   printf '  6) Запустити офлайн-тести NEURO\n'
   printf '  7) Сканувати каталог 500+\n'
   printf '  8) Передати до 10 задач у Task Engine 405 (review)\n'
+  printf '  9) Створити програму за ID каталогу (review staging)\n'
   printf '  0) Назад\n'
   read -r -p 'Вибір: ' choice
   case "$choice" in
@@ -66,6 +67,22 @@ while :; do
     8)
       read -r -p 'Кількість задач (1–10): ' limit
       python3 "$ROOT/modules/module_500_neuro/catalog_queue.py" export --limit "$limit"
+      read -r -p 'Enter…' _
+      ;;
+    9)
+      read -r -p 'ID каталогу (legacy-NNN): ' catalog_id
+      read -r -p 'Вимоги до програми: ' requirements
+      read -r -p 'Нові Python-файли (через пробіл): ' files
+      read -r -a file_args <<< "$files"
+      if [ -n "$catalog_id" ] && [ -n "$requirements" ] && [ "${#file_args[@]}" -gt 0 ]; then
+        python3 "$ROOT/modules/module_500_neuro/catalog_queue.py" prepare --catalog-id "$catalog_id" --requirements "$requirements" --files "${file_args[@]}" &&
+        {
+          read -r -p 'Підготувати AI-програму у staging? (yes): ' confirm
+          if [ "$confirm" = yes ]; then
+            python3 "$ROOT/modules/module_500_neuro/catalog_queue.py" stage --catalog-id "$catalog_id" --requirements "$requirements" --files "${file_args[@]}"
+          fi
+        }
+      fi
       read -r -p 'Enter…' _
       ;;
     0) exit 0 ;;
