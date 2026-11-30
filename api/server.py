@@ -259,7 +259,7 @@ def create_ride(body: RideIn, user: dict = Depends(current_user)):
     rid = gen_id("R")
     price = body.price or round(body.km * 15, 2)
     data = {
-        "id": rid, "rider": user["sub"], "driver": "",
+        "id": rid, "rider": user["sub"],
         "pickup": body.pickup, "dropoff": body.dropoff,
         "km": body.km, "price": price, "status": "created",
         "created_at": now_iso(),
