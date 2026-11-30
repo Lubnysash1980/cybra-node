@@ -1,0 +1,31 @@
+name: NEURO program tests
+on:
+  push:
+    paths:
+      - 'modules/module_500_neuro/**'
+      - '.github/workflows/neuro-program-tests.yml'
+  pull_request:
+    paths:
+      - 'modules/module_500_neuro/**'
+      - '.github/workflows/neuro-program-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  neuro-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OPENAI_API_KEY: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check
+        run: python -m py_compile modules/module_500_neuro/neuro.py modules/module_500_neuro/test_neuro.py
+      - name: Offline generation regression
+        run: python -m unittest discover -s modules/module_500_neuro -p test_neuro.py -v
