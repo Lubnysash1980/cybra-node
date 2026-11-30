@@ -1,5 +1,7 @@
 import importlib.util
 import unittest
+import tempfile
+import json
 from unittest.mock import patch
 from pathlib import Path
 
@@ -32,6 +34,64 @@ class NeuroSafetyTests(unittest.TestCase):
     def test_sha_is_deterministic(self):
         self.assertEqual(neuro.sha256_bytes(b"CYBRA"), neuro.sha256_bytes(b"CYBRA"))
         self.assertNotEqual(neuro.sha256_bytes(b"CYBRA"), neuro.sha256_bytes(b"cybra"))
+
+class NeuroCreationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.modules = self.root / "modules"
+        self.modules.mkdir()
+        self.staging = self.root / "neuro" / "staging"
+        p = patch.multiple(neuro, ROOT=self.root, MODULES=self.modules,
+                           NEURO=self.root / "neuro", STAGING=self.staging)
+        p.start()
+        self.addCleanup(p.stop)
+        self.path = "modules/module_monitor/main.py"
+
+    def test_creation_stages_without_execution(self):
+        code = "raise RuntimeError('must not execute')\n"
+        with patch.object(neuro, "_api_generate", return_value={
+            "files": [{"path": self.path, "content": code}]
+        }) as api:
+            pid = neuro.create_program("Create monitor", [self.path])
+        api.assert_called_once_with("Create monitor", {self.path: ""}, create=True)
+        folder = self.staging / pid
+        self.assertFalse((self.root / self.path).exists())
+        self.assertEqual((folder / "files" / self.path).read_text(), code)
+        manifest = json.loads((folder / "manifest.json").read_text())
+        self.assertEqual(manifest["status"], "creation_review_only")
+        self.assertEqual(manifest["runtime"], "not_run")
+        self.assertEqual(manifest["files"][self.path]["after_sha256"], neuro.sha256_bytes(code.encode()))
+        with self.assertRaises(neuro.NeuroError):
+            neuro.propose(pid)
+
+    def test_invalid_path_rejected_before_api(self):
+        with patch.object(neuro, "_api_generate") as api:
+            for path in ("../evil.py", "modules/module_monitor/../evil.py",
+                         "modules/module_monitor/.env", "/tmp/a.py"):
+                with self.subTest(path=path), self.assertRaises(neuro.NeuroError):
+                    neuro.create_program("Create monitor", [path])
+            api.assert_not_called()
+
+    def test_existing_file_rejected(self):
+        target = self.root / self.path
+        target.parent.mkdir()
+        target.write_text("original")
+        with patch.object(neuro, "_api_generate") as api:
+            with self.assertRaises(neuro.NeuroError):
+                neuro.create_program("Create monitor", [self.path])
+            api.assert_not_called()
+        self.assertEqual(target.read_text(), "original")
+
+    def test_invalid_response_rejected(self):
+        for files in ([], [{"path": self.path, "content": "def :"}],
+                      [{"path": "modules/module_other/main.py", "content": "pass"}],
+                      [{"path": self.path, "content": "pass"}] * 2):
+            with self.subTest(files=files), patch.object(neuro, "_api_generate", return_value={"files": files}):
+                with self.assertRaises(neuro.NeuroError):
+                    neuro.create_program("Create monitor", [self.path])
+        self.assertFalse(self.staging.exists())
 
 if __name__ == "__main__":
     unittest.main()
