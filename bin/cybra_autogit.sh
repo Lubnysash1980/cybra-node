@@ -55,17 +55,20 @@ do_once() {
       -m "stage: $(jq -r '.stage // "?"' state/stage.json 2>/dev/null) | manifest: $(jq -r '.overall.color // "?"' state/manifest.json 2>/dev/null) $(jq -r '.overall.percent // "?"' state/manifest.json 2>/dev/null)%" \
       >/dev/null 2>&1 || { log "commit failed"; return 1; }
 
-  # push (якщо є remote)
-  if git remote get-url origin >/dev/null 2>&1; then
-    if git push >>"$LOG" 2>&1; then
-      log "✓ pushed $files files"
+  # Never push automatically. Remote publication requires a separate opt-in.
+  if [ "${CYBRA_AUTOGIT_PUSH:-0}" = "1" ]; then
+    if git remote get-url origin >/dev/null 2>&1; then
+      if git push >>"$LOG" 2>&1; then
+        log "✓ pushed $files files"
+      else
+        log "✗ push failed — commit preserved locally; manual review required"
+        return 1
+      fi
     else
-      log "✗ push failed — will retry next cycle"
-      git reset --soft HEAD~1 2>/dev/null   # відкат коміта, спробуємо наступного разу
-      return 1
+      log "✓ committed locally (no remote)"
     fi
   else
-    log "✓ committed locally (no remote)"
+    log "✓ committed locally; push disabled (set CYBRA_AUTOGIT_PUSH=1 explicitly)"
   fi
 }
 
@@ -75,6 +78,10 @@ case "${1:---once}" in
     do_once
     ;;
   --daemon)
+    if [ "${CYBRA_AUTOGIT_ENABLE:-0}" != "1" ]; then
+      echo "autogit daemon disabled: set CYBRA_AUTOGIT_ENABLE=1 to allow local commits" >&2
+      exit 78
+    fi
     INTERVAL="${2:-300}"   # 5 хв за замовч.
     log "daemon start, interval=${INTERVAL}s"
     while true; do
