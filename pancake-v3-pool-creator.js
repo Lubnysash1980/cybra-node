@@ -108,8 +108,15 @@ async function safeGetPool(token0, token1, fee) {
       const retryable = e.code === 'BUFFER_OVERRUN' ||
         String(e.message).includes('cannot slice') || e.message === 'EMPTY_RESPONSE';
       if (!retryable || attempt === 3) break;
-      console.log(`⚠️ RPC response invalid; retry ${attempt}/3...`);
-      await new Promise(r => setTimeout(r, 1500 * attempt));
+      console.log(`⚠️ RPC response invalid; switching/refreshing BSC endpoint (${attempt}/3)...`);
+      try {
+        rpcManager.reset();
+        provider = await rpcManager.getProvider();
+        rpcUrl = rpcManager.getCurrentUrl();
+      } catch (rpcError) {
+        lastError = new Error(`${lastError.message}; RPC failover failed: ${rpcError.message}`);
+      }
+      await new Promise(r => setTimeout(r, 1000 * attempt));
     }
   }
   throw new Error(`Unable to read PancakeSwap V3 pool after 3 attempts: ${lastError?.message || 'unknown error'}`);
