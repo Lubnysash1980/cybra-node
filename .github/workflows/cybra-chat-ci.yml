@@ -1,0 +1,23 @@
+name: CYBRA Chat CI
+on:
+  push:
+    branches: ['feature/cybra-chat-20261201', 'main']
+    paths: ['chat/**', '.github/workflows/cybra-chat-ci.yml']
+  pull_request:
+    paths: ['chat/**', '.github/workflows/cybra-chat-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check chat/server.cjs && node --check chat/client.js
+      - run: node --test chat/server.test.cjs
