@@ -93,5 +93,33 @@ class NeuroCreationTests(unittest.TestCase):
                     neuro.create_program("Create monitor", [self.path])
         self.assertFalse(self.staging.exists())
 
+    def test_syntax_repair_succeeds(self):
+        bad = {"files": [{"path": self.path, "content": "def :"}]}
+        good = {"files": [{"path": self.path, "content": "print('monitor')"}]}
+        with patch.object(neuro, "_api_generate", side_effect=[bad, good]) as api:
+            pid = neuro.create_program("Create monitor", [self.path])
+        self.assertEqual(api.call_count, 2)
+        self.assertIn("syntax errors", api.call_args.args[0])
+        manifest = json.loads((self.staging / pid / "manifest.json").read_text())
+        self.assertEqual(manifest["generation_attempts"], 2)
+        self.assertEqual(manifest["repair_attempts"], 1)
+        self.assertEqual(manifest["runtime"], "not_run")
+
+    def test_syntax_repair_exhausted(self):
+        bad = {"files": [{"path": self.path, "content": "def :"}]}
+        with patch.object(neuro, "_api_generate", return_value=bad) as api:
+            with self.assertRaisesRegex(neuro.NeuroError, "after 3 repairs"):
+                neuro.create_program("Create monitor", [self.path])
+        self.assertEqual(api.call_count, 4)
+        self.assertFalse(self.staging.exists())
+
+    def test_path_violation_is_not_retried(self):
+        bad = {"files": [{"path": "modules/module_other/main.py", "content": "pass"}]}
+        with patch.object(neuro, "_api_generate", return_value=bad) as api:
+            with self.assertRaises(neuro.NeuroError):
+                neuro.create_program("Create monitor", [self.path])
+        self.assertEqual(api.call_count, 1)
+        self.assertFalse(self.staging.exists())
+
 if __name__ == "__main__":
     unittest.main()
