@@ -19,3 +19,14 @@ test('OAuth callback rejects failed GitHub token exchanges', () => {
   assert.match(source, /if \(!tokenResponse\.ok\)/);
   assert.match(source, /!tokenData\.access_token \|\| typeof tokenData\.access_token !== "string"/);
 });
+
+test('OpenID requires HTTPS outside localhost and creates private user storage', () => {
+  assert.match(source, /BASE_URL must use HTTPS outside localhost/);
+  assert.match(source, /writeFileSync\(DB, "\[\]", \{ mode: 0o600 \}\)/);
+  assert.match(source, /mkdirSync\(path\.dirname\(DB\), \{ recursive: true, mode: 0o700 \}\)/);
+});
+
+test('OAuth callback clears the state cookie while setting the session cookie', () => {
+  assert.match(source, /const clearStateCookie = cookie\("cybra_oauth_state", "", 0\)/);
+  assert.match(source, /setHeader\("Set-Cookie", \[clearStateCookie, cookie\("cybra_session"/);
+});
