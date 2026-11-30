@@ -4,4 +4,5 @@ pydantic==1.10.18
 pyjwt==2.8.0
 redis==5.0.8
 python-multipart==0.0.6
-eth-account==0.13.7
+eth-keys==0.5.1
+eth-utils==4.1.1
