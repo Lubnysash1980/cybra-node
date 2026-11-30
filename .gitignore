@@ -10,9 +10,12 @@ node_modules/
 *.pem
 id_rsa
 id_ed25519
-*private*
-*secret*
-*token*
+# Secret files only; do not ignore source modules whose names contain "token".
+**/secrets.*
+**/*secret*.txt
+**/*_secret.*
+**/*token*.local
+**/*token*.local.*
 api_jwt_secret.txt
 state/api_jwt_secret.txt
 
