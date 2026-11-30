@@ -6,6 +6,7 @@ on:
       - repair/repo-audit-20261130
     paths:
       - .github/workflows/dependency-remediation.yml
+      - package.json
 
 permissions:
   contents: write
