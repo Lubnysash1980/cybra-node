@@ -73,8 +73,17 @@ async function connectWallet() {
   console.log('\n⏳ Очікуємо підтвердження підключення в гаманці...');
   
   session = await approval();
-  account = session.namespaces.eip155.accounts[0].split(':')[2];
-  console.log('\n✅ Гаманець успішно підключено:', account);
+  const accounts = session.namespaces?.eip155?.accounts || [];
+  const bscAccount = accounts.find((value) => typeof value === 'string' && value.startsWith('eip155:56:'));
+  if (!bscAccount) {
+    throw new Error('Wallet session is not connected to BNB Chain (eip155:56)');
+  }
+  const address = bscAccount.split(':')[2];
+  if (!ethers.isAddress(address)) {
+    throw new Error('Wallet returned an invalid EVM account address');
+  }
+  account = ethers.getAddress(address);
+  console.log('\\n✅ Гаманець BSC успішно підключено:', account);
 }
 
 // ========== 3. ВІДПРАВКА ТА СИРІ ВИКЛИКИ ==========
