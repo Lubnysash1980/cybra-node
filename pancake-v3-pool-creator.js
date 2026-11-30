@@ -5,7 +5,8 @@ const qrcode = require('qrcode-terminal');
 const { input, select, confirm } = require('@inquirer/prompts');
 const { Token } = require('@pancakeswap/swap-sdk-core');
 const { ChainId } = require('@pancakeswap/chains');
-const { Pool, Position, NonfungiblePositionManager, FeeAmount, nearestUsableTick, Percent } = require('@pancakeswap/v3-sdk');
+const { Pool, Position, NonfungiblePositionManager, FeeAmount, Percent } = require('@pancakeswap/v3-sdk');
+const { sqrtPriceX96FromQuotePrice, calculatePositionTicks } = require('./modules/pool_v3/math');
 
 // ========== КОНСТАНТИ ==========
 const CHAIN_ID = 'eip155:56';
@@ -131,33 +132,6 @@ async function safeCheckCreatePool(token0, token1, fee, sqrtPriceX96) {
 // Token restrictions must be diagnosed from the verified contract source and
 // handled by the contract owner through a separately reviewed process.
 
-function sqrtBigInt(value) {
-  if (value < 0n) throw new Error('Cannot take square root of a negative value');
-  if (value < 2n) return value;
-  let x0 = value >> 1n;
-  let x1 = (x0 + value / x0) >> 1n;
-  while (x1 < x0) {
-    x0 = x1;
-    x1 = (x0 + value / x0) >> 1n;
-  }
-  return x0;
-}
-
-function sqrtPriceX96FromQuotePrice(priceHuman, decimals0, decimals1, token0IsCybra) {
-  const price18 = ethers.parseUnits(String(priceHuman), 18);
-  if (price18 <= 0n) throw new Error('Initial price must be greater than zero');
-  const unit18 = 10n ** 18n;
-  const unit0 = 10n ** BigInt(decimals0);
-  const unit1 = 10n ** BigInt(decimals1);
-  // User enters quote-token units per one CYBRA token.
-  const numerator = token0IsCybra ? price18 * unit1 : unit18 * unit1;
-  const denominator = token0IsCybra ? unit18 * unit0 : price18 * unit0;
-  const q96 = 1n << 96n;
-  const ratioX192 = (numerator * q96 * q96) / denominator;
-  if (ratioX192 <= 0n) throw new Error('Initial price is outside supported precision');
-  return sqrtBigInt(ratioX192);
-}
-
 // ========== 5. ОСНОВНА ЛОГІКА СТВОРЕННЯ ПУЛУ ==========
 async function createV3PoolAndPosition(tokenAddr, quoteAddr, feeTier, amountHuman, priceIncreasePercent, initialPriceHuman) {
   if (!ethers.isAddress(tokenAddr) || !ethers.isAddress(quoteAddr)) throw new Error('Invalid token address');
@@ -220,16 +194,10 @@ async function createV3PoolAndPosition(tokenAddr, quoteAddr, feeTier, amountHuma
 
   const pool = new Pool(token0, token1, feeTier, slot0.sqrtPriceX96.toString(), liquidity.toString(), slot0.tick);
   const tickSpacing = pool.tickSpacing;
-  const delta = Math.round(Math.log(1 + priceIncreasePercent / 100) / Math.log(1.0001));
-
-  let tickLower = nearestUsableTick(slot0.tick + delta, tickSpacing);
-  let tickUpper = nearestUsableTick(slot0.tick + delta * 2, tickSpacing);
-  if (tickLower <= slot0.tick) {
-    tickLower = nearestUsableTick(slot0.tick + tickSpacing, tickSpacing);
-    tickUpper = nearestUsableTick(slot0.tick + tickSpacing * 2, tickSpacing);
-  }
+  const delta = Math.max(1, Math.round(Math.log(1 + priceIncreasePercent / 100) / Math.log(1.0001)));
 
   const isToken0 = tokenAddr.toLowerCase() === token0Addr.toLowerCase();
+  const { tickLower, tickUpper } = calculatePositionTicks(slot0.tick, tickSpacing, delta, isToken0);
   const amountDesired = ethers.parseUnits(amountHuman, isToken0 ? dec0 : dec1);
 
   const position = Position.fromAmounts({
