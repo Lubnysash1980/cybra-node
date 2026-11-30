@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import catalog_queue as q
 
@@ -61,6 +62,46 @@ class CatalogQueueTests(unittest.TestCase):
         report = q.report()
         self.assertGreater(report["catalog_entries"], 0)
         self.assertEqual(report["generated_programs"], 0)
+
+    def test_prepare_creation_requires_eligible_item(self):
+        requirements = "Create a read-only report with deterministic JSON output."
+        with self.assertRaises(ValueError):
+            q.prepare_creation("legacy-001", requirements, ["modules/module_1_report/main.py"], self.root)
+        self.tasks[1]["action"] = "identify_requirements_before_creation"
+        self.write()
+        plan = q.prepare_creation("legacy-001", requirements, ["modules/module_1_report/main.py"], self.root)
+        self.assertEqual(plan["task_id"], "NEURO-CATALOG-legacy-001")
+        self.assertFalse(plan["autoApply"])
+        self.assertEqual(plan["status"], "ready_for_staging")
+        self.assertFalse((self.root / "modules").exists())
+
+    def test_prepare_rejects_wrong_id_short_requirements_and_duplicate(self):
+        self.tasks[1]["action"] = "identify_requirements_before_creation"
+        self.write()
+        requirements = "Create a read-only report with deterministic JSON output."
+        for req, paths in [
+            ("short", ["modules/module_1_report/main.py"]),
+            (requirements, ["modules/module_2_report/main.py"]),
+            (requirements, ["modules/module_1_report/../main.py"]),
+            (requirements, ["modules/module_1_report/main.py"] * 2),
+        ]:
+            with self.subTest(paths=paths), self.assertRaises(ValueError):
+                q.prepare_creation("legacy-001", req, paths, self.root)
+        (self.root / "modules/module_001_existing").mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            q.prepare_creation("legacy-001", requirements, ["modules/module_1_report/main.py"], self.root)
+
+    def test_stage_routes_to_generator_without_apply(self):
+        import neuro
+        plan = {"task_id": "NEURO-CATALOG-legacy-001", "catalog_id": "legacy-001",
+                "requirements": "Read-only report", "acceptance": ["JSON output"],
+                "paths": ["modules/module_1_report/main.py"], "autoApply": False}
+        with patch.object(q, "prepare_creation", return_value=plan), patch.object(neuro, "create_program", return_value="test-patch") as gen:
+            result = q.stage_creation("legacy-001", plan["requirements"], plan["paths"])
+        self.assertEqual(result["patch_id"], "test-patch")
+        self.assertEqual(result["runtime"], "not_run")
+        self.assertEqual(result["status"], "creation_review_only")
+        self.assertIn(plan["task_id"], gen.call_args.args[0])
 
 if __name__ == "__main__":
     unittest.main()
