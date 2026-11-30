@@ -381,7 +381,7 @@
     {
       "id": "NEURO-CATALOG-legacy-025",
       "catalogId": "legacy-025",
-      "name": "Address Book (історичний план)",
+      "name": "Address Book (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_25_address_book/main.py",
       "existingCandidate": "modules/module_25_address_book/main.py",
@@ -389,15 +389,15 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-026",
       "catalogId": "legacy-026",
-      "name": "QR Codes (історичний план)",
+      "name": "QR Codes (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_26_qr_codes/main.py",
       "existingCandidate": "modules/module_26_qr_codes/main.py",
@@ -405,15 +405,15 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-027",
       "catalogId": "legacy-027",
-      "name": "Telegram Bot (історичний план)",
+      "name": "Telegram Bot (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_27_telegram_bot/main.py",
       "existingCandidate": "modules/module_27_telegram_bot/main.py",
@@ -421,15 +421,15 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-028",
       "catalogId": "legacy-028",
-      "name": "Export (історичний план)",
+      "name": "Export (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_28_export/main.py",
       "existingCandidate": "modules/module_28_export/main.py",
@@ -437,15 +437,15 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-029",
       "catalogId": "legacy-029",
-      "name": "Backup (історичний план)",
+      "name": "Backup (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_29_backup/main.py",
       "existingCandidate": "modules/module_29_backup/main.py",
@@ -453,8 +453,8 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
@@ -521,7 +521,7 @@
     {
       "id": "NEURO-CATALOG-legacy-034",
       "catalogId": "legacy-034",
-      "name": "Doc Scanner (історичний план)",
+      "name": "Doc Scanner (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_34_doc_scanner/main.py",
       "existingCandidate": "modules/module_34_doc_scanner/main.py",
@@ -529,15 +529,15 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },
     {
       "id": "NEURO-CATALOG-legacy-035",
       "catalogId": "legacy-035",
-      "name": "CYBRA Guardian (історичний план)",
+      "name": "CYBRA Guardian (demo)",
       "type": "legacy-menu-action",
       "source": "modules/module_35_cybra_guardian/main.py",
       "existingCandidate": "modules/module_35_cybra_guardian/main.py",
@@ -545,8 +545,8 @@
       "status": "pending_review",
       "autoApply": false,
       "acceptance": [
-        "Run candidate regression tests",
-        "Review demo scope and complete TUI integration separately"
+        "Verify menu demo dispatch and candidate functional tests",
+        "Production operation remains outside demo scope"
       ],
       "requirementsEvidence": "modules/module_121_parlament/catalog/default.json"
     },

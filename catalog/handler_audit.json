@@ -2,25 +2,25 @@
   "schema": "cybra.menu-handler-audit.v1",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "285bb1bd4c0b0bad683e4eee6595da1b793f4a51"
+    "blobSha": "8c7ffc6da21d9cb4341df846fb081e7c40a13fb5"
   },
   "summary": {
-    "menu_items": 150,
-    "dispatch_cases": 149,
-    "dispatch_items": 149,
-    "static_handler_present": 149,
+    "menu_items": 157,
+    "dispatch_cases": 156,
+    "dispatch_items": 156,
+    "static_handler_present": 156,
     "missing_or_unverified": 0,
     "handler_status_counts": {
       "static_function_present": 95,
-      "static_script_present": 54,
+      "static_script_present": 61,
       "no_handler_expected": 1
     }
   },
   "legacy_catalog": {
     "total": 163,
-    "mapped_to_menu": 144,
-    "without_menu_entry": 19,
-    "static_handler_present": 144,
+    "mapped_to_menu": 151,
+    "without_menu_entry": 12,
+    "static_handler_present": 151,
     "missing_handler": 0
   },
   "items": [
@@ -138,6 +138,31 @@
       "id": 24,
       "handlerStatus": "static_function_present",
       "handlerEvidence": "definition+dispatch:action_convert"
+    },
+    {
+      "id": 25,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 26,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 27,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 28,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 29,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
     },
     {
       "id": 30,
@@ -743,6 +768,16 @@
       "id": 163,
       "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 34,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 35,
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
     },
     {
       "id": 402,

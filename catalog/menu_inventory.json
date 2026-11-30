@@ -4,12 +4,12 @@
   "branch": "feature/neuro-program-creation-20261201",
   "source": {
     "path": "modules/module_19_contract_tui_menu/bin/cybra_menu.sh",
-    "blobSha": "285bb1bd4c0b0bad683e4eee6595da1b793f4a51"
+    "blobSha": "8c7ffc6da21d9cb4341df846fb081e7c40a13fb5"
   },
   "generatedAt": "2026-12-01",
-  "totalDisplayedItems": 150,
-  "functionalMenuItems": 149,
-  "dispatchCases": 149,
+  "totalDisplayedItems": 157,
+  "functionalMenuItems": 156,
+  "dispatchCases": 156,
   "duplicateDispatchIds": [],
   "note": "Наявність case означає лише підключений dispatch handler; не підтверджує повну працездатність функції. Перевірку виконують Menu Tester і Menu Doctor.",
   "items": [
@@ -196,6 +196,46 @@
       "status": "dispatch-wired-unverified",
       "handlerStatus": "static_function_present",
       "handlerEvidence": "definition+dispatch:action_convert"
+    },
+    {
+      "id": 25,
+      "name": "Address Book (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 25; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 26,
+      "name": "QR Codes (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 26; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 27,
+      "name": "Telegram Bot (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 27; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 28,
+      "name": "Export (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 28; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 29,
+      "name": "Backup (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 29; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
     },
     {
       "id": 30,
@@ -1164,6 +1204,22 @@
       "status": "dispatch-wired-unverified",
       "handlerStatus": "static_script_present",
       "handlerEvidence": "modules/module_500_neuro/legacy_status.py"
+    },
+    {
+      "id": 34,
+      "name": "Doc Scanner (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 34; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
+    },
+    {
+      "id": 35,
+      "name": "CYBRA Guardian (demo)",
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 35; read -r _",
+      "status": "dispatch-wired-unverified",
+      "handlerStatus": "static_script_present",
+      "handlerEvidence": "modules/module_500_neuro/candidate_demo.py"
     },
     {
       "id": 402,

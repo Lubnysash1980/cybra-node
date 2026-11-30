@@ -268,53 +268,58 @@
     },
     {
       "id": "legacy-025",
-      "name": "Address Book (історичний план)",
+      "name": "Address Book (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_25_address_book/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_25_address_book/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_25_address_book/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 25; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 25
     },
     {
       "id": "legacy-026",
-      "name": "QR Codes (історичний план)",
+      "name": "QR Codes (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_26_qr_codes/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_26_qr_codes/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_26_qr_codes/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 26; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 26
     },
     {
       "id": "legacy-027",
-      "name": "Telegram Bot (історичний план)",
+      "name": "Telegram Bot (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_27_telegram_bot/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_27_telegram_bot/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_27_telegram_bot/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 27; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 27
     },
     {
       "id": "legacy-028",
-      "name": "Export (історичний план)",
+      "name": "Export (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_28_export/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_28_export/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_28_export/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 28; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 28
     },
     {
       "id": "legacy-029",
-      "name": "Backup (історичний план)",
+      "name": "Backup (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_29_backup/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_29_backup/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_29_backup/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 29; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 29
     },
     {
       "id": "legacy-030",
@@ -362,23 +367,25 @@
     },
     {
       "id": "legacy-034",
-      "name": "Doc Scanner (історичний план)",
+      "name": "Doc Scanner (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_34_doc_scanner/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_34_doc_scanner/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_34_doc_scanner/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 34; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 34
     },
     {
       "id": "legacy-035",
-      "name": "CYBRA Guardian (історичний план)",
+      "name": "CYBRA Guardian (demo)",
       "type": "legacy-menu-action",
-      "status": "demo-source-pending-ci",
-      "description": "Тестова локальна реалізація створена у modules/module_35_cybra_guardian/main.py. Production та повна інтеграція не підтверджені.",
+      "status": "static-handler-present",
+      "description": "Демо-модуль: modules/module_35_cybra_guardian/main.py. Регресійний CI 46535030397 успішний для вихідного коду; інтеграція меню очікує перевірки.",
       "source": "modules/module_35_cybra_guardian/main.py",
-      "handler": null,
-      "handlerStatus": "no_current_menu_entry"
+      "handler": "python3 \"$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py\" 35; read -r _",
+      "handlerStatus": "static_script_present",
+      "menuItemId": 35
     },
     {
       "id": "legacy-036",

@@ -48,3 +48,23 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(m.evaluate({"cpu":90,"ram":40,"disk":30})["status"],"review")
         self.assertEqual(m.evaluate({"cpu":float("nan"),"ram":40,"disk":30})["status"],"unknown")
         self.assertFalse(m.evaluate({"cpu":10,"ram":10,"disk":10})["control"])
+
+    def test_all_demo_entrypoints(self):
+        import candidate_demo
+        for number in (25,26,27,28,29,34,35):
+            with self.subTest(number=number):
+                result = candidate_demo.run_demo(number)
+                self.assertEqual(result["menu_id"], number)
+                self.assertEqual(result["mode"], "demo_only")
+                self.assertFalse(result["production_changes"])
+
+    def test_demo_menu_and_catalog_mapping(self):
+        import json
+        import re
+        source = (ROOT / "modules/module_19_contract_tui_menu/bin/cybra_menu.sh").read_text()
+        catalog = json.loads((ROOT / "catalog/contracts.json").read_text())
+        for number in (25,26,27,28,29,34,35):
+            self.assertEqual(len(re.findall(r"^\s*" + str(number) + r"\)", source, re.M)), 1)
+            item = next(x for x in catalog["items"] if x["id"] == f"legacy-{number:03}")
+            self.assertEqual(item["menuItemId"], number)
+            self.assertIn("candidate_demo.py", item["handler"])

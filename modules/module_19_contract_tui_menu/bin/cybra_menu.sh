@@ -609,6 +609,11 @@ print_menu() {
     printf '\n'
 
     printf '%s\n' "${C_CYAN}  ─── СИСТЕМА ───${C_RESET}"
+    printf '  🟡 %s[25]%s Address Book (demo)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[26]%s QR Codes (demo)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[27]%s Telegram Bot (demo)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[28]%s Export (demo)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[29]%s Backup (demo)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[30]%s Preflight\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[31]%s Self-heal\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[32]%s Dual-backend verify\n' "$C_BOLD" "$C_RESET"
@@ -787,6 +792,8 @@ print_menu() {
     printf '  🟡 %s[163]%s 7 Levels — діагностика (read-only)\n' "$C_BOLD" "$C_RESET"
     printf '\n'
     printf '%s\n' "${C_MAGENTA}  ─── NEURO / AUTOMATION ───${C_RESET}"
+    printf '  🟡 %s[34]%s Doc Scanner (demo)\n' "$C_BOLD" "$C_RESET"
+    printf '  🟡 %s[35]%s CYBRA Guardian (demo)\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[402]%s Menu Doctor — діагностика меню\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[405]%s Task Engine — автоматичні задачі\n' "$C_BOLD" "$C_RESET"
     printf '  🟢 %s[408]%s Menu Tester — перевірка пунктів\n' "$C_BOLD" "$C_RESET"
@@ -1035,6 +1042,11 @@ while true; do
         22) action_show_rates ;;
         23) action_update_rate ;;
         24) action_convert ;;
+        25) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 25; read -r _ ;;
+        26) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 26; read -r _ ;;
+        27) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 27; read -r _ ;;
+        28) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 28; read -r _ ;;
+        29) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 29; read -r _ ;;
         30) action_preflight ;;
         31) action_self_heal ;;
         32) action_dual_verify ;;
@@ -1158,6 +1170,8 @@ while true; do
         161) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 161; read -r _ ;;
         162) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 162; read -r _ ;;
         163) python3 "$HOME/CYBRA/modules/module_500_neuro/legacy_status.py" 163; read -r _ ;;
+        34) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 34; read -r _ ;;
+        35) python3 "$HOME/CYBRA/modules/module_500_neuro/candidate_demo.py" 35; read -r _ ;;
         402) bash "$HOME/CYBRA/modules/module_402_menu_doctor/main.sh" ;;
         405) bash "$HOME/CYBRA/modules/module_405_task_engine/main.sh" ;;
         408) bash "$HOME/CYBRA/modules/module_408_menu_tester/main.sh" ;;

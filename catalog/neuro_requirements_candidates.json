@@ -10,8 +10,9 @@
       "proposedPaths": [
         "modules/module_25_address_book/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-026",
@@ -21,8 +22,9 @@
       "proposedPaths": [
         "modules/module_26_qr_codes/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-027",
@@ -32,8 +34,9 @@
       "proposedPaths": [
         "modules/module_27_telegram_bot/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-028",
@@ -43,8 +46,9 @@
       "proposedPaths": [
         "modules/module_28_export/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-029",
@@ -54,8 +58,9 @@
       "proposedPaths": [
         "modules/module_29_backup/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-034",
@@ -65,8 +70,9 @@
       "proposedPaths": [
         "modules/module_34_doc_scanner/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     },
     {
       "catalogId": "legacy-035",
@@ -76,8 +82,9 @@
       "proposedPaths": [
         "modules/module_35_cybra_guardian/main.py"
       ],
-      "status": "demo_source_created_pending_ci",
-      "autoApply": false
+      "status": "demo_ci_pass_menu_pending",
+      "autoApply": false,
+      "evidence": "GitHub Actions 46535030397"
     }
   ]
 }
