@@ -1,9 +1,9 @@
 // CYBRA — об'єднаний конфіг (infrastructure + business)
 // Запуск: pm2 start ecosystem.config.js
+const fs = require('node:fs');
 const CYBRA = process.env.HOME + '/CYBRA';
 
-module.exports = {
-  apps: [
+const configuredApps = [
     // ═══════ INFRASTRUCTURE (пристрій 1) ═══════
     { name: 'cybra-core',       script: `${CYBRA}/core/autonomous-core.js`,              max_memory_restart: '100M', autorestart: true },
     { name: 'cybra-autogit',    script: `${CYBRA}/bin/wrappers/run_autogit.sh`,          interpreter: 'bash', max_memory_restart: '65M', autorestart: true },
@@ -36,5 +36,14 @@ module.exports = {
 
     // ═══════ CONTROLLER (пристрій 1) ═══════
     { name: 'cybra-ctl-v2',     script: `${CYBRA}/cybra-controller-v2.sh`,                 interpreter: 'bash', max_memory_restart: '50M', autorestart: true },
-  ]
-};
+];
+
+const apps = configuredApps.filter((app) => {
+  const exists = app.script === 'redis-server' || fs.existsSync(app.script);
+  if (!exists) {
+    console.warn(`[CYBRA PM2] Пропущено "${app.name}": файл не знайдено — ${app.script}`);
+  }
+  return exists;
+});
+
+module.exports = { apps };
