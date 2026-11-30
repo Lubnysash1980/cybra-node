@@ -5,9 +5,11 @@ on:
     branches: [main, "repair/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   test:
@@ -37,7 +39,14 @@ jobs:
             git add package-lock.json openid/package-lock.json
             git commit -m "chore: synchronize npm lockfiles"
             git push origin HEAD:repair/repo-audit-20261130
+            curl --fail-with-body -sS -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/Lubnysash1980/cybra-node/actions/workflows/ci.yml/dispatches \
+              -d '{"ref":"repair/repo-audit-20261130"}'
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Preserve dependency repair lockfiles for review
         uses: actions/upload-artifact@v4
         with:
