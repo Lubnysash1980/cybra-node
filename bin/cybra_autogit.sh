@@ -75,6 +75,10 @@ do_once() {
 # ── основний режим ──
 case "${1:---once}" in
   --once)
+    if [ "${CYBRA_AUTOGIT_ENABLE:-0}" != "1" ]; then
+      echo "autogit disabled: set CYBRA_AUTOGIT_ENABLE=1 to allow local commits" >&2
+      exit 78
+    fi
     do_once
     ;;
   --daemon)
