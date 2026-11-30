@@ -56,13 +56,18 @@ function signState(state) {
 }
 
 function verifyState(value) {
+  if (typeof value !== "string") return false;
   const parts = value.split(".");
   if (parts.length !== 2) return false;
-  const expected = signState(parts[0]);
-  return crypto.timingSafeEqual(
-    Buffer.from(value),
-    Buffer.from(expected)
-  );
+  const [state, signature] = parts;
+  if (!/^[a-f0-9]{64}$/i.test(state) || !/^[a-f0-9]{64}$/i.test(signature)) {
+    return false;
+  }
+  const expected = crypto.createHmac("sha256", JWT_SECRET)
+    .update(state).digest();
+  const actual = Buffer.from(signature, "hex");
+  return actual.length === expected.length &&
+    crypto.timingSafeEqual(actual, expected);
 }
 
 function loadUsers() {
@@ -108,7 +113,7 @@ app.get("/auth/github/callback", async (req, res) => {
     const stateCookie = getCookie(req, "cybra_oauth_state");
     const state = req.query.state;
 
-    if (!state || !stateCookie ||
+    if (typeof state !== "string" || !stateCookie ||
         !verifyState(stateCookie) ||
         stateCookie.split(".")[0] !== state) {
       return res.status(403).send("Invalid OAuth state");
@@ -136,8 +141,11 @@ app.get("/auth/github/callback", async (req, res) => {
       }
     );
 
+    if (!tokenResponse.ok) {
+      return res.status(401).send("GitHub token exchange failed");
+    }
     const tokenData = await tokenResponse.json();
-    if (!tokenData.access_token) {
+    if (!tokenData.access_token || typeof tokenData.access_token !== "string") {
       return res.status(401).send("GitHub authorization failed");
     }
 
