@@ -18,10 +18,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Apply non-breaking npm security updates to lockfiles
+      - name: Synchronize lockfiles with declared dependencies
         run: |
-          npm audit fix --package-lock-only || true
-          npm audit fix --prefix openid --package-lock-only || true
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm install --prefix openid --package-lock-only --ignore-scripts --no-audit
       - run: npm ci
       - name: Preserve dependency repair lockfiles for review
         uses: actions/upload-artifact@v4
