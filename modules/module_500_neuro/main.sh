@@ -13,6 +13,8 @@ while :; do
   printf '  4) AI: створити пропозиції пунктів меню + задачі\n'
   printf '  5) Створити нову Python-програму (staging + AutoFix)\n'
   printf '  6) Запустити офлайн-тести NEURO\n'
+  printf '  7) Сканувати каталог 500+\n'
+  printf '  8) Передати до 10 задач у Task Engine 405 (review)\n'
   printf '  0) Назад\n'
   read -r -p 'Вибір: ' choice
   case "$choice" in
@@ -55,6 +57,15 @@ while :; do
       ;;
     6)
       python3 -m unittest discover -s "$ROOT/modules/module_500_neuro" -p test_neuro.py -v
+      read -r -p 'Enter…' _
+      ;;
+    7)
+      python3 "$ROOT/modules/module_500_neuro/catalog_queue.py" scan
+      read -r -p 'Enter…' _
+      ;;
+    8)
+      read -r -p 'Кількість задач (1–10): ' limit
+      python3 "$ROOT/modules/module_500_neuro/catalog_queue.py" export --limit "$limit"
       read -r -p 'Enter…' _
       ;;
     0) exit 0 ;;
