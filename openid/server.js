@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const rateLimit = require("express-rate-limit");
+const createOAuthState = require("./oauth-state");
 
 const app = express();
 app.disable("x-powered-by");
@@ -17,11 +18,14 @@ const CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 const CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET;
 const BASE_URL = process.env.BASE_URL;
 
+
 if (!JWT_SECRET || JWT_SECRET.length < 32 ||
     !CLIENT_ID || !CLIENT_SECRET || !BASE_URL) {
   console.error("CYBRA OPEN ID: configure .env first");
   process.exit(1);
 }
+
+const { signState, verifyState, consumeOAuthState } = createOAuthState(JWT_SECRET);
 
 fs.mkdirSync(path.dirname(DB), { recursive: true, mode: 0o700 });
 if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]", { mode: 0o600 });
@@ -42,57 +46,6 @@ if (parsedBaseUrl.protocol !== "https:" &&
   throw new Error("BASE_URL must use HTTPS outside localhost");
 }
 const secure = parsedBaseUrl.protocol === "https:";
-const usedOAuthStates = new Map();
-
-function cookie(name, value, maxAge) {
-  return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
-}
-
-function getCookie(req, name) {
-  const raw = req.headers.cookie || "";
-  const item = raw.split(";").map(x => x.trim())
-    .find(x => x.startsWith(name + "="));
-  return item ? item.slice(name.length + 1) : "";
-}
-
-function signState(state) {
-  const issuedAt = Date.now().toString();
-  const payload = `${state}.${issuedAt}`;
-  const sig = crypto.createHmac("sha256", JWT_SECRET)
-    .update(payload).digest("hex");
-  return `${payload}.${sig}`;
-}
-
-function verifyState(value) {
-  if (typeof value !== "string") return false;
-  const parts = value.split(".");
-  if (parts.length !== 3) return false;
-  const [state, issuedAt, signature] = parts;
-  if (!/^[a-f0-9]{64}$/i.test(state) ||
-      !/^\d{13}$/.test(issuedAt) ||
-      !/^[a-f0-9]{64}$/i.test(signature)) {
-    return false;
-  }
-  const age = Date.now() - Number(issuedAt);
-  if (age < -30000 || age > 10 * 60 * 1000) return false;
-  const payload = `${state}.${issuedAt}`;
-  const expected = crypto.createHmac("sha256", JWT_SECRET)
-    .update(payload).digest();
-  const actual = Buffer.from(signature, "hex");
-  return actual.length === expected.length &&
-    crypto.timingSafeEqual(actual, expected);
-}
-
-function consumeOAuthState(state) {
-  const now = Date.now();
-  for (const [used, expiresAt] of usedOAuthStates) {
-    if (expiresAt <= now) usedOAuthStates.delete(used);
-  }
-  if (usedOAuthStates.has(state)) return false;
-  usedOAuthStates.set(state, now + 10 * 60 * 1000);
-  return true;
-}
-
 function loadUsers() {
   return JSON.parse(fs.readFileSync(DB, "utf8"));
 }
