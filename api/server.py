@@ -390,10 +390,10 @@ def map_zones_list():
 # ═══════════════ WALLET ═══════════════
 def wallet_signing_message(address: str, user_id: str, nonce: str) -> str:
     return (
-        "CYBRA Wallet Ownership Verification\\n"
-        f"Address: {address.lower()}\\n"
-        f"User: {user_id}\\n"
-        f"Nonce: {nonce}\\n"
+        "CYBRA Wallet Ownership Verification\n"
+        f"Address: {address.lower()}\n"
+        f"User: {user_id}\n"
+        f"Nonce: {nonce}\n"
         "Chain ID: 56"
     )
 
