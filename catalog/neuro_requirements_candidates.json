@@ -1,6 +1,6 @@
 {
   "schema": "cybra.neuro.requirements-candidates.v1",
-  "notice": "Historical names verified. User requested generation of seven demo implementations; full runtime and original scope remain unverified.",
+  "notice": "Historical names verified. User requested generation of seven demo implementations; full runtime and original scope remain unverified. Reserve proposals are new design choices, not recovered historical requirements; existing implementations must be checked before generation.",
   "candidates": [
     {
       "catalogId": "legacy-025",
@@ -85,6 +85,120 @@
       "status": "demo_ci_pass_menu_pending",
       "autoApply": false,
       "evidence": "GitHub Actions 46535030397"
+    }
+  ],
+  "unresolvedHistoricalIds": [
+    {
+      "catalogId": "legacy-036",
+      "status": "requirements_unknown",
+      "note": "No purpose found in inspected Parliament catalog, registry, Menu Doctor state or selected menu backups; do not generate blindly."
+    },
+    {
+      "catalogId": "legacy-037",
+      "status": "requirements_unknown",
+      "note": "No purpose found in inspected Parliament catalog, registry, Menu Doctor state or selected menu backups; do not generate blindly."
+    },
+    {
+      "catalogId": "legacy-038",
+      "status": "requirements_unknown",
+      "note": "No purpose found in inspected Parliament catalog, registry, Menu Doctor state or selected menu backups; do not generate blindly."
+    },
+    {
+      "catalogId": "legacy-039",
+      "status": "requirements_unknown",
+      "note": "No purpose found in inspected Parliament catalog, registry, Menu Doctor state or selected menu backups; do not generate blindly."
+    }
+  ],
+  "reserveProposals": [
+    {
+      "catalogId": "legacy-153",
+      "name": "Staging Integrity Report",
+      "proposedPaths": [
+        "modules/module_153_staging_integrity/main.py"
+      ],
+      "proposedRequirements": "Read-only validation of staged manifests and file hashes; reject missing, changed or unexpected files, never execute generated code.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
+    },
+    {
+      "catalogId": "legacy-155",
+      "name": "Catalog Crosswalk",
+      "proposedPaths": [
+        "modules/module_155_catalog_crosswalk/main.py"
+      ],
+      "proposedRequirements": "Report inconsistencies among catalog, task queue, menu inventory and registered module paths; do not mutate sources.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
+    },
+    {
+      "catalogId": "legacy-156",
+      "name": "Dependency Inventory",
+      "proposedPaths": [
+        "modules/module_156_dependency_inventory/main.py"
+      ],
+      "proposedRequirements": "List declared dependencies and missing test dependencies from local project metadata; no package installation.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
+    },
+    {
+      "catalogId": "legacy-157",
+      "name": "Test Evidence Index",
+      "proposedPaths": [
+        "modules/module_157_test_evidence_index/main.py"
+      ],
+      "proposedRequirements": "Index explicit test reports by exact commit SHA; distinguish stale, missing and verified evidence without executing tests.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
+    },
+    {
+      "catalogId": "legacy-158",
+      "name": "WEB TUI Consistency",
+      "proposedPaths": [
+        "modules/module_158_web_tui_consistency/main.py"
+      ],
+      "proposedRequirements": "Verify catalog capability IDs and menu mappings match the read-only web interface using fixed fixtures.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
+    },
+    {
+      "catalogId": "legacy-159",
+      "name": "Task Queue Audit",
+      "proposedPaths": [
+        "modules/module_159_task_queue_audit/main.py"
+      ],
+      "proposedRequirements": "Read-only task identity and status audit; detect duplicates and invalid state transitions without modifying task records.",
+      "status": "new_reserve_proposal",
+      "autoApply": false,
+      "acceptance": [
+        "Check overlap with existing modules before creation",
+        "Use offline fixtures and read-only behavior",
+        "Require code review and CI before menu integration"
+      ]
     }
   ]
 }
