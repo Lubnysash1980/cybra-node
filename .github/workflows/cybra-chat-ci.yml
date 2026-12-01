@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check chat/server.cjs && node --check chat/client.js
-      - run: node --test chat/server.test.cjs
+      - run: node --test chat/server.test.cjs chat/pools/queue.test.cjs

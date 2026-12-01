@@ -1,0 +1,122 @@
+'use strict';
+
+const {randomUUID} = require('node:crypto');
+const {DatabaseSync} = require('node:sqlite');
+
+const routes = Object.freeze({
+  'ledger.block': 'ledger-blocks',
+  'ledger.token': 'ledger-tokens',
+  'mining.share': 'mining-shares',
+  'chat.assist': 'ai-chat',
+  'ads.classify': 'ai-ads',
+  'taxi.summarize': 'ai-taxi',
+});
+const maxAttempts = 5;
+
+function encode(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('Expected an object');
+  }
+  const json = JSON.stringify(value, (_key, entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+    return Object.fromEntries(Object.keys(entry).sort().map(key => [key, entry[key]]));
+  });
+  if (Buffer.byteLength(json) > 16384) throw new RangeError('Payload exceeds 16 KiB');
+  return json;
+}
+
+function openPoolQueue(filename, {now = Date.now} = {}) {
+  const db = new DatabaseSync(filename);
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS pool_jobs (
+      id TEXT PRIMARY KEY,
+      source_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      pool TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'queued',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      lease_token TEXT,
+      lease_until INTEGER,
+      result TEXT,
+      created_at INTEGER NOT NULL,
+      UNIQUE (kind, source_id)
+    );
+    CREATE INDEX IF NOT EXISTS pool_jobs_next
+      ON pool_jobs (pool, status, created_at, id);
+  `);
+
+  const insert = db.prepare(`
+    INSERT INTO pool_jobs (id, source_id, kind, pool, payload, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (kind, source_id) DO NOTHING
+  `);
+  const existing = db.prepare('SELECT id, payload, status FROM pool_jobs WHERE kind = ? AND source_id = ?');
+  const expire = db.prepare(`
+    UPDATE pool_jobs SET status = CASE WHEN attempts >= ? THEN 'failed' ELSE 'queued' END,
+      lease_token = NULL, lease_until = NULL
+    WHERE pool = ? AND status = 'leased' AND lease_until <= ?
+  `);
+  const claim = db.prepare(`
+    UPDATE pool_jobs SET status = 'leased', lease_token = ?, lease_until = ?, attempts = attempts + 1
+    WHERE id = (
+      SELECT id FROM pool_jobs WHERE pool = ? AND status = 'queued'
+      ORDER BY attempts, created_at, id LIMIT 1
+    )
+    RETURNING id, kind, pool, payload, attempts, lease_until AS leaseUntil
+  `);
+  const inspect = db.prepare(`
+    SELECT id, kind, pool, status, attempts, result FROM pool_jobs WHERE id = ?
+  `);
+  const settle = db.prepare(`
+    UPDATE pool_jobs SET status = CASE WHEN ? THEN 'done' WHEN attempts >= ? THEN 'failed' ELSE 'queued' END,
+      result = ?, lease_token = NULL, lease_until = NULL
+    WHERE id = ? AND status = 'leased' AND lease_token = ? AND lease_until > ?
+  `);
+
+  return {
+    enqueue({kind, sourceId, payload}) {
+      if (!Object.hasOwn(routes, kind)) throw new RangeError('Unsupported job type');
+      if (typeof sourceId !== 'string' || !/^[A-Za-z0-9:._-]{1,160}$/.test(sourceId)) {
+        throw new TypeError('Invalid source ID');
+      }
+      const body = encode(payload);
+      insert.run(randomUUID(), sourceId, kind, routes[kind], body, now());
+      const job = existing.get(kind, sourceId);
+      if (job.payload !== body) throw new Error('Source ID already used with a different payload');
+      return {id:job.id, pool:routes[kind], status:job.status};
+    },
+
+    claim(pool, leaseMs = 60000) {
+      if (!Object.values(routes).includes(pool)) throw new RangeError('Unknown pool');
+      if (!Number.isInteger(leaseMs) || leaseMs < 1000 || leaseMs > 900000) {
+        throw new RangeError('Lease must be between 1 second and 15 minutes');
+      }
+      const timestamp = now();
+      const token = randomUUID();
+      expire.run(maxAttempts, pool, timestamp);
+      const job = claim.get(token, timestamp + leaseMs, pool);
+      return job ? {...job, payload:JSON.parse(job.payload), token} : null;
+    },
+
+    settle({id, token, success, result = {}}) {
+      if (typeof id !== 'string' || typeof token !== 'string' || typeof success !== 'boolean') {
+        throw new TypeError('Invalid completion');
+      }
+      return settle.run(Number(success), maxAttempts, encode(result), id, token, now()).changes === 1;
+    },
+
+    inspect(id) {
+      const job = inspect.get(id);
+      return job ? {...job, result:job.result === null ? null : JSON.parse(job.result)} : null;
+    },
+
+    close() {
+      db.close();
+    },
+  };
+}
+
+module.exports = {openPoolQueue};
