@@ -1,7 +1,8 @@
 'use strict';
 
-const {randomUUID} = require('node:crypto');
+const {randomBytes, randomUUID} = require('node:crypto');
 const {DatabaseSync} = require('node:sqlite');
+const {target, hex256, verifyShare} = require('./mining.cjs');
 
 const routes = Object.freeze({
   'ledger.block': 'ledger-blocks',
@@ -44,6 +45,15 @@ function openPoolQueue(filename, {now = Date.now} = {}) {
       created_at INTEGER NOT NULL,
       UNIQUE (kind, source_id)
     );
+    CREATE TABLE IF NOT EXISTS mining_jobs (
+      id TEXT PRIMARY KEY,
+      workerId TEXT NOT NULL,
+      challenge TEXT NOT NULL,
+      templateHash TEXT NOT NULL,
+      shareTarget TEXT NOT NULL,
+      blockTarget TEXT NOT NULL,
+      expiresAt INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS pool_jobs_next
       ON pool_jobs (pool, status, created_at, id);
   `);
@@ -76,17 +86,65 @@ function openPoolQueue(filename, {now = Date.now} = {}) {
     WHERE id = ? AND status = 'leased' AND lease_token = ? AND lease_until > ?
   `);
 
+  const insertMiningJob = db.prepare(`
+    INSERT INTO mining_jobs (id, workerId, challenge, templateHash, shareTarget, blockTarget, expiresAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const getMiningJob = db.prepare('SELECT * FROM mining_jobs WHERE id = ? AND workerId = ?');
+
+  function enqueue({kind, sourceId, payload}) {
+    if (!Object.hasOwn(routes, kind)) throw new RangeError('Unsupported job type');
+    if (typeof sourceId !== 'string' || !/^[A-Za-z0-9:._-]{1,160}$/.test(sourceId)) {
+      throw new TypeError('Invalid source ID');
+    }
+    const body = encode(payload);
+    const created = insert.run(randomUUID(), sourceId, kind, routes[kind], body, now()).changes === 1;
+    const job = existing.get(kind, sourceId);
+    if (job.payload !== body) throw new Error('Source ID already used with a different payload');
+    return {id:job.id, pool:routes[kind], status:job.status, created};
+  }
+
   return {
-    enqueue({kind, sourceId, payload}) {
-      if (!Object.hasOwn(routes, kind)) throw new RangeError('Unsupported job type');
-      if (typeof sourceId !== 'string' || !/^[A-Za-z0-9:._-]{1,160}$/.test(sourceId)) {
-        throw new TypeError('Invalid source ID');
+    enqueue(event) {
+      if (event.kind === 'mining.share') throw new Error('Use submitMiningShare to verify mining shares');
+      return enqueue(event);
+    },
+
+    issueMiningJob({workerId, templateHash, shareTarget, blockTarget, ttlMs = 60000}) {
+      if (typeof workerId !== 'string' || !/^[A-Za-z0-9:._-]{1,120}$/.test(workerId)) {
+        throw new TypeError('Invalid worker ID');
       }
-      const body = encode(payload);
-      insert.run(randomUUID(), sourceId, kind, routes[kind], body, now());
-      const job = existing.get(kind, sourceId);
-      if (job.payload !== body) throw new Error('Source ID already used with a different payload');
-      return {id:job.id, pool:routes[kind], status:job.status};
+      if (typeof templateHash !== 'string' || !hex256.test(templateHash)) {
+        throw new TypeError('Invalid template hash');
+      }
+      if (target(blockTarget) > target(shareTarget)) throw new RangeError('Block target is easier than the share target');
+      if (!Number.isInteger(ttlMs) || ttlMs < 1000 || ttlMs > 900000) throw new RangeError('Invalid mining job lifetime');
+      const job = {
+        id:randomUUID(), workerId, challenge:randomBytes(32).toString('hex'),
+        templateHash, shareTarget, blockTarget, expiresAt:now() + ttlMs,
+      };
+      insertMiningJob.run(job.id, workerId, job.challenge, templateHash, shareTarget, blockTarget, job.expiresAt);
+      return job;
+    },
+
+    submitMiningShare({jobId, workerId, nonce}) {
+      if (typeof jobId !== 'string' || typeof workerId !== 'string') throw new TypeError('Invalid mining job or worker ID');
+      const job = getMiningJob.get(jobId, workerId);
+      if (!job) return {accepted:false, reason:'unknown-job'};
+      if (job.expiresAt <= now()) return {accepted:false, reason:'expired-job'};
+      const share = verifyShare(job, nonce);
+      if (!share.meetsShareTarget) return {accepted:false, reason:'below-target'};
+      const entry = enqueue({
+        kind:'mining.share',
+        sourceId:job.id + ':' + nonce,
+        payload:{jobId, workerId, templateHash:job.templateHash, shareTarget:job.shareTarget, ...share},
+      });
+      return {
+        accepted:entry.created,
+        reason:entry.created ? undefined : 'duplicate',
+        queueId:entry.id,
+        share,
+      };
     },
 
     claim(pool, leaseMs = 60000) {

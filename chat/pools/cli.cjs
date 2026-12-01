@@ -4,8 +4,8 @@ const {openPoolQueue} = require('./queue.cjs');
 
 async function main() {
   const [, , filename, operation] = process.argv;
-  if (!filename || !['enqueue','claim','settle','inspect'].includes(operation)) {
-    throw new Error('Usage: node chat/pools/cli.cjs <database> <enqueue|claim|settle|inspect>');
+  if (!filename || !['enqueue','claim','settle','inspect','issue-mining','submit-share'].includes(operation)) {
+    throw new Error('Usage: node chat/pools/cli.cjs <database> <enqueue|claim|settle|inspect|issue-mining|submit-share>');
   }
   let size = 0;
   const chunks = [];
@@ -23,6 +23,8 @@ async function main() {
       claim: () => queue.claim(input.pool, input.leaseMs),
       settle: () => queue.settle(input),
       inspect: () => queue.inspect(input.id),
+      'issue-mining': () => queue.issueMiningJob(input),
+      'submit-share': () => queue.submitMiningShare(input),
     };
     process.stdout.write(JSON.stringify(actions[operation]()) + '\n');
   } finally {
