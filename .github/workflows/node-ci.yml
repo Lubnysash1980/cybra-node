@@ -30,6 +30,11 @@ jobs:
       - name: Check JavaScript and PM2 configuration
         run: npm test
 
+      - name: Check CYBRA Taxi web dashboard
+        run: |
+          node --check taxi-web/public/app.mjs
+          node --test taxi-web/server.test.mjs
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

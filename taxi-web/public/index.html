@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYBRA Taxi</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header class="header">
+  <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">C</span> CYBRA <strong>Taxi</strong></a>
+  <span id="connection" class="connection" role="status">Підключення до вузла</span>
+</header>
+<div class="layout">
+  <aside>
+    <nav aria-label="Ролі" id="roles"></nav>
+    <p id="account" class="muted"></p>
+    <button id="sign-out" class="secondary" hidden>Вийти</button>
+  </aside>
+  <main>
+    <h1 id="heading">Вхід до CYBRA Taxi</h1>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="view"></section>
+  </main>
+</div>
+<template id="login">
+  <form class="card compact">
+    <h2>Доступ до вузла</h2>
+    <p>Введіть ключ, виданий власником вузла для вибраної ролі.</p>
+    <label>Ключ доступу<input name="token" type="password" autocomplete="off" required pattern="[a-f0-9]{64}"></label>
+    <button>Увійти</button>
+  </form>
+</template>
+<template id="booking">
+  <form class="card">
+    <h2>Замовити таксі</h2>
+    <div class="fields">
+      <label>Звідки<input name="pickup" maxlength="160" required placeholder="Адреса посадки"></label>
+      <label>Куди<input name="destination" maxlength="160" required placeholder="Пункт призначення"></label>
+      <label>Категорія<select name="service"></select></label>
+      <label>Країна<select name="country"></select></label>
+      <label>Погоджена ціна<input name="fare" inputmode="decimal" placeholder="250.00" required></label>
+    </div>
+    <details>
+      <summary>Побажання та координати</summary>
+      <fieldset class="wishes"><legend>Побажання</legend></fieldset>
+      <div class="fields markers"></div>
+    </details>
+    <button>Створити замовлення</button>
+  </form>
+</template>
+<template id="owner">
+  <form class="card" id="issue">
+    <h2>Видати ключ доступу</h2>
+    <div class="fields">
+      <label>Ім’я<input name="name" maxlength="80" required></label>
+      <label>Роль<select name="role"></select></label>
+    </div>
+    <button>Створити ключ</button>
+    <label id="issued" hidden>Ключ нового акаунта<input readonly></label>
+  </form>
+  <section class="card"><h2>Акаунти вузла</h2><div id="accounts"></div></section>
+  <form class="card" id="settings">
+    <h2>Комісія та дорожні позначки</h2>
+    <div class="fields">
+      <label>Комісія в найменших одиницях<input name="amount" inputmode="numeric" required pattern="[0-9]{1,18}"></label>
+      <label>Актив<select name="asset"></select></label>
+    </div>
+    <label>Дорожні позначки з мобільного CYBRA (JSON)<textarea name="roads" rows="3" required></textarea></label>
+    <button>Зберегти</button>
+    <button type="button" class="secondary" id="preview">Вивантажити комісію для застосунку</button>
+  </form>
+</template>
+</body>
+</html>
