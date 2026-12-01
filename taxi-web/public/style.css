@@ -41,3 +41,9 @@ summary{cursor:pointer;font-weight:650;margin-bottom:12px}
 [hidden]{display:none!important}
 @media(max-width:710px){.layout{grid-template-columns:1fr;gap:16px;padding-top:18px}nav{display:flex;flex-wrap:wrap}nav button{flex:auto;text-align:center}#account{margin-top:8px}}
 @media(max-width:450px){.fields{grid-template-columns:1fr}}
+main>.row{margin:0 0 18px}
+.row button[aria-pressed=true]{background:var(--lime)}
+#view>details{margin:12px 0}
+article details{margin:12px 0}
+.warning{color:#82470f}
+canvas{display:block;max-width:100%;height:auto;margin:8px 0}

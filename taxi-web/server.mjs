@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { DatabaseSync } from 'node:sqlite';
 import { advance, fee, free, merge, parseMarkers, readTrip } from './domain/trips.mjs';
+import { createRideRecords } from './ride-records.mjs';
+import { checkFit, profile } from './domain/ride-extras.mjs';
 import { checkPickup, readRoads } from './domain/pickup.mjs';
 
 process.umask(0o077);
@@ -103,18 +105,17 @@ async function readBody(req) {
     throw new HttpError(400, 'Перевірте формат JSON.');
   }
 }
+const rides = createRideRecords(db, {requireRole, HttpError, rules, transaction, findTrip, text});
 function listTrips(account) {
+  const active = "json_extract(payload,'$.status') NOT IN ('completed','missed')";
   const queries = {
-    client: ['SELECT * FROM trips WHERE client=? ORDER BY rowid DESC LIMIT 200', [account.id]],
-    driver: [`SELECT * FROM trips WHERE driver=? OR driver IS NULL AND json_extract(payload,'$.status')='requested'
+    client: [`SELECT * FROM trips WHERE client=? AND ${active} ORDER BY rowid DESC LIMIT 200`, [account.id]],
+    driver: [`SELECT * FROM trips WHERE (driver=? OR driver IS NULL) AND ${active}
        ORDER BY rowid DESC LIMIT 200`, [account.id]],
-    admin: ['SELECT * FROM trips ORDER BY rowid DESC LIMIT 200', []]
+    admin: [`SELECT * FROM trips WHERE ${active} ORDER BY rowid DESC LIMIT 200`, []]
   };
-  const [query, args] = queries[account.role];
-  return db.prepare(query).all(...args).map(row => ({
-    trip: JSON.parse(row.payload), reviewed: Boolean(row.reviewed),
-    assigned: row.driver === account.id
-  }));
+  const [query,args] = queries[account.role];
+  return db.prepare(query).all(...args).map(row => rides.decorate(row, account));
 }
 function createTrip(account, data) {
   requireRole(account, 'client');
@@ -135,10 +136,13 @@ function createTrip(account, data) {
     const prior = db.prepare('SELECT client,payload FROM trips WHERE id=?').get(trip.id);
     if (prior) {
       if (prior.client !== account.id) throw new HttpError(409, 'Цей номер уже використано.');
-      rules(() => merge(JSON.parse(prior.payload), trip, 'client'));
+      const current = JSON.parse(prior.payload);
+      const originalFare = rides.getDetails(trip.id).original_fare ?? current.fare;
+      rules(() => merge({...current,fare:originalFare}, trip, 'client'));
       return JSON.parse(prior.payload);
     }
     db.prepare('INSERT INTO trips(id,payload,client) VALUES (?,?,?)').run(trip.id, payload, account.id);
+    rides.saveCreated(trip.id, account.id, trip.fare);
     return trip;
   });
 }
@@ -151,6 +155,14 @@ function updateTrip(account, id, data) {
       row.driver === account.id || (!row.driver && current.status === 'requested');
     if (!ownsTrip) throw new HttpError(404, 'Поїздку не знайдено.');
     if (data.expected !== current.status) throw new HttpError(409, 'Статус змінився. Оновіть список.');
+    if (!row.driver && account.role === 'driver') {
+      const driverTerms = rides.getTerms(account.id);
+      const clientTerms = rides.termsFor(row);
+      if (JSON.stringify(driverTerms) !== JSON.stringify(profile()) || checkFit(current,clientTerms,driverTerms).length) {
+        throw new HttpError(409, 'Надішліть пропозицію з умовами, щоб клієнт міг погодити їх.');
+      }
+      rides.assigned(row, driverTerms, clientTerms);
+    }
     const next = rules(() => {
       if (!data.mobile) return advance(current, account.role);
       const received = readTrip(data.mobile);
@@ -165,6 +177,7 @@ function updateTrip(account, id, data) {
     });
     const driver = account.role === 'driver' ? account.id : row.driver;
     db.prepare('UPDATE trips SET payload=?,driver=? WHERE id=?').run(JSON.stringify(next), driver, id);
+    if (['completed','missed'].includes(next.status)) rides.complete(id);
     return next;
   });
 }
@@ -183,6 +196,9 @@ if (process.argv[2] === 'owner') {
     ['/', ['public/index.html', 'text/html']],
     ['/style.css', ['public/style.css', 'text/css']],
     ['/app.mjs', ['public/app.mjs', 'text/javascript']],
+    ['/domain/ride-extras.mjs', ['domain/ride-extras.mjs', 'text/javascript']],
+    ['/ride-ui.mjs', ['public/ride-ui.mjs', 'text/javascript']],
+    ['/vendor/uqr.mjs', ['public/vendor/uqr.mjs', 'text/javascript']],
     ['/domain/trips.mjs', ['domain/trips.mjs', 'text/javascript']],
     ['/domain/services.mjs', ['domain/services.mjs', 'text/javascript']]
   ]);
@@ -192,7 +208,7 @@ if (process.argv[2] === 'owner') {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     try {
-      const path = new URL(req.url, 'http://localhost').pathname;
+      const {pathname:path,searchParams} = new URL(req.url, 'http://localhost');
       const asset = assets.get(path);
       if (req.method === 'GET' && asset) {
         res.writeHead(200, { 'Content-Type': asset[1] + '; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -201,6 +217,7 @@ if (process.argv[2] === 'owner') {
       const token = /(?:^|;\s*)cybra_taxi=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1];
       const account = identify(token);
       if (req.method === 'GET' && path === '/api/session') return response(res, 200, { account });
+      if (req.method === 'GET' && path === '/api/history') return response(res, 200, rides.history(account, searchParams.get('before'), searchParams.get('kind') ?? 'all'));
       if (req.method === 'GET' && path === '/api/dashboard') {
         requireRole(account, 'client', 'driver', 'admin', 'owner');
         if (account.role === 'owner') {
@@ -209,7 +226,7 @@ if (process.argv[2] === 'owner') {
         }
         const reports = account.role === 'admin'
           ? db.prepare('SELECT * FROM reports ORDER BY closed,rowid DESC LIMIT 200').all() : [];
-        return response(res, 200, { trips: listTrips(account), reports, fee: setting('fee', free) });
+        return response(res, 200, { trips: listTrips(account), reports, profile: rides.getTerms(account.id), fee: setting('fee', free) });
       }
       if (req.method !== 'POST') throw new HttpError(404, 'Сторінку не знайдено.');
       const data = await readBody(req);
@@ -239,11 +256,19 @@ if (process.argv[2] === 'owner') {
         transaction(() => { store('fee', policy); store('roads', roads); });
         return response(res, 200, { ok: true });
       }
+      if (path === '/api/profile') {
+        rides.saveProfile(account, data);
+        return response(res, 200, {ok:true});
+      }
       if (path === '/api/trips') return response(res, 201, { trip: createTrip(account, data) });
-      const match = /^\/api\/(trips|reports)\/([a-f0-9-]{36})\/(advance|review|report|close)$/.exec(path);
+      const match = /^\/api\/(trips|reports)\/([a-f0-9-]{36})\/(advance|review|report|close|payment|requisites|feedback|offer|choose)$/.exec(path);
       if (!match || !uuidPattern.test(match[2])) throw new HttpError(404, 'Сторінку не знайдено.');
       const [, entity, id, action] = match;
       if (entity === 'trips' && action === 'advance') return response(res, 200, { trip: updateTrip(account, id, data) });
+      if (entity === 'trips' && ['payment','requisites','feedback','offer','choose'].includes(action)) {
+        rides.write(account,id,action,data);
+        return response(res, 200, {ok:true});
+      }
       if (entity === 'trips' && action === 'report') {
         requireRole(account, 'client', 'driver');
         const row = findTrip(id);

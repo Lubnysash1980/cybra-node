@@ -32,8 +32,10 @@ jobs:
 
       - name: Check CYBRA Taxi web dashboard
         run: |
-          node --check taxi-web/public/app.mjs
-          node --test taxi-web/server.test.mjs
+          npm ci --prefix taxi-web
+          npm test --prefix taxi-web
+          npm exec --prefix taxi-web -- playwright install --with-deps chromium
+          npm run test:browser --prefix taxi-web
 
       - name: Set up Python
         uses: actions/setup-python@v5
