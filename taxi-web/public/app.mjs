@@ -105,7 +105,7 @@ function booking(dashboard) {
   for (const [key, label] of Object.entries(markerLabels)) {
     const wrapper = element('label', label);
     const input = element('input');
-    input.name = key;
+    input.name = 'marker-' + key;
     input.placeholder = '49.6401, 32.5564';
     wrapper.append(input);
     form.querySelector('.markers').append(wrapper);
@@ -123,7 +123,7 @@ function booking(dashboard) {
       id:bookingId, pickup:data.get('pickup'), destination:data.get('destination'),
       fare:Number(whole) * 100 + Number(cents.padEnd(2, '0')),
       options:{service:data.get('service'), country:data.get('country'), wishes:data.getAll('wishes')},
-      markers:Object.fromEntries(Object.keys(markerLabels).map(key => [key, data.get(key)]))
+      markers:Object.fromEntries(Object.keys(markerLabels).map(key => [key, data.get('marker-' + key)]))
     });
     bookingId = undefined;
     form.reset();
