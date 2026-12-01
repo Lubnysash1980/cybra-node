@@ -138,11 +138,12 @@ test('device node authorizes four roles and shares the mobile lifecycle', {timeo
   const shared = 'trips/'+group.id+'/';
   const invitation = await call(shared+'invite',200,client,{});
   await call('join',200,stranger,invitation);
-  for (const passenger of extra.slice(0,2)) {
-    await call('verification',200,admin,{account:passenger.id,verified:true});
-    await call('join',200,passenger.token,invitation);
-  }
+  await call('verification',200,admin,{account:extra[0].id,verified:true});
+  await call('join',200,extra[0].token,invitation);
   await call('join',409,extra[2].token,invitation);
+  assert.equal((await call('dashboard',200,client)).trips[0].manifest.count,3);
+  await call('verification',200,admin,{account:extra[1].id,verified:true});
+  await call('join',200,extra[1].token,invitation);
   assert.equal((await call('dashboard',200,extra[2].token)).trips.length,0);
   await call(shared+'advance',409,secondDriver,{expected:'requested'});
   await call(shared+'offer',409,secondDriver,{fare:10001,capacity:3});

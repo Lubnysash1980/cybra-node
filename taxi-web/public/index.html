@@ -40,7 +40,7 @@
       <label>Куди<input name="destination" maxlength="160" required placeholder="Пункт призначення"></label>
       <label>Категорія<select name="service"></select></label>
       <label>Країна<select name="country"></select></label>
-      <label>Кількість місць<select name="seats"><option value="1">1 пасажир</option><option value="2">До 2 пасажирів</option><option value="3">До 3 пасажирів</option><option value="4">До 4 пасажирів</option></select></label>
+      <label><span id="seat-count-label">Кількість місць</span><select name="seats" aria-labelledby="seat-count-label"><option value="1">1 пасажир</option><option value="2">До 2 пасажирів</option><option value="3">До 3 пасажирів</option><option value="4">До 4 пасажирів</option></select></label>
       <label>Погоджена ціна<input name="fare" inputmode="decimal" placeholder="250.00" required></label>
     </div>
     <details>
