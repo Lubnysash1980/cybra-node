@@ -69,6 +69,14 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
         ((offers[0]?.fare ?? trip.fare)/100).toFixed(2));
       amount.required = true;
       amount.inputMode = 'decimal';
+      const capacity = item.manifest?.requested ?? 1;
+      if (capacity > 1) {
+        const choices = Object.fromEntries(Array.from({length:capacity-item.manifest.count+1},(_,index)=>{
+          const seats=index+item.manifest.count;
+          return [seats,String(seats)];
+        }));
+        field(form,'Кількість місць у пропозиції','capacity',choices,offers[0]?.capacity ?? capacity);
+      }
       const confirm = element('label','Я прочитав умови клієнта та готовий обговорити розбіжності.');
       const checkbox = element('input');
       checkbox.type = 'checkbox';
@@ -78,7 +86,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
       summary.append(submit(form,'Надіслати пропозицію',async data => {
         if (!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(data.fare.trim())) throw new Error('Вкажіть ціну.');
         const [whole,cents=''] = data.fare.trim().split(/[.,]/);
-        await api(path + 'offer',{fare:Number(whole)*100+Number(cents.padEnd(2,'0'))});
+        await api(path + 'offer',{capacity:Number(data.capacity ?? 1),fare:Number(whole)*100+Number(cents.padEnd(2,'0'))});
         await refresh();
         notice('Пропозицію надіслано клієнту.');
       }));
@@ -87,12 +95,12 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
       if (!offers.length) summary.append(element('p','Пропозицій від водіїв поки немає.','muted'));
       for (const offer of offers) {
         const box = element('div',null,'item');
-        box.append(element('strong',offer.name + ' · ' + money(offer.fare,trip.options.country)),
+        box.append(element('strong',offer.name + ' · ' + money(offer.fare,trip.options.country) + ' · місць ' + offer.capacity),
           element('p',termsText(offer.terms)));
         if (offer.warnings.length) box.append(element('p','Узгодьте · ' + offer.warnings.join(', '),'warning'));
         box.append(button('Погодити ціну та умови',async () => {
           if (!window.confirm('Ви погоджуєте ціну й умови водія для цієї поїздки?')) return;
-          await api(path + 'choose',{driver:offer.driver,fare:offer.fare,terms:JSON.stringify(offer.terms)});
+          await api(path + 'choose',{driver:offer.driver,fare:offer.fare,capacity:offer.capacity,terms:JSON.stringify(offer.terms)});
           await refresh();
         }));
         summary.append(box);
@@ -109,9 +117,13 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
     if (trip.fee.amount !== '0') {
       box.append(element('p','Окрема комісія CYBRA · ' + trip.fee.amount + ' найменших одиниць · ' + trip.fee.asset,'muted'));
     }
+    const group = (item.manifest?.requested ?? 1) > 1;
     if (participant && iban) {
-      const code = qrCode(iban,trip);
-      box.append(code,element('p','Відскануйте QR звичайним QR-сканером. Він містить IBAN, суму й номер поїздки.'));
+      if (!group) box.append(qrCode(iban,trip));
+      else for (const seat of item.manifest.seats.filter(seat=>seat.agreed && seat.share!=null)) {
+        box.append(element('p',seat.name+' · '+money(seat.share,trip.options.country)),qrCode(iban,{...trip,fare:seat.share}));
+      }
+      box.append(element('p','Відскануйте QR звичайним QR-сканером. Він містить IBAN, суму й номер поїздки.'));
       const account = field(box,'IBAN водія','iban',null,iban);
       account.readOnly = true;
       box.append(button('Скопіювати IBAN',async () => {
@@ -124,7 +136,21 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
       field(form,'IBAN для QR (можна залишити порожнім)','iban',null,iban).maxLength = 42;
       box.append(submit(form,'Зберегти реквізити',async data => { await api(path+'requisites',data); await reload(); }));
     }
-    if (trip.status === 'completed') {
+    if (trip.status === 'completed' && group) {
+      for (const seat of item.manifest.seats) {
+        box.append(element('p',seat.name+' · '+money(seat.share,trip.options.country)+' · '+states[seat.payment]));
+        if (participant) {
+          const paymentForm=element('form');
+          field(paymentForm,'Підтвердження · '+seat.name,'status',
+            {pending:'Очікує',confirmed:'Підтверджено',denied:'Не відбулося'},
+            (role==='driver'?seat.driverPayment:seat.clientPayment)??'pending');
+          box.append(submit(paymentForm,'Зберегти · '+seat.name,async data=>{
+            await api(path+'seat-payment',{status:data.status,passenger:seat.account});
+            await reload();
+          }));
+        }
+      }
+    } else if (trip.status === 'completed') {
       box.append(element('p','Стан розрахунку · ' + states[payment.status]),
         element('p','Клієнт · ' + states[payment.client ?? 'pending'] + ' / Водій · ' + states[payment.driver ?? 'pending'],'muted'));
       if (participant) {
@@ -135,7 +161,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
         box.append(submit(form,'Зберегти статус',async data => { await api(path+'payment',data); await reload(); }));
       }
     }
-    card.append(disclosure('Розрахунок' + (trip.status === 'completed' ? ' · ' + states[payment.status] : ''), box));
+    card.append(disclosure('Розрахунок' + (trip.status === 'completed' && !group ? ' · ' + states[payment.status] : ''), box));
   }
   function feedback(item, role, card, path, reload) {
     if (!['completed','missed'].includes(item.trip.status)) return;
@@ -147,7 +173,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
         if (review.note) box.append(element('p',review.note));
       }
       if (!item.reviews.length) box.append(element('p','Відгуків поки немає.'));
-    } else {
+    } else if (role !== 'client' || item.organizer) {
       const prior = item.reviews[0];
       const form = element('form');
       field(form,'Як пройшла поїздка?','outcome',outcomes,prior?.outcome ?? 'good');
@@ -160,7 +186,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
       label.append(note);
       form.append(label);
       box.append(submit(form,'Зберегти відгук',async data => { await api(path+'feedback',data); await reload(); }));
-    }
+    } else return;
     card.append(disclosure('Якість поїздки',box));
   }
   function historyPanel(role, tripCard) {

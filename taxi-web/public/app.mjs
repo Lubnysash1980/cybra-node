@@ -1,6 +1,7 @@
-import { assets, boardingWindowMs, fee, markerLabels } from './domain/trips.mjs';
+import { assets, boardingWindowMs, fee, markerLabels, sharedBoardingWindowMs } from './domain/trips.mjs';
 import { currencies, preferences, services } from './domain/services.mjs';
 
+import { passengerUI } from './passenger-ui.mjs';
 import { rideUI } from './ride-ui.mjs';
 
 const roles = {client:'Клієнт', driver:'Водій', admin:'Адмін', owner:'Суперадмін'};
@@ -126,7 +127,7 @@ function booking(dashboard) {
     const [whole, cents = ''] = value.split(/[.,]/);
     bookingId ??= crypto.randomUUID();
     await api('trips', {
-      id:bookingId, pickup:data.get('pickup'), destination:data.get('destination'),
+      id:bookingId, seats:Number(data.get('seats')), pickup:data.get('pickup'), destination:data.get('destination'),
       fare:Number(whole) * 100 + Number(cents.padEnd(2, '0')),
       options:{service:data.get('service'), country:data.get('country'), wishes:data.getAll('wishes')},
       markers:Object.fromEntries(Object.keys(markerLabels).map(key => [key, data.get('marker-' + key)]))
@@ -155,6 +156,7 @@ function disclosure(label, content) {
   detail.append(element('summary', label), content);
   return detail;
 }
+const pax = passengerUI({element,button,disclosure,run,api,notice,refresh:()=>refreshTrips()});
 const extras = rideUI({element, options, button, run, disclosure, api, notice, refresh:() => refreshTrips()});
 function tripCard(item, reload = refreshTrips) {
   const {trip, reviewed, assigned} = item;
@@ -168,12 +170,13 @@ function tripCard(item, reload = refreshTrips) {
   for (const [kind, point] of Object.entries(trip.markers)) card.append(element('p', markerLabels[kind] + ' · ' + point.join(', '), 'muted'));
   if (item.ended || item.created) card.append(element('p', new Date(item.ended ?? item.created).toLocaleString('uk-UA'), 'muted'));
   extras.bargaining(item,role,card,path);
+  pax.roster(item,role,card,path,reload);
   extras.settlement(item,role,card,path,reload);
   extras.feedback(item,role,card,path,reload);
   const row = element('div', null, 'row');
-  const action = actions[role]?.[trip.status];
+  const action = role === 'client' && !item.organizer ? null : actions[role]?.[trip.status];
   const requiresOffer = role === 'driver' && trip.status === 'requested' &&
-    (item.warnings.length || Object.values(item.driverTerms ?? {}).some(value => !['ask','any'].includes(value)));
+    (item.manifest?.requested > 1 || item.warnings.length || Object.values(item.driverTerms ?? {}).some(value => !['ask','any'].includes(value)));
   if (action && !requiresOffer) {
     const advance = button(action, async () => {
       await api('trips/' + trip.id + '/advance', {expected:trip.status});
@@ -185,14 +188,15 @@ function tripCard(item, reload = refreshTrips) {
       row.append(timer);
       function tick() {
         if (!row.isConnected && timer.textContent) return;
-        const seconds = Math.max(0, Math.ceil((trip.arrivedAt + boardingWindowMs - Date.now()) / 1000));
+        const windowMs = item.manifest?.requested > 1 ? sharedBoardingWindowMs : boardingWindowMs;
+        const seconds = Math.max(0, Math.ceil((trip.arrivedAt + windowMs - Date.now()) / 1000));
         timer.textContent = seconds ? 'На посадку · ' + seconds + ' с' : 'Час на посадку минув';
         advance.disabled = role === 'client' ? seconds === 0 : seconds > 0;
         if (seconds) setTimeout(tick, 1000);
       }
       tick();
     }
-    card.append(disclosure('Імпорт наступного статусу з мобільного CYBRA', jsonForm('JSON поїздки', 'Імпортувати статус', async value => {
+    if (!(item.manifest?.requested > 1)) card.append(disclosure('Імпорт наступного статусу з мобільного CYBRA', jsonForm('JSON поїздки', 'Імпортувати статус', async value => {
       await api('trips/' + trip.id + '/advance', {expected:trip.status, mobile:parse(value)});
       await refreshTrips();
     })));
@@ -202,7 +206,7 @@ function tripCard(item, reload = refreshTrips) {
       await api('trips/' + trip.id + '/review', {checked:!reviewed});
       await reload();
     }));
-  } else if (role === 'client' || assigned) {
+  } else if (item.participant) {
     card.append(disclosure('Описати проблему', jsonForm('Що сталося?', 'Надіслати адміну', async body => {
       await api('trips/' + trip.id + '/report', {body});
       notice('Скаргу надіслано.');
@@ -217,7 +221,8 @@ let lastSnapshot;
 function tripView(dashboard) {
   const bookingPanel = element('section');
   if (account.role === 'client') {
-    bookingPanel.append(booking(dashboard), disclosure('Імпорт замовлення з мобільного CYBRA',
+    bookingPanel.append(pax.joinForm(dashboard.verified));
+    if (dashboard.verified) bookingPanel.append(booking(dashboard), disclosure('Імпорт замовлення з мобільного CYBRA',
       jsonForm('JSON поїздки', 'Імпортувати замовлення', async value => {
         const mobile = parse(value);
         await api('trips', {mobile:mobile.kind === 'pickup-offer' ? mobile.trip : mobile});
@@ -252,6 +257,10 @@ function tripView(dashboard) {
   view.append(bookingPanel,list,history.panel);
   function populate(data) {
     const snapshot = JSON.stringify(data);
+    if (account.role === 'client' && data.verified !== dashboard.verified) {
+      void render().catch(error=>notice(error.message,true));
+      return;
+    }
     if (lastSnapshot === snapshot && list.hasChildNodes()) return;
     lastSnapshot = snapshot;
     list.replaceChildren();
@@ -259,6 +268,7 @@ function tripView(dashboard) {
     for (const item of data.trips) list.append(tripCard(item));
     if (account.role !== 'admin') return;
     const reports = element('section', null, 'card');
+    list.append(pax.verification(data.clients));
     reports.append(element('h2', 'Скарги'));
     if (!data.reports.length) reports.append(element('p', 'Скарг поки немає.', 'muted'));
     for (const report of data.reports) {

@@ -70,12 +70,13 @@ const nextStatus = {
   arrived: {client:'boarding',driver:'missed'}, boarding: {client:'completed'},
 };
 export const boardingWindowMs=60_000;
+export const sharedBoardingWindowMs=300_000;
 
-export function advance(trip, role, now=Date.now()) {
+export function advance(trip, role, now=Date.now(), windowMs=boardingWindowMs) {
   const status=nextStatus[trip.status]?.[role];
   if (!status) throw new Error('Ця дія недоступна для поточного статусу.');
   if (trip.status==='arrived') {
-    const expired=now-trip.arrivedAt>=boardingWindowMs;
+    const expired=now-trip.arrivedAt>=windowMs;
     if (status==='missed' && !expired) throw new Error('Хвилина на посадку ще не минула.');
     if (status==='boarding' && expired) throw new Error('Час на посадку минув.');
   }

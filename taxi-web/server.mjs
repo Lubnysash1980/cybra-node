@@ -3,7 +3,8 @@ import { chmodSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { DatabaseSync } from 'node:sqlite';
-import { advance, fee, free, merge, parseMarkers, readTrip } from './domain/trips.mjs';
+import { advance, fee, free, merge, parseMarkers, readTrip, sharedBoardingWindowMs } from './domain/trips.mjs';
+import { createPassengers } from './passengers.mjs';
 import { createRideRecords } from './ride-records.mjs';
 import { checkFit, profile } from './domain/ride-extras.mjs';
 import { checkPickup, readRoads } from './domain/pickup.mjs';
@@ -105,11 +106,12 @@ async function readBody(req) {
     throw new HttpError(400, 'Перевірте формат JSON.');
   }
 }
-const rides = createRideRecords(db, {requireRole, HttpError, rules, transaction, findTrip, text});
+const passengers = createPassengers(db, {requireRole, HttpError, transaction, findTrip});
+const rides = createRideRecords(db, {requireRole, HttpError, rules, transaction, findTrip, text, passengers});
 function listTrips(account) {
   const active = "json_extract(payload,'$.status') NOT IN ('completed','missed')";
   const queries = {
-    client: [`SELECT * FROM trips WHERE client=? AND ${active} ORDER BY rowid DESC LIMIT 200`, [account.id]],
+    client: [`SELECT * FROM trips WHERE (client=? OR EXISTS(SELECT 1 FROM ride_seats rs WHERE rs.trip=trips.id AND rs.account=?)) AND ${active} ORDER BY rowid DESC LIMIT 200`, [account.id,account.id]],
     driver: [`SELECT * FROM trips WHERE (driver=? OR driver IS NULL) AND ${active}
        ORDER BY rowid DESC LIMIT 200`, [account.id]],
     admin: [`SELECT * FROM trips WHERE ${active} ORDER BY rowid DESC LIMIT 200`, []]
@@ -120,6 +122,7 @@ function listTrips(account) {
 function createTrip(account, data) {
   requireRole(account, 'client');
   return transaction(() => {
+    passengers.checkClient(account.id);
     const trip = rules(() => {
       const policy = setting('fee', free);
       const candidate = data.mobile ? readTrip(data.mobile) : readTrip({
@@ -143,6 +146,7 @@ function createTrip(account, data) {
     }
     db.prepare('INSERT INTO trips(id,payload,client) VALUES (?,?,?)').run(trip.id, payload, account.id);
     rides.saveCreated(trip.id, account.id, trip.fare);
+    passengers.create(trip.id,account.id,data.seats ?? 1);
     return trip;
   });
 }
@@ -155,16 +159,20 @@ function updateTrip(account, id, data) {
       row.driver === account.id || (!row.driver && current.status === 'requested');
     if (!ownsTrip) throw new HttpError(404, 'Поїздку не знайдено.');
     if (data.expected !== current.status) throw new HttpError(409, 'Статус змінився. Оновіть список.');
+    passengers.beforeAdvance(row,account.role);
     if (!row.driver && account.role === 'driver') {
       const driverTerms = rides.getTerms(account.id);
       const clientTerms = rides.termsFor(row);
       if (JSON.stringify(driverTerms) !== JSON.stringify(profile()) || checkFit(current,clientTerms,driverTerms).length) {
         throw new HttpError(409, 'Надішліть пропозицію з умовами, щоб клієнт міг погодити їх.');
       }
+      passengers.assign(row,account.id,1,false);
       rides.assigned(row, driverTerms, clientTerms);
     }
     const next = rules(() => {
-      if (!data.mobile) return advance(current, account.role);
+      const shared = (passengers.roster(id)?.requested ?? 1)>1;
+      if (!data.mobile) return advance(current,account.role,Date.now(),shared ? sharedBoardingWindowMs : undefined);
+      if (shared) throw new Error('Статуси спільних поїздок підтверджуються на вебвузлі.');
       const received = readTrip(data.mobile);
       const now = Date.now();
       if (received.status === 'arrived' && received.arrivedAt > now) throw new Error('Час прибуття ще не настав.');
@@ -177,6 +185,7 @@ function updateTrip(account, id, data) {
     });
     const driver = account.role === 'driver' ? account.id : row.driver;
     db.prepare('UPDATE trips SET payload=?,driver=? WHERE id=?').run(JSON.stringify(next), driver, id);
+    if (passengers.roster(id)) passengers.event(id,account.id,'status',null,{status:next.status});
     if (['completed','missed'].includes(next.status)) rides.complete(id);
     return next;
   });
@@ -197,6 +206,7 @@ if (process.argv[2] === 'owner') {
     ['/style.css', ['public/style.css', 'text/css']],
     ['/app.mjs', ['public/app.mjs', 'text/javascript']],
     ['/domain/ride-extras.mjs', ['domain/ride-extras.mjs', 'text/javascript']],
+    ['/passenger-ui.mjs', ['public/passenger-ui.mjs', 'text/javascript']],
     ['/ride-ui.mjs', ['public/ride-ui.mjs', 'text/javascript']],
     ['/vendor/uqr.mjs', ['public/vendor/uqr.mjs', 'text/javascript']],
     ['/domain/trips.mjs', ['domain/trips.mjs', 'text/javascript']],
@@ -226,7 +236,9 @@ if (process.argv[2] === 'owner') {
         }
         const reports = account.role === 'admin'
           ? db.prepare('SELECT * FROM reports ORDER BY closed,rowid DESC LIMIT 200').all() : [];
-        return response(res, 200, { trips: listTrips(account), reports, profile: rides.getTerms(account.id), fee: setting('fee', free) });
+        return response(res, 200, { trips: listTrips(account), reports, profile: rides.getTerms(account.id),
+          clients:account.role === 'admin' ? passengers.availableClients() : [],
+          verified:account.role === 'client' && passengers.verified(account.id), fee: setting('fee', free) });
       }
       if (req.method !== 'POST') throw new HttpError(404, 'Сторінку не знайдено.');
       const data = await readBody(req);
@@ -246,7 +258,10 @@ if (process.argv[2] === 'owner') {
       if (path === '/api/revoke') {
         requireRole(account, 'owner');
         if (typeof data.id !== 'string' || !uuidPattern.test(data.id)) throw new HttpError(400, 'Некоректний акаунт.');
-        db.prepare("UPDATE accounts SET digest=NULL WHERE id=? AND role<>'owner'").run(data.id);
+        transaction(() => {
+          db.prepare("UPDATE accounts SET digest=NULL WHERE id=? AND role<>'owner'").run(data.id);
+          passengers.flagRevoked(data.id,account.id);
+      });
         return response(res, 200, { ok: true });
       }
       if (path === '/api/settings') {
@@ -260,8 +275,16 @@ if (process.argv[2] === 'owner') {
         rides.saveProfile(account, data);
         return response(res, 200, {ok:true});
       }
+      if (path === '/api/verification') {
+        passengers.verify(account,data);
+        return response(res,200,{ok:true});
+      }
+      if (path === '/api/join') {
+        passengers.join(account,data.code);
+        return response(res,200,{ok:true});
+      }
       if (path === '/api/trips') return response(res, 201, { trip: createTrip(account, data) });
-      const match = /^\/api\/(trips|reports)\/([a-f0-9-]{36})\/(advance|review|report|close|payment|requisites|feedback|offer|choose)$/.exec(path);
+      const match = /^\/api\/(trips|reports)\/([a-f0-9-]{36})\/(advance|review|report|close|payment|requisites|feedback|offer|choose|invite|leave|lock|unlock|agree-share|seat-code|board-seat|flag-roster|resolve-roster|seat-payment|request-share|approve-share|remove-seat)$/.exec(path);
       if (!match || !uuidPattern.test(match[2])) throw new HttpError(404, 'Сторінку не знайдено.');
       const [, entity, id, action] = match;
       if (entity === 'trips' && action === 'advance') return response(res, 200, { trip: updateTrip(account, id, data) });
@@ -269,10 +292,15 @@ if (process.argv[2] === 'owner') {
         rides.write(account,id,action,data);
         return response(res, 200, {ok:true});
       }
+      if (entity === 'trips' && ['invite','leave','lock','unlock','agree-share','seat-code','board-seat',
+        'flag-roster','resolve-roster','seat-payment','request-share','approve-share','remove-seat'].includes(action)) {
+        requireRole(account,'client','driver','admin','owner');
+        return response(res,200,passengers.write(account,id,action,data));
+      }
       if (entity === 'trips' && action === 'report') {
         requireRole(account, 'client', 'driver');
         const row = findTrip(id);
-        if (![row.client, row.driver].includes(account.id)) throw new HttpError(404, 'Поїздку не знайдено.');
+        if (![row.client, row.driver].includes(account.id) && !passengers.seat(id,account.id)) throw new HttpError(404, 'Поїздку не знайдено.');
         db.prepare('INSERT INTO reports(id,trip,body) VALUES (?,?,?)').run(randomUUID(), id, text(data.body, 500));
       } else if (entity === 'trips' && action === 'review') {
         requireRole(account, 'admin');

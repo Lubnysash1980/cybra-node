@@ -1,7 +1,7 @@
 import { checkFit, outcomes, paymentState, profile, readIban, reasons } from './domain/ride-extras.mjs';
 import { advance, readTrip } from './domain/trips.mjs';
 
-export function createRideRecords(db, {requireRole, HttpError, rules, transaction, findTrip, text}) {
+export function createRideRecords(db, {requireRole, HttpError, rules, transaction, findTrip, text, passengers}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS ride_profiles (account TEXT PRIMARY KEY REFERENCES accounts(id), payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS ride_details (trip TEXT PRIMARY KEY REFERENCES trips(id), created INTEGER, ended INTEGER, original_fare INTEGER,
@@ -45,7 +45,8 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
   function decorate(row, account) {
     const details = getDetails(row.id);
     const trip = JSON.parse(row.payload);
-    const participant = row.client === account.id || row.driver === account.id;
+    const manifest = passengers.decorate(row,account);
+    const participant = row.client === account.id || row.driver === account.id || Boolean(manifest?.member);
     const staff = account.role === 'admin';
     const driverTerms = details.driver_terms ? JSON.parse(details.driver_terms) :
       account.role === 'driver' && !row.driver ? getTerms(account.id) : null;
@@ -56,29 +57,34 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
       WHERE trip=? AND digest IS NOT NULL AND (? OR driver=?) ORDER BY fare,driver LIMIT 100
     `).all(row.id, Number(row.client === account.id), account.id).map(offer => {
       const terms = JSON.parse(offer.driver_terms);
-      return {driver:offer.driver, fare:offer.fare, name:offer.name, terms, warnings:checkFit(trip, clientTerms, terms)};
+      return {driver:offer.driver, fare:offer.fare, capacity:passengers.offerCapacity(row.id,offer.driver), name:offer.name, terms, warnings:checkFit(trip, clientTerms, terms)};
     }) : [];
     return {
-      trip, reviewed:Boolean(row.reviewed), assigned:row.driver === account.id, participant,
+      trip, manifest, organizer:row.client === account.id, reviewed:Boolean(row.reviewed), assigned:row.driver === account.id, participant,
       clientTerms, driverTerms, warnings:driverTerms ? checkFit(trip, clientTerms, driverTerms) : [],
       offers, created:details.created ?? null, ended:details.ended ?? null,
       payment:participant || staff ? {...payment, status:paymentState(payment)} : null,
       iban:participant ? details.iban ?? null : null,
-      reviews:participant || staff ? db.prepare(`
+      reviews:row.client === account.id || row.driver === account.id || staff ? db.prepare(`
         SELECT role,outcome,reason,note FROM ride_reviews WHERE trip=? AND (? OR role=?)
       `).all(row.id, Number(staff), account.role) : []
     };
   }
   function history(account, cursor, kind) {
     requireRole(account, 'client', 'driver', 'admin');
-    const filter = {client:'t.client=?', driver:'t.driver=?', admin:'1'}[account.role];
-    const args = account.role === 'admin' ? [] : [account.id];
+    const filter = {client:'(t.client=?1 OR EXISTS(SELECT 1 FROM ride_seats s WHERE s.trip=t.id AND s.account=?1))',
+      driver:'t.driver=?1',admin:'?1 IS NOT NULL'}[account.role];
     const active = "json_extract(t.payload,'$.status') IN ('completed','missed')";
+    const confirmed = `CASE WHEN r.requested>1 THEN
+      EXISTS(SELECT 1 FROM ride_seats s WHERE s.trip=t.id AND (?2<>'client' OR s.account=?1))
+      AND NOT EXISTS(SELECT 1 FROM ride_seats s WHERE s.trip=t.id AND (?2<>'client' OR s.account=?1)
+        AND (COALESCE(s.client_payment,'')<>'confirmed' OR COALESCE(s.driver_payment,'')<>'confirmed'))
+      ELSE COALESCE(d.client_payment,'')='confirmed' AND COALESCE(d.driver_payment,'')='confirmed' END`;
     const historyFilters = {
       all:'1',
-      confirmed:"d.client_payment='confirmed' AND d.driver_payment='confirmed'",
-      unconfirmed:"json_extract(t.payload,'$.status')='completed' AND NOT (COALESCE(d.client_payment,'')='confirmed' AND COALESCE(d.driver_payment,'')='confirmed')",
-      incidents:"EXISTS(SELECT 1 FROM ride_reviews rv WHERE rv.trip=t.id AND rv.outcome IN ('concern','conflict'))"
+      confirmed,
+      unconfirmed:`json_extract(t.payload,'$.status')='completed' AND NOT (${confirmed})`,
+      incidents:"(r.problem=1 OR EXISTS(SELECT 1 FROM roster_events e WHERE e.trip=t.id AND e.action IN ('flag-roster','unverified_join_blocked','verification_revoked')) OR EXISTS(SELECT 1 FROM ride_reviews rv WHERE rv.trip=t.id AND rv.outcome IN ('concern','conflict'))) "
     };
     if (!Object.hasOwn(historyFilters,kind) || (kind === 'incidents' && account.role !== 'admin')) {
       throw new HttpError(400,'Некоректний фільтр історії.');
@@ -87,20 +93,27 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
     if (!Number.isSafeInteger(before) || before < 1) throw new HttpError(400, 'Некоректна сторінка.');
     const rows = db.prepare(`
       SELECT t.rowid AS position,t.* FROM trips t LEFT JOIN ride_details d ON d.trip=t.id
-      WHERE ${filter} AND ${active} AND ${historyFilters[kind]} AND t.rowid<?
+      LEFT JOIN ride_rosters r ON r.trip=t.id
+      WHERE ${filter} AND ?2 IS NOT NULL AND ${active} AND ${historyFilters[kind]} AND t.rowid<?3
       ORDER BY t.rowid DESC LIMIT 31
-    `).all(...args, before);
+    `).all({'1':account.id,'2':account.role,'3':before});
     const next = rows.length > 30 ? rows[29].position : null;
     const totals = db.prepare(`
-      SELECT json_extract(t.payload,'$.options.country') AS country,
-        count(*) AS count,
-        sum(CASE WHEN d.client_payment='confirmed' AND d.driver_payment='confirmed'
-          THEN json_extract(t.payload,'$.fare') ELSE 0 END) AS confirmed,
-        sum(CASE WHEN d.client_payment='confirmed' AND d.driver_payment='confirmed'
-          THEN 0 ELSE json_extract(t.payload,'$.fare') END) AS unconfirmed
-      FROM trips t LEFT JOIN ride_details d ON d.trip=t.id
-      WHERE ${filter} AND json_extract(t.payload,'$.status')='completed' GROUP BY country ORDER BY country
-    `).all(...args);
+      WITH amounts AS (
+        SELECT t.id,json_extract(t.payload,'$.options.country') AS country,
+          CASE WHEN r.requested>1 THEN COALESCE(s.share,0) ELSE json_extract(t.payload,'$.fare') END AS amount,
+          CASE WHEN r.requested>1 THEN s.client_payment='confirmed' AND s.driver_payment='confirmed'
+            ELSE d.client_payment='confirmed' AND d.driver_payment='confirmed' END AS paid
+        FROM trips t LEFT JOIN ride_details d ON d.trip=t.id
+        LEFT JOIN ride_rosters r ON r.trip=t.id
+        LEFT JOIN ride_seats s ON s.trip=t.id AND r.requested>1 AND (?2<>'client' OR s.account=?1)
+        WHERE ${filter} AND json_extract(t.payload,'$.status')='completed'
+      )
+      SELECT country,count(DISTINCT id) AS count,
+        sum(CASE WHEN paid THEN amount ELSE 0 END) AS confirmed,
+        sum(CASE WHEN paid THEN 0 ELSE amount END) AS unconfirmed
+      FROM amounts GROUP BY country ORDER BY country
+    `).all({'1':account.id,'2':account.role});
     return {trips:rows.slice(0,30).map(row => decorate(row, account)), next, totals};
   }
   function write(account, id, action, data) {
@@ -111,6 +124,7 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
         requireRole(account, 'driver');
         if (trip.status !== 'requested') throw new HttpError(409, 'Торги завершено.');
         const fare = rules(() => readTrip({...trip, fare:data.fare}).fare);
+        passengers.offer(row,account.id,data.capacity);
         const terms = getTerms(account.id);
         db.prepare(`INSERT INTO ride_offers VALUES (?,?,?,?)
           ON CONFLICT(trip,driver) DO UPDATE SET fare=excluded.fare,driver_terms=excluded.driver_terms`)
@@ -126,15 +140,19 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
         }
         const offer = db.prepare(`SELECT o.* FROM ride_offers o JOIN accounts a ON a.id=o.driver
           WHERE o.trip=? AND o.driver=? AND a.digest IS NOT NULL`).get(id, data.driver);
-        if (!offer || offer.fare !== data.fare || offer.driver_terms !== data.terms) {
+        const capacity = passengers.offerCapacity(id,data.driver);
+        if (!offer || offer.fare !== data.fare || offer.driver_terms !== data.terms || capacity !== (data.capacity ?? 1)) {
           throw new HttpError(409, 'Умови пропозиції змінилися. Оновіть список.');
         }
         const next = advance({...trip, fare:offer.fare}, 'driver');
         db.prepare('UPDATE trips SET driver=?,payload=? WHERE id=?').run(offer.driver, JSON.stringify(next), id);
+        passengers.assign({...row,payload:JSON.stringify(next)},offer.driver,capacity,true);
         assigned(row, JSON.parse(offer.driver_terms), termsFor(row));
         return;
       }
       requireParticipant(account, row);
+      const group = (passengers.roster(id)?.requested ?? 1) > 1;
+      if (group && action === 'payment') throw new HttpError(409,'Підтвердьте розрахунок окремо для кожного місця.');
       ensureDetails(id);
       if (action === 'requisites') {
         requireRole(account, 'driver');
@@ -142,7 +160,9 @@ export function createRideRecords(db, {requireRole, HttpError, rules, transactio
           throw new HttpError(409, 'Реквізити доступні для призначеної поїздки.');
         }
         const details = getDetails(id);
-        if (details.client_payment === 'confirmed' || details.driver_payment === 'confirmed') {
+        if (details.client_payment === 'confirmed' || details.driver_payment === 'confirmed' || db.prepare(
+          "SELECT 1 FROM ride_seats WHERE trip=? AND (client_payment='confirmed' OR driver_payment='confirmed')"
+        ).get(id)) {
           throw new HttpError(409, 'Реквізити зафіксовано після підтвердження розрахунку.');
         }
         const iban = data.iban === '' ? null : rules(() => readIban(data.iban));

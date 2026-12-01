@@ -73,6 +73,10 @@ test('mobile browser: terms, bidding, direct settlement QR, earnings and inciden
     await page.waitForFunction(token => document.querySelector('#issued input').value === token,result.token);
   }
   await logout();
+  await login('Адмін',keys.admin);
+  page.once('dialog',dialog=>dialog.accept());
+  await clickAndWait('Підтвердити верифікацію','verification');
+  await logout();
   await login('Клієнт',keys.client);
   await preferences('pop');
   await label('Звідки').fill('Вокзал');
@@ -118,6 +122,15 @@ test('mobile browser: terms, bidding, direct settlement QR, earnings and inciden
   });
   const decoded = jsQR(Uint8ClampedArray.from(image.data),image.width,image.height);
   assert.equal(decoded?.data,`IBAN: ${iban}\nСума: 300.00 UAH\nПоїздка: ${trip.id}`);
+  await summary('Пасажири (1)').click();
+  const {code}=await clickAndWait('Показати мій код посадки',tripPath+'seat-code');
+  await logout();
+  await login('Водій',keys.driver);
+  await summary('Пасажири (1)').click();
+  await label('Код посадки · Тестер client').fill(code);
+  await clickAndWait('Підтвердити посадку · Тестер client',tripPath+'board-seat');
+  await logout();
+  await login('Клієнт',keys.client);
   await clickAndWait('Підтвердити посадку',tripPath+'advance');
   await clickAndWait('Завершити поїздку',tripPath+'advance');
   await button('Історія').click();
