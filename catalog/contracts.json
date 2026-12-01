@@ -1798,11 +1798,12 @@
       "description": "Timelock — відкладене виконання операцій",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "modules/module_124_timelock/contracts/TimeLock.sol",
-        "blobSha": "7a041ed25204e40b8277c634e529fcf093fa0831",
+        "blobSha": "92e980f8bc2be67a747e7cd14f8fba681c16e29e",
         "pragma": "^0.8.20",
-        "declaration": "contract TimeLock"
+        "declaration": "contract TimeLock",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1819,11 +1820,12 @@
       "description": "Anchor — фіксація/якір даних",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "modules/module_125_anchor/contracts/Anchor.sol",
         "blobSha": "4277fa4f7f6136101365e6b8858ac885d384e222",
         "pragma": "^0.8.20",
-        "declaration": "contract Anchor"
+        "declaration": "contract Anchor",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1840,11 +1842,12 @@
       "description": "Escrow — умовне зберігання та передача активів",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "modules/module_137_escrow/contracts/Escrow.sol",
-        "blobSha": "ab57d2db19ca281cfbcfc47402facdd7d819ed95",
+        "blobSha": "cbae5c55665d603e0de642e1f9afcd3f0655d2ba",
         "pragma": "^0.8.20",
-        "declaration": "contract Escrow"
+        "declaration": "contract Escrow",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1861,11 +1864,12 @@
       "description": "Reputation — облік репутації",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "modules/module_147_reputation_v2/contracts/Reputation.sol",
         "blobSha": "794736f69a7bb2d929c6935dcb27c844d824ea11",
         "pragma": "^0.8.20",
-        "declaration": "contract Reputation"
+        "declaration": "contract Reputation",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1882,11 +1886,12 @@
       "description": "Ліцензія CYBRA Binary Mixer",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRABinaryMixerLicense.sol",
         "blobSha": "808eae076cee6a091a15b121e0dbed0d5c5683d6",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRABinaryMixerLicense"
+        "declaration": "contract CYBRABinaryMixerLicense",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1903,11 +1908,12 @@
       "description": "Подвійна ліцензія з роялті 15%",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRADualLicenseRoyalty15.sol",
-        "blobSha": "925db80fda17d5eba9cb50eb44794665410164d2",
+        "blobSha": "9c2a96704e7289202514e4d7bb00b2331bfeff01",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRADualLicenseRoyalty15"
+        "declaration": "contract CYBRADualLicenseRoyalty15",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1924,11 +1930,12 @@
       "description": "CYBRA escrow",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRAEscrow.sol",
         "blobSha": "5c74dc89355cf0a11efc0fbb8098e6e64049aaaf",
         "pragma": "^0.8.20",
-        "declaration": "contract CYBRAEscrow"
+        "declaration": "contract CYBRAEscrow",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1945,11 +1952,12 @@
       "description": "Парламент AI-екзоскелета CYBRA",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRAExoskeletonAIParliament.sol",
         "blobSha": "3620345f8075d6b85e62ccec0017b68799d43050",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRAExoskeletonAIParliament"
+        "declaration": "contract CYBRAExoskeletonAIParliament",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1966,11 +1974,12 @@
       "description": "Контролер рівнів CYBRA",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRALevelController.sol",
-        "blobSha": "4886c8479da569422575fa325e26396c1e9dc9e9",
+        "blobSha": "cc6cf27e09e05b23c82b637bde65489b01ac0d5d",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRALevelController"
+        "declaration": "contract CYBRALevelController",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -1987,11 +1996,12 @@
       "description": "P2P-покупка CYBRA",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRAP2PPurchase.sol",
-        "blobSha": "2cdb06807cd0afea74de4bf9634b97681526fe02",
+        "blobSha": "fb22508cc9e098b8242245ea9e1a7a3f50769412",
         "pragma": "^0.8.24",
-        "declaration": "contract CYBRAP2PPurchase"
+        "declaration": "contract CYBRAP2PPurchase",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -2008,11 +2018,12 @@
       "description": "Повернення коштів / refund claim",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRARefundClaim.sol",
-        "blobSha": "43da6db19d5c03d7bb845f3fdb8b5e820965af7d",
+        "blobSha": "f205ab327574165aaa84ad465f44cced377c2b24",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRARefundClaim"
+        "declaration": "contract CYBRARefundClaim",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -2029,11 +2040,12 @@
       "description": "Контракт відповідальності CYBRA",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRAResponsibilityContract.sol",
-        "blobSha": "74c991ce167d42d90f00f20e210641a779a73d06",
+        "blobSha": "455b314e5171302b56b75e8d437f3baec8faec65",
         "pragma": "^0.8.20",
-        "declaration": "contract CYBRAResponsibilityContract"
+        "declaration": "contract CYBRAResponsibilityContract",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -2050,11 +2062,12 @@
       "description": "Самонавчання CYBRA",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRASelfLearning.sol",
         "blobSha": "a38c32b8dd77e59e20f2e213cbcc8531c90d1fab",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRASelfLearning"
+        "declaration": "contract CYBRASelfLearning",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,
@@ -2071,11 +2084,12 @@
       "description": "Самонавчання CYBRA V2",
       "source": {
         "repository": "Lubnysash1980/cybra-node",
-        "branch": "feature/cybra-readonly-contract-catalog-20261128",
+        "branch": "feature/neuro-program-creation-20261201",
         "path": "src/CYBRASelfLearningV2.sol",
         "blobSha": "ecdbd98921c1d21174c932db53a4f898d2f869eb",
         "pragma": "^0.8.19",
-        "declaration": "contract CYBRASelfLearningV2"
+        "declaration": "contract CYBRASelfLearningV2",
+        "commit": "795e600ab933a24bb4f8a91a7b6b73fa0d3b760a"
       },
       "deployment": {
         "verified": false,

@@ -19,6 +19,8 @@ def calculate(data):
             if key not in item:
                 invalid.append(f"{item.get('id', '?')}: missing {key}")
     required = [item for item in items if item.get("required")]
+    if not required:
+        invalid.append("no required readiness checks")
     verified = [item for item in required if item["status"] == "verified" and item.get("evidence")]
     blockers = [item for item in required if item not in verified]
     score = round(100 * len(verified) / max(1, len(required)), 2)

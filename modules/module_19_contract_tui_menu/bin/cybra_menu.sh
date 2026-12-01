@@ -274,8 +274,10 @@ action_ai_ask() {
     read -r _
 }
 action_ai_taskbar() {
-    if [ -x "$HOME/CYBRA/CYBRA_AI_TASK_BAR.sh" ]; then
-        "$HOME/CYBRA/CYBRA_AI_TASK_BAR.sh"
+    local root
+    root="${CYBRA_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd -P)}"
+    if [ -f "$root/CYBRA_AI_TASK_BAR.sh" ]; then
+        bash "$root/CYBRA_AI_TASK_BAR.sh"
     else
         printf '%s\n' "${C_RED}AI Task Bar не знайдено${C_RESET}"
         read -r _

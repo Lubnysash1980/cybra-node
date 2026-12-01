@@ -2,24 +2,37 @@ name: Deploy CYBRA web panel to GitHub Pages
 
 on:
   push:
-    branches:
-      - feature/cybra-readonly-contract-catalog-20261128
     paths:
       - "catalog/**"
+      - "ci/tests/web-status.test.cjs"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "catalog/**"
+      - "ci/tests/web-status.test.cjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  independent:
+    name: Pages verification
+    permissions:
+      contents: read
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@f7a2f00602c0994afb371c990a46fab3ad18cc8b
   deploy:
+    needs: independent
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/feature/cybra-readonly-contract-catalog-20261128')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
