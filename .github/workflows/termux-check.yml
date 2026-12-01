@@ -2,14 +2,16 @@ name: CYBRA Termux workflow checks
 
 on:
   push:
-    branches:
-      - feature/cybra-readonly-contract-catalog-20261128
     paths:
       - "termux/**"
+      - "CYBRA_AI_TASK_BAR.sh"
+      - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - ".github/workflows/termux-check.yml"
   pull_request:
     paths:
       - "termux/**"
+      - "CYBRA_AI_TASK_BAR.sh"
+      - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - ".github/workflows/termux-check.yml"
   workflow_dispatch:
 
@@ -17,6 +19,10 @@ permissions:
   contents: read
 
 jobs:
+  independent:
+    permissions:
+      contents: read
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@aed8e279675b461648b00b61153a297d06bd2538
   shellcheck:
     runs-on: ubuntu-latest
     steps:

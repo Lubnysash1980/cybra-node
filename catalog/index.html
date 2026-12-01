@@ -31,14 +31,20 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:
 <div class="card"><div class="muted">Заблоковано</div><div class="num" id="blocked">0</div></div>
 </section>
 <section class="card" aria-labelledby="neuroTitle"><h2 id="neuroTitle">500 · CYBRA NEURO</h2><p class="muted">Program Creator · AutoFix · офлайн-тести. Режим перегляду: без запуску команд із браузера.</p><div id="neuroCapabilities">Завантаження функцій…</div><button id="neuroFilter" type="button">Показати NEURO в каталозі</button></section>
-<div class="controls"><input id="q" type="search" placeholder="Пошук за назвою, ID або описом" aria-label="Пошук"><select id="filter" aria-label="Фільтр статусу"><option value="">Усі статуси</option><option value="source-present-not-deployed">Код є, deployment не підтверджено</option><option value="present-needs-validation">Модуль є, очікує перевірки</option><option value="demo-source-pending-ci">Демо-код · очікує CI</option><option value="confirmed">Розгортання підтверджено</option><option value="proposed">Запропоновано</option><option value="blocked">Заблоковано</option></select></div>
+<section class="card" aria-labelledby="verifyTitle"><h2 id="verifyTitle">Перевірка на цьому пристрої</h2>
+<p>Браузер один раз звірить ID каталогу з чергою NEURO. Перевірка зупиняється, коли ви закриваєте або приховуєте вкладку.</p>
+<button id="verifyStart" type="button">Перевірити каталог</button> <button id="verifyStop" type="button" disabled>Зупинити</button>
+<p id="verifyResult" role="status">Очікує запуску.</p></section>
+<section class="card" aria-labelledby="ciTitle"><h2 id="ciTitle">Сім перевірок GitHub Actions</h2>
+<button id="refreshCi" type="button">Показати статус NEURO</button><p id="ciResult" role="status">Статус ще не завантажено.</p><ol id="ciLayers"></ol></section>
+<div class="controls"><input id="q" type="search" placeholder="Пошук за назвою, ID або описом" aria-label="Пошук"><select id="filter" aria-label="Фільтр статусу"><option value="">Усі статуси</option><option value="source-present-not-deployed">Код є, deployment не підтверджено</option><option value="present-needs-validation">Модуль є, очікує перевірки</option><option value="demo-source-pending-ci">Демо-код · очікує CI</option><option value="static-handler-present">Обробник є в меню</option><option value="catalog-only-no-menu-entry">Без пункту меню</option><option value="confirmed">Розгортання підтверджено</option><option value="proposed">Запропоновано</option><option value="blocked">Заблоковано</option></select></div>
 <div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Назва</th><th>Тип</th><th>Статус</th><th>Джерело / примітка</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Завантаження реєстру…</td></tr></tbody></table></div>
 <div class="note" id="notice">Реєстр ще не наповнений перевіреними записами. Пункти не генеруються автоматично: кожен контракт має мати джерело, призначення та статус перевірки.</div>
 <footer>Інформаційна панель. Не підключає wallet, не запитує підписів, не надсилає транзакцій і не розгортає контракти.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);let items=[];
-const labels={"demo-source-pending-ci":"Демо-код · очікує CI",confirmed:"Розгортання підтверджено",proposed:"Запропоновано",blocked:"Заблоковано","source-present-not-deployed":"Код є · deployment не підтверджено","present-needs-validation":"Модуль є · очікує перевірки"};
+const labels={"static-handler-present":"Обробник є в меню","catalog-only-no-menu-entry":"Без пункту меню","demo-source-pending-ci":"Демо-код · очікує CI",confirmed:"Розгортання підтверджено",proposed:"Запропоновано",blocked:"Заблоковано","source-present-not-deployed":"Код є · deployment не підтверджено","present-needs-validation":"Модуль є · очікує перевірки"};
 function sourceText(x){return typeof x.source==="string"?x.source:(x.source?.path||x.description||"—");}
 function render(){
  const q=$("q").value.trim().toLowerCase(),f=$("filter").value;
@@ -58,4 +64,4 @@ fetch("./contracts.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return
  render();
 }).catch(()=>{$("rows").innerHTML='<tr><td colspan="5" class="empty">Не вдалося завантажити contracts.json.</td></tr>';});
 fetch("./menu_inventory.json").then(r=>r.json()).then(d=>{$("menuCount").textContent=d.functionalMenuItems??"—";}).catch(()=>{$("menuCount").textContent="—";});
-</script></body></html>
+</script><script src="./local-checks.js" defer></script></body></html>

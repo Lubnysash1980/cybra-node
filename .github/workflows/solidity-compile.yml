@@ -37,7 +37,14 @@ on:
       - "bin/cybra-7levels-pm2.py"
       - "bin/test_cybra_7levels.py"
 
+permissions:
+  contents: read
+
 jobs:
+  independent:
+    permissions:
+      contents: read
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@aed8e279675b461648b00b61153a297d06bd2538
   compile:
     runs-on: ubuntu-latest
     steps:

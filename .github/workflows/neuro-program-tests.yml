@@ -19,6 +19,12 @@ on:
       - 'catalog/contracts.json'
       - 'catalog/neuro_creation_queue.json'
       - 'catalog/index.html'
+      - 'catalog/*.js'
+      - 'CYBRA_AI_TASK_BAR.sh'
+      - 'modules/module_121_parlament/executor.py'
+      - 'modules/module_350_controller_worker/**'
+      - 'ci/verification/**'
+      - '.github/workflows/independent-verification.yml'
       - 'catalog/neuro_requirements_candidates.json'
       - 'modules/module_19_contract_tui_menu/bin/cybra_menu.sh'
       - 'bin/fidic-engine.py'
@@ -47,6 +53,12 @@ on:
       - 'catalog/contracts.json'
       - 'catalog/neuro_creation_queue.json'
       - 'catalog/index.html'
+      - 'catalog/*.js'
+      - 'CYBRA_AI_TASK_BAR.sh'
+      - 'modules/module_121_parlament/executor.py'
+      - 'modules/module_350_controller_worker/**'
+      - 'ci/verification/**'
+      - '.github/workflows/independent-verification.yml'
       - 'catalog/neuro_requirements_candidates.json'
       - 'modules/module_19_contract_tui_menu/bin/cybra_menu.sh'
       - 'bin/fidic-engine.py'
@@ -60,6 +72,10 @@ on:
 permissions:
   contents: read
 jobs:
+  independent:
+    permissions:
+      contents: read
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@aed8e279675b461648b00b61153a297d06bd2538
   neuro-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
