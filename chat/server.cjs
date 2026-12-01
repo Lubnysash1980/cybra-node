@@ -19,21 +19,22 @@ function createChat({dir = path.join(os.homedir(), '.local/share/cybra-chat')} =
     if(req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) return send(403,{error:'Local origin required'});
     try {
       const url = new URL(req.url,'http://'+host);
-      if(req.method==='GET' && assets[url.pathname]) {
+      if(req.method==='GET' && Object.hasOwn(assets, url.pathname)) {
         const [name,type]=assets[url.pathname]; return send(200,fs.readFileSync(path.join(__dirname,name)),type);
       }
       if(req.method==='GET' && url.pathname==='/health') return send(200,{service:'CYBRA Chat',mode:'local-test',status:'ok'});
       if(req.method==='GET' && url.pathname==='/api/messages') return send(200,{messages});
       if(req.method==='POST' && url.pathname==='/api/messages') {
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) return send(415,{error:'JSON required'});
-        let body='', size=0;
+        const chunks = [];
+        let size = 0;
         for await(const chunk of req) {
           size+=chunk.length;
           if(size>16384) { send(413,{error:'Request too large'}); return; }
-          body+=chunk.toString('utf8');
+          chunks.push(chunk);
         }
         let input;
-        try { input=JSON.parse(body); } catch { return send(400,{error:'Invalid JSON'}); }
+        try { input=JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Buffer.concat(chunks, size))); } catch { return send(400,{error:'Invalid JSON'}); }
         if(!input || typeof input.text!=='string' || !input.text.trim() || input.text.length>2000) return send(400,{error:'Message must contain 1–2000 characters'});
         const message={id:randomUUID(),text:input.text.trim(),createdAt:new Date().toISOString()};
         const next=[...messages,message].slice(-1000);
