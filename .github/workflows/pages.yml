@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "catalog/**"
+      - "ci/tests/web-status.test.cjs"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "catalog/**"
+      - "ci/tests/web-status.test.cjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

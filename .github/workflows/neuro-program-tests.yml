@@ -1,39 +1,6 @@
 name: NEURO program tests
 on:
   push:
-    paths:
-      - 'modules/module_500_neuro/**'
-      - 'modules/module_153_staging_integrity/**'
-      - 'modules/module_155_catalog_crosswalk/**'
-      - 'modules/module_156_dependency_inventory/**'
-      - 'modules/module_157_test_evidence_index/**'
-      - 'modules/module_158_web_tui_consistency/**'
-      - 'modules/module_159_task_queue_audit/**'
-      - 'modules/module_25_address_book/**'
-      - 'modules/module_26_qr_codes/**'
-      - 'modules/module_27_telegram_bot/**'
-      - 'modules/module_28_export/**'
-      - 'modules/module_29_backup/**'
-      - 'modules/module_34_doc_scanner/**'
-      - 'modules/module_35_cybra_guardian/**'
-      - 'catalog/contracts.json'
-      - 'catalog/neuro_creation_queue.json'
-      - 'catalog/index.html'
-      - 'catalog/*.js'
-      - 'CYBRA_AI_TASK_BAR.sh'
-      - 'modules/module_121_parlament/executor.py'
-      - 'modules/module_350_controller_worker/**'
-      - 'ci/verification/**'
-      - '.github/workflows/independent-verification.yml'
-      - 'catalog/neuro_requirements_candidates.json'
-      - 'modules/module_19_contract_tui_menu/bin/cybra_menu.sh'
-      - 'bin/fidic-engine.py'
-      - 'bin/fidic-menu.sh'
-      - 'bin/cybra-7levels-pm2.py'
-      - 'bin/cybra-evo-safe.py'
-      - 'bin/cybra-absolute-state.py'
-      - 'readiness/true100_manifest.json'
-      - '.github/workflows/neuro-program-tests.yml'
   pull_request:
     paths:
       - 'modules/module_500_neuro/**'
@@ -58,6 +25,7 @@ on:
       - 'modules/module_121_parlament/executor.py'
       - 'modules/module_350_controller_worker/**'
       - 'ci/verification/**'
+      - 'ci/tests/web-status.test.cjs'
       - '.github/workflows/independent-verification.yml'
       - 'catalog/neuro_requirements_candidates.json'
       - 'modules/module_19_contract_tui_menu/bin/cybra_menu.sh'
@@ -92,7 +60,7 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$auth"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 --no-recurse-submodules "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
-          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro modules/module_153_staging_integrity modules/module_155_catalog_crosswalk modules/module_156_dependency_inventory modules/module_157_test_evidence_index modules/module_158_web_tui_consistency modules/module_159_task_queue_audit modules/module_25_address_book modules/module_26_qr_codes modules/module_27_telegram_bot modules/module_28_export modules/module_29_backup modules/module_34_doc_scanner modules/module_35_cybra_guardian catalog/contracts.json catalog/neuro_creation_queue.json catalog/index.html catalog/neuro_requirements_candidates.json modules/module_19_contract_tui_menu/bin/cybra_menu.sh bin/fidic-engine.py bin/fidic-menu.sh bin/cybra-7levels-pm2.py bin/cybra-evo-safe.py bin/cybra-absolute-state.py readiness/true100_manifest.json
+          git restore --source=FETCH_HEAD --worktree -- modules/module_500_neuro modules/module_153_staging_integrity modules/module_155_catalog_crosswalk modules/module_156_dependency_inventory modules/module_157_test_evidence_index modules/module_158_web_tui_consistency modules/module_159_task_queue_audit modules/module_25_address_book modules/module_26_qr_codes modules/module_27_telegram_bot modules/module_28_export modules/module_29_backup modules/module_34_doc_scanner modules/module_35_cybra_guardian .github/workflows/neuro-program-tests.yml ci/tests/web-status.test.cjs catalog/local-checks.js catalog/contracts.json catalog/neuro_creation_queue.json catalog/index.html catalog/neuro_requirements_candidates.json modules/module_19_contract_tui_menu/bin/cybra_menu.sh bin/fidic-engine.py bin/fidic-menu.sh bin/cybra-7levels-pm2.py bin/cybra-evo-safe.py bin/cybra-absolute-state.py readiness/true100_manifest.json
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
@@ -119,3 +87,5 @@ jobs:
         run: python -m unittest discover -s modules/module_500_neuro -p test_reserve_modules.py -v
       - name: Offline generation regression
         run: python -m unittest discover -s modules/module_500_neuro -p test_neuro.py -v
+      - name: Check provenance and failure handling in the CI menu
+        run: node --test ci/tests/web-status.test.cjs

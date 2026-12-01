@@ -4,12 +4,16 @@ on:
   push:
     paths:
       - "termux/**"
+      - "catalog/local-checks.js"
+      - "catalog/catalog-worker.js"
       - "CYBRA_AI_TASK_BAR.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - ".github/workflows/termux-check.yml"
   pull_request:
     paths:
       - "termux/**"
+      - "catalog/local-checks.js"
+      - "catalog/catalog-worker.js"
       - "CYBRA_AI_TASK_BAR.sh"
       - "modules/module_19_contract_tui_menu/bin/cybra_menu.sh"
       - ".github/workflows/termux-check.yml"
