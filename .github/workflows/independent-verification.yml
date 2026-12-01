@@ -31,7 +31,7 @@ jobs:
           echo "::add-mask::$auth"
           for dir in candidate verifier; do
             sha="$CANDIDATE_SHA"
-            if [ "$dir" = verifier ]; then sha="c749062de6b25c6e398d8b994050bf6aa65544eb"; fi
+            if [ "$dir" = verifier ]; then sha="d2b05be752befd7c06906f0192ec0c75522a78fd"; fi
             git init -q "$dir"
             git -C "$dir" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --no-tags --depth=1 --no-recurse-submodules "https://github.com/Lubnysash1980/cybra-node.git" "$sha"
             git -C "$dir" -c submodule.recurse=false checkout -q --detach FETCH_HEAD
@@ -41,7 +41,7 @@ jobs:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
           test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git -C verifier rev-parse HEAD)" = "c749062de6b25c6e398d8b994050bf6aa65544eb"
+          test "$(git -C verifier rev-parse HEAD)" = "d2b05be752befd7c06906f0192ec0c75522a78fd"
       - name: Run independently evaluated checks
         if: matrix.layer != 'web'
         env:
