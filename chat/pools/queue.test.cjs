@@ -88,3 +88,42 @@ test('checks mining proof targets and enqueues each valid nonce once', t => {
   clock += 1000;
   assert.equal(queue.submitMiningShare({...input,nonce:'0000000000000001'}).reason,'expired-job');
 });
+
+test('settles a verified round once with exact weighted allocations', t => {
+  const {verifyShare} = require('./mining.cjs');
+  const queue = openPoolQueue(':memory:');
+  t.after(() => queue.close());
+  const templateHash = 'b'.repeat(64);
+  const easy = 'f'.repeat(64);
+  const blockTarget = '7'.repeat(64);
+  const issue = (workerId,shareTarget) => queue.issueMiningJob({workerId,templateHash,shareTarget,blockTarget});
+  assert.throws(() => queue.settleMiningRound({templateHash,reward:'10'}), /block candidate/);
+  const first = issue('farm-a',easy);
+  const second = issue('farm-b',blockTarget);
+  assert.throws(() => queue.issueMiningJob({...first,blockTarget:easy}), /differs/);
+  function submit(job) {
+    for (let i = 0; i < 1024; i++) {
+      const nonce = i.toString(16).padStart(16,'0');
+      if (!verifyShare(job,nonce).meetsBlockTarget) continue;
+      const input = {jobId:job.id,workerId:job.workerId,nonce};
+      assert.equal(queue.submitMiningShare(input).accepted,true);
+      return input;
+    }
+    assert.fail('No nonce met the test target');
+  }
+  const input = submit(first);
+  submit(second);
+  const largeReward = '100000000000000000000000000000';
+  const receipt = queue.settleMiningRound({templateHash,reward:largeReward});
+  assert.equal(receipt.totalWork,'3');
+  assert.equal(receipt.shares,2);
+  assert.deepEqual(Object.fromEntries(receipt.allocations.map(row => [row.workerId,row.amount])), {
+    'farm-a':'33333333333333333333333333333',
+    'farm-b':'66666666666666666666666666667',
+  });
+  assert.match(receipt.commitment,/^[a-f0-9]{64}$/);
+  assert.deepEqual(queue.settleMiningRound({templateHash,reward:largeReward}),receipt);
+  assert.throws(() => queue.settleMiningRound({templateHash,reward:'20'}), /different reward/);
+  assert.throws(() => issue('farm-c',easy), /closed/);
+  assert.equal(queue.submitMiningShare(input).reason,'closed-round');
+});

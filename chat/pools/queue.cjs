@@ -3,6 +3,7 @@
 const {randomBytes, randomUUID} = require('node:crypto');
 const {DatabaseSync} = require('node:sqlite');
 const {target, hex256, verifyShare} = require('./mining.cjs');
+const {settlement} = require('./settlement.cjs');
 
 const routes = Object.freeze({
   'ledger.block': 'ledger-blocks',
@@ -54,6 +55,11 @@ function openPoolQueue(filename, {now = Date.now} = {}) {
       blockTarget TEXT NOT NULL,
       expiresAt INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS mining_rounds (
+      template_hash TEXT PRIMARY KEY,
+      receipt TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS mining_jobs_by_template ON mining_jobs (templateHash);
     CREATE INDEX IF NOT EXISTS pool_jobs_next
       ON pool_jobs (pool, status, created_at, id);
   `);
@@ -92,6 +98,29 @@ function openPoolQueue(filename, {now = Date.now} = {}) {
   `);
   const getMiningJob = db.prepare('SELECT * FROM mining_jobs WHERE id = ? AND workerId = ?');
 
+  const differentBlockTarget = db.prepare('SELECT 1 FROM mining_jobs WHERE templateHash = ? AND blockTarget <> ? LIMIT 1');
+  const getRound = db.prepare('SELECT receipt FROM mining_rounds WHERE template_hash = ?');
+  const insertRound = db.prepare('INSERT INTO mining_rounds (template_hash, receipt) VALUES (?, ?)');
+  const roundShares = db.prepare(`
+    SELECT jobs.*, pool_jobs.source_id AS sourceId,
+      json_extract(pool_jobs.payload,'$.nonce') AS nonce
+    FROM pool_jobs JOIN mining_jobs AS jobs ON jobs.id = json_extract(pool_jobs.payload,'$.jobId')
+    WHERE pool_jobs.kind = 'mining.share' AND jobs.templateHash = ?
+    ORDER BY pool_jobs.source_id
+  `);
+
+  function transaction(operation) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = operation();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   function enqueue({kind, sourceId, payload}) {
     if (!Object.hasOwn(routes, kind)) throw new RangeError('Unsupported job type');
     if (typeof sourceId !== 'string' || !/^[A-Za-z0-9:._-]{1,160}$/.test(sourceId)) {
@@ -123,28 +152,62 @@ function openPoolQueue(filename, {now = Date.now} = {}) {
         id:randomUUID(), workerId, challenge:randomBytes(32).toString('hex'),
         templateHash, shareTarget, blockTarget, expiresAt:now() + ttlMs,
       };
-      insertMiningJob.run(job.id, workerId, job.challenge, templateHash, shareTarget, blockTarget, job.expiresAt);
-      return job;
+      return transaction(() => {
+        if (getRound.get(templateHash)) throw new Error('Mining round is closed');
+        if (differentBlockTarget.get(templateHash,blockTarget)) throw new Error('Round block target differs');
+        insertMiningJob.run(job.id, workerId, job.challenge, templateHash, shareTarget, blockTarget, job.expiresAt);
+        return job;
+      });
     },
 
     submitMiningShare({jobId, workerId, nonce}) {
       if (typeof jobId !== 'string' || typeof workerId !== 'string') throw new TypeError('Invalid mining job or worker ID');
-      const job = getMiningJob.get(jobId, workerId);
-      if (!job) return {accepted:false, reason:'unknown-job'};
-      if (job.expiresAt <= now()) return {accepted:false, reason:'expired-job'};
-      const share = verifyShare(job, nonce);
-      if (!share.meetsShareTarget) return {accepted:false, reason:'below-target'};
-      const entry = enqueue({
-        kind:'mining.share',
-        sourceId:job.id + ':' + nonce,
-        payload:{jobId, workerId, templateHash:job.templateHash, shareTarget:job.shareTarget, ...share},
+      return transaction(() => {
+        const job = getMiningJob.get(jobId, workerId);
+        if (!job) return {accepted:false, reason:'unknown-job'};
+        if (getRound.get(job.templateHash)) return {accepted:false, reason:'closed-round'};
+        if (job.expiresAt <= now()) return {accepted:false, reason:'expired-job'};
+        const share = verifyShare(job, nonce);
+        if (!share.meetsShareTarget) return {accepted:false, reason:'below-target'};
+        const entry = enqueue({
+          kind:'mining.share',
+          sourceId:job.id + ':' + nonce,
+          payload:{jobId, workerId, templateHash:job.templateHash, shareTarget:job.shareTarget, ...share},
+        });
+        return {
+          accepted:entry.created,
+          reason:entry.created ? undefined : 'duplicate',
+          queueId:entry.id,
+          share,
+        };
       });
-      return {
-        accepted:entry.created,
-        reason:entry.created ? undefined : 'duplicate',
-        queueId:entry.id,
-        share,
-      };
+    },
+
+    settleMiningRound({templateHash,reward}) {
+      if (typeof templateHash !== 'string' || !hex256.test(templateHash)) {
+        throw new TypeError('Invalid template hash');
+      }
+      return transaction(() => {
+        const saved = getRound.get(templateHash);
+        if (saved) {
+          const receipt = JSON.parse(saved.receipt);
+          if (receipt.reward !== reward) throw new Error('Round already settled with a different reward');
+          return receipt;
+        }
+        const shares = [];
+        let blockTarget;
+        for (const job of roundShares.iterate(templateHash)) {
+          if (job.sourceId !== job.id + ':' + job.nonce) continue;
+          blockTarget ??= job.blockTarget;
+          if (job.blockTarget !== blockTarget) throw new Error('Round block target differs');
+          const proof = verifyShare(job,job.nonce);
+          if (!proof.meetsShareTarget) continue;
+          shares.push({jobId:job.id,workerId:job.workerId,shareTarget:job.shareTarget,blockTarget:job.blockTarget,...proof});
+        }
+        const receipt = settlement(templateHash,reward,shares);
+        insertRound.run(templateHash,JSON.stringify(receipt));
+        return receipt;
+      });
     },
 
     claim(pool, leaseMs = 60000) {
