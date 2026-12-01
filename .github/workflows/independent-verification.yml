@@ -20,22 +20,22 @@ jobs:
           - {layer: web, title: "L5 Web menu"}
           - {layer: termux, title: "L6 Termux and Task Bar"}
     steps:
-      - name: Check out the candidate
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ${{ github.sha }}
-          path: candidate
-          persist-credentials: false
-          submodules: false
-      - name: Check out the immutable verifier
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Lubnysash1980/cybra-node
-          ref: c749062de6b25c6e398d8b994050bf6aa65544eb
-          path: verifier
-          sparse-checkout: ci/verification
-          persist-credentials: false
-          submodules: false
+      - name: Fetch exact sources without traversing runtime gitlinks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          GIT_LFS_SKIP_SMUDGE: '1'
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          for dir in candidate verifier; do
+            sha="$CANDIDATE_SHA"
+            if [ "$dir" = verifier ]; then sha="c749062de6b25c6e398d8b994050bf6aa65544eb"; fi
+            git init -q "$dir"
+            git -C "$dir" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --no-tags --depth=1 --no-recurse-submodules "https://github.com/Lubnysash1980/cybra-node.git" "$sha"
+            git -C "$dir" -c submodule.recurse=false checkout -q --detach FETCH_HEAD
+          done
       - name: Verify source identities
         env:
           CANDIDATE_SHA: ${{ github.sha }}
