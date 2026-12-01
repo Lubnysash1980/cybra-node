@@ -13,13 +13,18 @@
   get("verifyStart").addEventListener("click", () => {
     if (worker || document.hidden) return;
     try {
-      worker = new Worker("./catalog-worker.js");
+      const current = new Worker("./catalog-worker.js");
+      worker = current;
       get("verifyStart").disabled = true;
       get("verifyStop").disabled = false;
       get("verifyResult").textContent = "Перевіряємо каталог на цьому пристрої…";
-      worker.onmessage = ({data}) => finish(data.ok ? "Перевірено записів: " + data.count : "Помилка: " + data.message);
-      worker.onerror = () => finish("Помилка запуску локальної перевірки.");
-      worker.postMessage("verify");
+      current.onmessage = ({data}) => {
+        if (worker === current) finish(data.ok ? "Перевірено записів: " + data.count : "Помилка: " + data.message);
+      };
+      current.onerror = () => {
+        if (worker === current) finish("Помилка запуску локальної перевірки.");
+      };
+      current.postMessage("verify");
     } catch {
       finish("Браузер не зміг запустити локальну перевірку.");
     }

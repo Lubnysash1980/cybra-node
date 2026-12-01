@@ -62,3 +62,43 @@ test("an untrusted verifier or changed revision yields no displayed success", as
     run => { run.head_sha = "b".repeat(40); }
   ]) assert.match(await runMenu(change), /Версію незалежної перевірки не підтверджено/);
 });
+
+test("catalog work is user-initiated, single-shot, and stops when the tab is hidden or closed", () => {
+  const elements = new Map();
+  const documentEvents = {};
+  const windowEvents = {};
+  const workers = [];
+  const document = {
+    hidden: false,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, {addEventListener(event, cb) {this[event] = cb;}});
+      return elements.get(id);
+    },
+    addEventListener(event, cb) {documentEvents[event] = cb;}
+  };
+  class Worker {
+    constructor() {workers.push(this);}
+    postMessage(value) {assert.equal(value, "verify");}
+    terminate() {this.stopped = true;}
+  }
+  vm.runInNewContext(source, {document, Worker, window: {addEventListener(event, cb) {windowEvents[event] = cb;}}});
+  const start = elements.get("verifyStart").click;
+  assert.equal(workers.length, 0);
+  start();
+  start();
+  assert.equal(workers.length, 1);
+  document.hidden = true;
+  documentEvents.visibilitychange();
+  start();
+  assert.equal(workers.length, 1);
+  assert.equal(workers[0].stopped, true);
+  document.hidden = false;
+  documentEvents.visibilitychange();
+  assert.equal(workers.length, 1);
+  start();
+  workers[0].onmessage({data: {ok: true, count: 123}});
+  workers[0].onerror();
+  assert.equal(workers[1].stopped, undefined);
+  windowEvents.pagehide();
+  assert.equal(workers[1].stopped, true);
+});
