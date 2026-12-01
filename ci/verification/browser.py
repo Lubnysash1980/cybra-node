@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 
 def wait_for(fn):
-    end = time.monotonic() + 15
+    end = time.monotonic() + 35
     while time.monotonic() < end:
         try:
             result = fn()
@@ -34,7 +34,7 @@ def main(directory):
     def request(method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = Request(endpoint + path, data=data, headers={"Content-Type": "application/json"}, method=method)
-        with urlopen(req, timeout=15) as response:
+        with urlopen(req, timeout=90 if path == "/session" else 25) as response:
             return json.load(response)["value"]
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory)
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, subprocess.Popen(
@@ -46,7 +46,9 @@ def main(directory):
             chrome = shutil.which("google-chrome") or shutil.which("chromium")
             if not chrome:
                 raise RuntimeError("Browser missing")
-            options = {"binary": chrome, "args": ["--headless=new", "--disable-dev-shm-usage", "--no-first-run"]}
+            options = {"binary": chrome, "args": ["--headless=new", "--disable-dev-shm-usage", "--no-first-run",
+                                           "--disable-background-networking", "--disable-component-update",
+                                           "--disable-sync", "--no-proxy-server", "--remote-debugging-pipe"]}
             session = request("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome",
                                           "goog:chromeOptions": options}}})["sessionId"]
             prefix = "/session/" + session
