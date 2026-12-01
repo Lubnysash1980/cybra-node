@@ -15,7 +15,16 @@ const actions = {
 const $ = selector => document.querySelector(selector);
 const view = $('#view');
 let account = null;
-let target = 'client';
+const roleFromUrl = new URLSearchParams(location.search).get('role');
+const chosenRole = Object.hasOwn(roles,roleFromUrl) ? roleFromUrl : null;
+let target = chosenRole ?? 'client';
+
+function selectRole(role) {
+  target = role;
+  const url = new URL(location.href);
+  url.searchParams.set('role',role);
+  history.replaceState(null,'',url);
+}
 let pending = false;
 let generation = 0;
 let bookingId;
@@ -81,7 +90,7 @@ function login() {
     const token = new FormData(form).get('token');
     const result = await api('session', {token, role:target});
     account = result.account;
-    target = account.role;
+    selectRole(account.role);
     bookingId = undefined;
     await render();
   }));
@@ -89,7 +98,7 @@ function login() {
 }
 function updateHeader() {
   $('#roles').replaceChildren(...Object.entries(roles).map(([role, label]) => {
-    const tab = button(label, async () => { target = role; await render(); });
+    const tab = button(label, async () => { selectRole(role); await render(); });
     tab.setAttribute('aria-pressed', String(role === target));
     return tab;
   }));
@@ -368,7 +377,7 @@ $('#sign-out').addEventListener('click', run(async () => {
 }));
 try {
   ({account} = await api('session'));
-  if (account) target = account.role;
+  if (account && !chosenRole) selectRole(account.role);
   $('#connection').textContent = 'Вузол онлайн';
   await render();
 } catch (error) {

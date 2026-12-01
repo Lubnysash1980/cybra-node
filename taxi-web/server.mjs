@@ -191,7 +191,20 @@ function updateTrip(account, id, data) {
   });
 }
 
-if (process.argv[2] === 'owner') {
+if (process.argv[2] === 'demo-accounts') {
+  if (process.env.HOST !== '127.0.0.1' || process.env.CYBRA_TAXI_DEMO !== '1') {
+    throw new Error('Тестові акаунти доступні лише в локальному режимі запуску.');
+  }
+  console.log(JSON.stringify(transaction(() => {
+    const owner = issue('owner','Тестовий суперадмін');
+    const admin = issue('admin','Тестовий адмін');
+    const driver = issue('driver','Тестовий водій');
+    const client = issue('client','Тестовий клієнт');
+    db.prepare('INSERT INTO passenger_verification VALUES (?,?,?,?)').run(client.id,1,admin.id,Date.now());
+    return {owner:owner.token,admin:admin.token,driver:driver.token,client:client.token};
+  })));
+  db.close();
+} else if (process.argv[2] === 'owner') {
   console.log(JSON.stringify(issue('owner', text(process.argv[3] ?? 'Власник вузла', 80))));
   db.close();
 } else {
