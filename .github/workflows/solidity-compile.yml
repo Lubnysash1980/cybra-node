@@ -44,7 +44,7 @@ jobs:
   independent:
     permissions:
       contents: read
-    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@aed8e279675b461648b00b61153a297d06bd2538
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@80de4e5d4a37e95e14c6423bd6836711e1a2954b
   compile:
     runs-on: ubuntu-latest
     steps:
