@@ -32,7 +32,7 @@
   window.addEventListener("pagehide", stop);
 
   const api = "https://api.github.com/repos/Lubnysash1980/cybra-node";
-  const verifier = "80de4e5d4a37e95e14c6423bd6836711e1a2954b";
+  const verifier = "f7a2f00602c0994afb371c990a46fab3ad18cc8b";
   const verifierPath = "Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@" + verifier;
   const jobNames = ["L1 Source and queue", "L2 Executor", "L3 Worker", "L4 Core", "L5 Web menu", "L6 Termux and Task Bar", "L7 Verification verdict"];
   const branch = "feature/neuro-program-creation-20261201";

@@ -22,9 +22,10 @@ concurrency:
 
 jobs:
   independent:
+    name: Pages verification
     permissions:
       contents: read
-    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@80de4e5d4a37e95e14c6423bd6836711e1a2954b
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@f7a2f00602c0994afb371c990a46fab3ad18cc8b
   deploy:
     needs: independent
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/feature/cybra-readonly-contract-catalog-20261128')

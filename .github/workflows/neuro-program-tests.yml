@@ -2,40 +2,6 @@ name: NEURO program tests
 on:
   push:
   pull_request:
-    paths:
-      - 'modules/module_500_neuro/**'
-      - 'modules/module_153_staging_integrity/**'
-      - 'modules/module_155_catalog_crosswalk/**'
-      - 'modules/module_156_dependency_inventory/**'
-      - 'modules/module_157_test_evidence_index/**'
-      - 'modules/module_158_web_tui_consistency/**'
-      - 'modules/module_159_task_queue_audit/**'
-      - 'modules/module_25_address_book/**'
-      - 'modules/module_26_qr_codes/**'
-      - 'modules/module_27_telegram_bot/**'
-      - 'modules/module_28_export/**'
-      - 'modules/module_29_backup/**'
-      - 'modules/module_34_doc_scanner/**'
-      - 'modules/module_35_cybra_guardian/**'
-      - 'catalog/contracts.json'
-      - 'catalog/neuro_creation_queue.json'
-      - 'catalog/index.html'
-      - 'catalog/*.js'
-      - 'CYBRA_AI_TASK_BAR.sh'
-      - 'modules/module_121_parlament/executor.py'
-      - 'modules/module_350_controller_worker/**'
-      - 'ci/verification/**'
-      - 'ci/tests/web-status.test.cjs'
-      - '.github/workflows/independent-verification.yml'
-      - 'catalog/neuro_requirements_candidates.json'
-      - 'modules/module_19_contract_tui_menu/bin/cybra_menu.sh'
-      - 'bin/fidic-engine.py'
-      - 'bin/fidic-menu.sh'
-      - 'bin/cybra-7levels-pm2.py'
-      - 'bin/cybra-evo-safe.py'
-      - 'bin/cybra-absolute-state.py'
-      - 'readiness/true100_manifest.json'
-      - '.github/workflows/neuro-program-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,7 +9,7 @@ jobs:
   independent:
     permissions:
       contents: read
-    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@80de4e5d4a37e95e14c6423bd6836711e1a2954b
+    uses: Lubnysash1980/cybra-node/.github/workflows/independent-verification.yml@f7a2f00602c0994afb371c990a46fab3ad18cc8b
   neuro-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
