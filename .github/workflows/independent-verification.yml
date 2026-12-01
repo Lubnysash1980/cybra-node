@@ -1,0 +1,82 @@
+name: Independent NEURO verification
+on:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  layers:
+    name: ${{ matrix.title }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {layer: source, title: "L1 Source and queue"}
+          - {layer: executor, title: "L2 Executor"}
+          - {layer: worker, title: "L3 Worker"}
+          - {layer: core, title: "L4 Core"}
+          - {layer: web, title: "L5 Web menu"}
+          - {layer: termux, title: "L6 Termux and Task Bar"}
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+          submodules: false
+      - name: Check out the immutable verifier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Lubnysash1980/cybra-node
+          ref: c749062de6b25c6e398d8b994050bf6aa65544eb
+          path: verifier
+          sparse-checkout: ci/verification
+          persist-credentials: false
+          submodules: false
+      - name: Verify source identities
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git -C verifier rev-parse HEAD)" = "c749062de6b25c6e398d8b994050bf6aa65544eb"
+      - name: Run independently evaluated checks
+        if: matrix.layer != 'web'
+        env:
+          LAYER: ${{ matrix.layer }}
+        run: python3 -I verifier/ci/verification/verify.py "$LAYER"
+      - name: Exercise the actual menu and worker in Chrome
+        if: matrix.layer == 'web'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/site" "$work/home"
+          for file in index.html contracts.json menu_inventory.json neuro_creation_queue.json local-checks.js catalog-worker.js; do
+            git -C candidate show "HEAD:catalog/$file" > "$work/site/$file"
+          done
+          cp verifier/ci/verification/browser.py "$work/browser.py"
+          sudo unshare --net bash -ec '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i HOME="$1/home" PATH="$3" LANG=C.UTF-8 python3 -I "$1/browser.py" "$1/site"
+          ' bash "$work" "$(id -un)" "$PATH"
+
+  verdict:
+    name: L7 Verification verdict
+    if: always()
+    needs: layers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every isolated layer
+        env:
+          RESULT: ${{ needs.layers.result }}
+          REVISION: ${{ github.sha }}
+        run: |
+          printf 'Candidate `%s` · L1–L6: **%s**\n' "$REVISION" "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          test "$RESULT" = success
