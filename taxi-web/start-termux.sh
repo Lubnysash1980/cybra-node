@@ -3,6 +3,14 @@ set -euo pipefail
 umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
+mode=${1:-}
+case "$mode" in
+  '') ;;
+  --demo) ;;
+  *) printf '%s\n' 'Запуск: bash start-termux.sh [--demo]' >&2; exit 2 ;;
+esac
+
+
 if ! command -v node >/dev/null || ! node -e "require('node:sqlite').DatabaseSync" >/dev/null 2>&1; then
   if ! command -v pkg >/dev/null; then
     printf '%s\n' 'Потрібен Node.js із підтримкою node:sqlite.' >&2
@@ -12,19 +20,13 @@ if ! command -v node >/dev/null || ! node -e "require('node:sqlite').DatabaseSyn
   node -e "require('node:sqlite').DatabaseSync" || exit 1
 fi
 
-mode=${1:-}
-case "$mode" in
-  '') ;;
-  --demo) ;;
-  *) printf '%s\n' 'Запуск: bash start-termux.sh [--demo]' >&2; exit 2 ;;
-esac
 
 export HOST=127.0.0.1
 export PORT=3715
 unset CYBRA_TAXI_TLS_KEY CYBRA_TAXI_TLS_CERT
 if [[ $mode == --demo ]]; then
   export CYBRA_TAXI_DEMO=1
-  demo_dir="$HOME/.cybra-taxi-demo"
+  demo_dir="${CYBRA_TAXI_DEMO_DIR:-$HOME/.cybra-taxi-demo}"
   mkdir -p -- "$demo_dir"
   chmod 700 -- "$demo_dir"
   export CYBRA_TAXI_DB="$demo_dir/taxi.sqlite"

@@ -2,7 +2,7 @@
   "name": "cybra-taxi-web",
   "private": true,
   "scripts": {
-    "test": "node --check public/app.mjs && node --check public/ride-ui.mjs && node --check public/passenger-ui.mjs && node --test server.test.mjs",
+    "test": "node --check public/app.mjs && node --check public/ride-ui.mjs && node --check public/passenger-ui.mjs && node --test server.test.mjs start-termux.test.mjs",
     "test:browser": "node --test browser.test.mjs"
   },
   "devDependencies": {
