@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,8 +15,11 @@ test('Termux launcher provisions private demo accounts and reuses them on restar
   const keysPath = join(dir,'keys.json');
 
   async function checkLaunch(check) {
+    const watchdog = AbortSignal.timeout(8000);
     const child = spawn('bash',[launcher,'--demo'],{env,cwd:dir,stdio:['ignore','pipe','pipe']});
-    const closed = once(child,'close');
+    const closed = new Promise(resolve => child.once('close',resolve));
+    const stop = () => child.kill('SIGKILL');
+    watchdog.addEventListener('abort',stop,{once:true});
     const output = createInterface({input:child.stdout});
     let stderr = '';
     child.stderr.setEncoding('utf8').on('data',chunk => { stderr += chunk; });
@@ -30,39 +32,40 @@ test('Termux launcher provisions private demo accounts and reuses them on restar
         }
       }
       assert.ok(listening,stderr || 'The launcher did not start the server');
-      await check();
+      await check(watchdog);
     } finally {
-      child.kill();
+      watchdog.removeEventListener('abort',stop);
+      child.kill('SIGKILL');
       await closed;
     }
   }
 
   try {
     let firstKeys;
-    await checkLaunch(async () => {
+    await checkLaunch(async signal => {
       assert.equal((await stat(keysPath)).mode & 0o777,0o600);
       firstKeys = JSON.parse(await readFile(keysPath,'utf8'));
       assert.deepEqual(Object.keys(firstKeys).sort(),['admin','client','driver','owner']);
       for (const [role,token] of Object.entries(firstKeys)) {
-        const ui = await fetch(address + '/?role=' + role);
+        const ui = await fetch(address + '/?role=' + role,{signal});
         assert.equal(ui.status,200);
         assert.match(await ui.text(),/<title>CYBRA Taxi<\/title>/);
         const login = await fetch(address + '/api/session',{
-          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,token})
+          signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,token})
         });
         assert.equal(login.status,200);
         assert.equal((await login.json()).account.role,role);
         if (role === 'client') {
           const cookie = login.headers.get('set-cookie').split(';')[0];
-          const dashboard = await fetch(address + '/api/dashboard',{headers:{Cookie:cookie}});
+          const dashboard = await fetch(address + '/api/dashboard',{signal,headers:{Cookie:cookie}});
           assert.equal((await dashboard.json()).verified,true);
         }
       }
     });
-    await checkLaunch(async () => {
+    await checkLaunch(async signal => {
       assert.deepEqual(JSON.parse(await readFile(keysPath,'utf8')),firstKeys);
       const response = await fetch(address + '/api/session',{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        signal,method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({role:'client',token:firstKeys.client})
       });
       assert.equal(response.status,200);
