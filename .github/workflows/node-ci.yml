@@ -31,7 +31,7 @@ jobs:
         run: npm test
 
       - name: Test NEURO diagnostic adapter without a live executor
-        run: node --test modules/ai-fixer/index.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js
+        run: node --test modules/ai-fixer/index.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js modules/ai-fixer/freshness-checkpoint.test.js
 
       - name: Set up Python
         uses: actions/setup-python@v5
