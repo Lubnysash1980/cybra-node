@@ -26,3 +26,6 @@ jobs:
         run: |
           python3 -m py_compile parliament_executor_v6.py
           python3 -m unittest modules.smart_dump.test_executor_bridge -v
+
+      - name: Map and permissions regression tests
+        run: python3 -m unittest modules.smart_dump.test_map_guard -v
