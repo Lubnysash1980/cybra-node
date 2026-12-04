@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:
 </style>
 </head>
 <body><main>
-<header><div><h1>CYBRA · Реєстр модулів</h1><div class="sub">Контракти, меню й автоматизація · режим лише читання</div><a href="./menu_inventory.json" style="color:var(--blue)">Перелік пунктів головного меню</a></div><span class="badge">READ-ONLY · без гаманця</span></header>
+<header><div><h1>CYBRA · Реєстр модулів</h1><div class="sub">Контракти, меню й автоматизація · режим лише читання</div><a href="#menu" style="color:var(--blue)">Перелік пунктів головного меню</a></div><span class="badge">READ-ONLY · без гаманця</span></header>
 <section class="stats">
 <div class="card"><div class="muted">Ціль каталогу</div><div class="num" id="target">500</div></div><div class="card"><div class="muted">Пункти головного меню</div><div class="num" id="menuCount">—</div></div>
 <div class="card"><div class="muted">У реєстрі</div><div class="num" id="total">0</div></div>
@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:
 <div class="card"><div class="muted">Запропоновано</div><div class="num" id="proposed">0</div></div>
 <div class="card"><div class="muted">Заблоковано</div><div class="num" id="blocked">0</div></div>
 </section>
-<div class="controls"><input id="q" type="search" placeholder="Пошук за назвою, ID або описом" aria-label="Пошук"><select id="filter" aria-label="Фільтр статусу"><option value="">Усі статуси</option><option value="source-present-not-deployed">Код є, deployment не підтверджено</option><option value="present-needs-validation">Модуль є, очікує перевірки</option><option value="confirmed">Розгортання підтверджено</option><option value="proposed">Запропоновано</option><option value="blocked">Заблоковано</option></select></div>
+<section id="menu"><h2>Головне меню CYBRA</h2><p class="muted" id="menuSummary">Завантаження фактичного реєстру…</p><p class="muted">Це реєстр наявних пунктів, а не запуск контрактних дій. Жовтий статус означає, що працездатність не підтверджено.</p><div class="controls"><input id="menuQ" type="search" placeholder="Пошук пункту меню" aria-label="Пошук пункту меню"></div><div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Пункт меню</th><th>Статус</th></tr></thead><tbody id="menuRows"><tr><td colspan="3">Завантаження…</td></tr></tbody></table></div></section><h2>Реєстр контрактів</h2><div class="controls"><input id="q" type="search" placeholder="Пошук за назвою, ID або описом" aria-label="Пошук"><select id="filter" aria-label="Фільтр статусу"><option value="">Усі статуси</option><option value="source-present-not-deployed">Код є, deployment не підтверджено</option><option value="present-needs-validation">Модуль є, очікує перевірки</option><option value="confirmed">Розгортання підтверджено</option><option value="proposed">Запропоновано</option><option value="blocked">Заблоковано</option></select></div>
 <div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Назва</th><th>Тип</th><th>Статус</th><th>Джерело / примітка</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Завантаження реєстру…</td></tr></tbody></table></div>
 <div class="note" id="notice">Реєстр ще не наповнений перевіреними записами. Пункти не генеруються автоматично: кожен контракт має мати джерело, призначення та статус перевірки.</div>
 <footer>Інформаційна панель. Не підключає wallet, не запитує підписів, не надсилає транзакцій і не розгортає контракти.</footer>
@@ -55,5 +55,17 @@ fetch("./contracts.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return
  $("notice").textContent=d.notice||"Кожен запис має бути підтверджений джерелом. Запропоновані модулі не є розгорнутими контрактами.";
  render();
 }).catch(()=>{$("rows").innerHTML='<tr><td colspan="5" class="empty">Не вдалося завантажити contracts.json.</td></tr>';});
-fetch("./menu_inventory.json").then(r=>r.json()).then(d=>{$("menuCount").textContent=d.functionalMenuItems??"—";}).catch(()=>{$("menuCount").textContent="—";});
+let menuItems=[];
+function renderMenu(){
+ const q=$("menuQ").value.trim().toLowerCase();
+ const visible=menuItems.filter(x=>[x.id,x.name].join(" ").toLowerCase().includes(q));
+ $("menuRows").innerHTML=visible.length?visible.map(x=>'<tr><td data-label="ID">'+esc(x.id)+'</td><td data-label="Пункт меню">'+esc(x.name)+'</td><td data-label="Статус"><span class="status present-needs-validation">'+(x.handler?"Не перевірено":"Навігація / вихід")+'</span></td></tr>').join(""):'<tr><td colspan="3" class="empty">Немає збігів.</td></tr>';
+}
+$("menuQ").addEventListener("input",renderMenu);
+fetch("./menu_inventory.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{
+ menuItems=Array.isArray(d.items)?d.items:[];
+ $("menuCount").textContent=menuItems.length;
+ $("menuSummary").textContent=menuItems.length+" пунктів у реєстрі · "+menuItems.filter(x=>x.handler).length+" з обробниками · працездатність дій не підтверджена";
+ renderMenu();
+}).catch(()=>{$("menuCount").textContent="—";$("menuSummary").textContent="Не вдалося завантажити реєстр меню."; $("menuRows").textContent="";});
 </script></body></html>
