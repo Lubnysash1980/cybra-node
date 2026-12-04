@@ -1,0 +1,1 @@
+Staging only: shell interpolation removed; argument-vector test double only. Live dispatch deliberately blocked pending independent verification of CLI identity, authorization, stable request IDs, deduplication and durable acknowledgement. CLI exit does not prove acceptance or completion. Legacy completion remains false. No actual executor, secrets or additional queue.

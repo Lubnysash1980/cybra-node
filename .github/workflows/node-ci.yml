@@ -30,6 +30,9 @@ jobs:
       - name: Check JavaScript and PM2 configuration
         run: npm test
 
+      - name: Test NEURO diagnostic adapter without a live executor
+        run: node --test modules/ai-fixer/index.test.js
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
