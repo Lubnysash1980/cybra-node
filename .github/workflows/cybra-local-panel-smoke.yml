@@ -12,6 +12,8 @@ on:
       - 'catalog/**'
       - '.github/workflows/cybra-local-panel-smoke.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -22,9 +24,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
+      - name: Fetch exact source snapshot without unrelated submodules
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/cybra-source.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" -o "$archive"
+          tar -xzf "$archive" -C "$GITHUB_WORKSPACE" --strip-components=1
+          test -f bin/cybra_web_server.py
+          test -f catalog/menu_inventory.json
+          test -f catalog/contracts.json
       - name: Install isolated PM2
         run: npm install --prefix "$RUNNER_TEMP/panel-pm2" --no-audit --no-fund pm2@5.4.3
       - name: Start actual CYBRA panel using PM2 and then nohup
