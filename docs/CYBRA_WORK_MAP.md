@@ -103,3 +103,18 @@ Never upgrade a status without its corresponding evidence.
 ## Audit limitation
 
 This map records what was verified in GitHub files during this pass. It does not claim that every recent commit or every branch has been fully reconciled, and it does not claim that a node, PM2 process, domain, pool, or contract is live.
+
+## Task analytics and conflict control (2026-12-04)
+
+One task registry; no duplicate execution queues. Mobile view must show source, timestamp, and freshness. Unknown is not zero.
+
+- Identity: stable ID, creation time, purpose, module, priority, expected result.
+- Compatibility: duplicates, shared resources, incompatible intents, dependencies and dependency cycles; reason and recommended order.
+- Lifecycle: queued, running, blocked, succeeded, failed, retrying, cancelled, with transition timestamps.
+- Ownership: executor, worker/pool, lease and heartbeat; atomic claim and resource locks before execution.
+- Resources: CPU, RAM, elapsed time, limits and contention.
+- Verification: seven independent test layers, evidence, commit SHA and runtime/UI result.
+- Recovery: error reason, retries, AutoFix outcome, rollback evidence.
+- Throughput: counts and elapsed time per 10 minutes, hour, day; readiness based on verified acceptance criteria, not commit counts.
+- Scheduler: orchestrator owns the 600-second dispatch cycle; watchdog monitors and proposes recovery through the same registry. A potential conflict is not a confirmed runtime collision.
+- Current implementation: task_statistics.py analyzes the current TODO plan for duplicate actions and shared resource groups; dependency tracking, runtime telemetry and enforced locks remain unverified. Do not publish raw targets, credentials or private task details.
