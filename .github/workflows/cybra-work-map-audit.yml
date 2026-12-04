@@ -1,0 +1,65 @@
+name: CYBRA catalog and work-map audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mapping-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build mapping report
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mkdir -p cybra-audit
+          BASE="$BASE_SHA"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
+          fi
+
+          {
+            echo "# CYBRA commit mapping report"
+            echo
+            echo "- Commit: $(git rev-parse HEAD)"
+            echo "- Branch: ${GITHUB_REF_NAME}"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo "## Changed paths"
+            git diff --name-status "$BASE" HEAD || true
+            echo
+            echo "## Commit message"
+            git log -1 --format=%B
+            echo
+            echo "## Mapping inventory"
+            if [ -f scripts/cybra-map-audit.js ] && [ -f docs/CYBRA_NODE_INVENTORY.json ] && [ -f docs/CYBRA_CONTRACT_INVENTORY.json ]; then
+              node scripts/cybra-map-audit.js | tee cybra-audit/mapping-summary.json
+            else
+              echo "Mapping inventories are not yet present on this branch; changed paths and commit metadata were still captured."
+              echo '{"mappingInventory":"not-present-on-this-branch"}' | tee cybra-audit/mapping-summary.json
+            fi
+          } > cybra-audit/commit-work-map.md
+
+          # Preserve machine-readable summary as a separate artifact file.
+          if [ ! -f cybra-audit/mapping-summary.json ]; then
+            echo '{"mappingInventory":"not-generated"}' > cybra-audit/mapping-summary.json
+          fi
+
+      - name: Upload per-commit mapping report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cybra-work-map-${{ github.sha }}
+          path: cybra-audit/
+          if-no-files-found: error
+          retention-days: 90

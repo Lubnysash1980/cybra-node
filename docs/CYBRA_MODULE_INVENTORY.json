@@ -1,0 +1,1496 @@
+{
+  "schemaVersion": 1,
+  "mappedAt": "2026-11-29",
+  "repository": "Lubnysash1980/cybra-node",
+  "branch": "feature/cybra-readonly-contract-catalog-20261128",
+  "evidence": {
+    "treeCommit": "eed0c1fffbedc8a31a35e3ac15b0263213467a85",
+    "treeEntries": 2373,
+    "scope": "tracked Git tree path inventory; file contents not read for every module"
+  },
+  "summary": {
+    "moduleDirectories": 84,
+    "uniqueNumericIds": 82,
+    "duplicateNumericIds": [
+      {
+        "id": 111,
+        "directories": [
+          "module_111_invoice",
+          "module_111_metamask_settings"
+        ]
+      },
+      {
+        "id": 412,
+        "directories": [
+          "module_412_heavy",
+          "module_412_pid_security"
+        ]
+      }
+    ],
+    "modulesWithReadme": 84,
+    "modulesWithEntrypoint": 84,
+    "modulesWithTestFiles": 51,
+    "modulesWithSolidity": 4,
+    "modulesWithState": 51,
+    "modulesWithSnapshots": 51,
+    "totalTrackedFiles": 983
+  },
+  "modules": [
+    {
+      "id": 0,
+      "name": "module_000_master",
+      "path": "modules/module_000_master",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_000_master/main.sh",
+        "modules/module_000_master/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_000_master/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 101,
+      "name": "module_101_hash_eco",
+      "path": "modules/module_101_hash_eco",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_101_hash_eco/main.sh",
+        "modules/module_101_hash_eco/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_101_hash_eco/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 102,
+      "name": "module_102_binmix_daemon",
+      "path": "modules/module_102_binmix_daemon",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_102_binmix_daemon/main.sh",
+        "modules/module_102_binmix_daemon/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_102_binmix_daemon/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 108,
+      "name": "module_108_metamask_sign",
+      "path": "modules/module_108_metamask_sign",
+      "fileCount": 13,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_108_metamask_sign/main.sh",
+        "modules/module_108_metamask_sign/server.py",
+        "modules/module_108_metamask_sign/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_108_metamask_sign/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 109,
+      "name": "module_109_metamask_verify",
+      "path": "modules/module_109_metamask_verify",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_109_metamask_verify/main.sh",
+        "modules/module_109_metamask_verify/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_109_metamask_verify/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 110,
+      "name": "module_110_metamask_history",
+      "path": "modules/module_110_metamask_history",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_110_metamask_history/main.sh",
+        "modules/module_110_metamask_history/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_110_metamask_history/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 111,
+      "name": "module_111_invoice",
+      "path": "modules/module_111_invoice",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_111_invoice/main.sh",
+        "modules/module_111_invoice/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_111_invoice/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 111,
+      "name": "module_111_metamask_settings",
+      "path": "modules/module_111_metamask_settings",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_111_metamask_settings/main.sh",
+        "modules/module_111_metamask_settings/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_111_metamask_settings/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 112,
+      "name": "module_112_metamask_deeplink",
+      "path": "modules/module_112_metamask_deeplink",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_112_metamask_deeplink/main.sh",
+        "modules/module_112_metamask_deeplink/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_112_metamask_deeplink/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 113,
+      "name": "module_113_metamask_batch",
+      "path": "modules/module_113_metamask_batch",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_113_metamask_batch/main.sh",
+        "modules/module_113_metamask_batch/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_113_metamask_batch/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 114,
+      "name": "module_114_autonode",
+      "path": "modules/module_114_autonode",
+      "fileCount": 22,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_114_autonode/daemon.py",
+        "modules/module_114_autonode/main.sh",
+        "modules/module_114_autonode/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_114_autonode/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 115,
+      "name": "module_115_rpc_bench",
+      "path": "modules/module_115_rpc_bench",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_115_rpc_bench/main.sh",
+        "modules/module_115_rpc_bench/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_115_rpc_bench/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 116,
+      "name": "module_116_gas_monitor",
+      "path": "modules/module_116_gas_monitor",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_116_gas_monitor/main.sh",
+        "modules/module_116_gas_monitor/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_116_gas_monitor/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 117,
+      "name": "module_117_tx_lookup",
+      "path": "modules/module_117_tx_lookup",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_117_tx_lookup/main.sh",
+        "modules/module_117_tx_lookup/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_117_tx_lookup/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 118,
+      "name": "module_118_net_health",
+      "path": "modules/module_118_net_health",
+      "fileCount": 8,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_118_net_health/main.sh",
+        "modules/module_118_net_health/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_118_net_health/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 119,
+      "name": "module_119_qr_sign",
+      "path": "modules/module_119_qr_sign",
+      "fileCount": 16,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_119_qr_sign/main.sh",
+        "modules/module_119_qr_sign/server.py",
+        "modules/module_119_qr_sign/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_119_qr_sign/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 120,
+      "name": "module_120_ai_guardian",
+      "path": "modules/module_120_ai_guardian",
+      "fileCount": 34,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_120_ai_guardian/main.sh",
+        "modules/module_120_ai_guardian/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_120_ai_guardian/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 121,
+      "name": "module_121_parlament",
+      "path": "modules/module_121_parlament",
+      "fileCount": 185,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_121_parlament/main.sh",
+        "modules/module_121_parlament/server.py",
+        "modules/module_121_parlament/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_121_parlament/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 122,
+      "name": "module_122_contract_validator",
+      "path": "modules/module_122_contract_validator",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_122_contract_validator/main.sh",
+        "modules/module_122_contract_validator/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_122_contract_validator/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 123,
+      "name": "module_123_multisig",
+      "path": "modules/module_123_multisig",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_123_multisig/main.sh",
+        "modules/module_123_multisig/server.py",
+        "modules/module_123_multisig/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_123_multisig/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 124,
+      "name": "module_124_timelock",
+      "path": "modules/module_124_timelock",
+      "fileCount": 12,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_124_timelock/main.sh",
+        "modules/module_124_timelock/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_124_timelock/tests/run_tests.sh"
+      ],
+      "contractFiles": [
+        "modules/module_124_timelock/contracts/TimeLock.sol"
+      ],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 125,
+      "name": "module_125_anchor",
+      "path": "modules/module_125_anchor",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_125_anchor/main.sh",
+        "modules/module_125_anchor/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_125_anchor/tests/run_tests.sh"
+      ],
+      "contractFiles": [
+        "modules/module_125_anchor/contracts/Anchor.sol"
+      ],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 126,
+      "name": "module_126_zk",
+      "path": "modules/module_126_zk",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_126_zk/main.sh",
+        "modules/module_126_zk/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_126_zk/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 128,
+      "name": "module_128_dashboard",
+      "path": "modules/module_128_dashboard",
+      "fileCount": 12,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_128_dashboard/main.sh",
+        "modules/module_128_dashboard/server.py",
+        "modules/module_128_dashboard/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_128_dashboard/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 129,
+      "name": "module_129_voice",
+      "path": "modules/module_129_voice",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_129_voice/main.sh",
+        "modules/module_129_voice/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_129_voice/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 130,
+      "name": "module_130_test_suite",
+      "path": "modules/module_130_test_suite",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_130_test_suite/main.sh",
+        "modules/module_130_test_suite/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_130_test_suite/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 131,
+      "name": "module_131_kyc",
+      "path": "modules/module_131_kyc",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_131_kyc/main.sh",
+        "modules/module_131_kyc/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_131_kyc/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 132,
+      "name": "module_132_compliance",
+      "path": "modules/module_132_compliance",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_132_compliance/main.sh",
+        "modules/module_132_compliance/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_132_compliance/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 133,
+      "name": "module_133_tokens",
+      "path": "modules/module_133_tokens",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_133_tokens/main.sh",
+        "modules/module_133_tokens/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_133_tokens/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 134,
+      "name": "module_134_discord",
+      "path": "modules/module_134_discord",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_134_discord/main.sh",
+        "modules/module_134_discord/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_134_discord/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 135,
+      "name": "module_135_walletconnect",
+      "path": "modules/module_135_walletconnect",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_135_walletconnect/main.sh",
+        "modules/module_135_walletconnect/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_135_walletconnect/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 136,
+      "name": "module_136_templates",
+      "path": "modules/module_136_templates",
+      "fileCount": 13,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_136_templates/main.sh",
+        "modules/module_136_templates/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_136_templates/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 137,
+      "name": "module_137_escrow",
+      "path": "modules/module_137_escrow",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_137_escrow/main.sh",
+        "modules/module_137_escrow/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_137_escrow/tests/run_tests.sh"
+      ],
+      "contractFiles": [
+        "modules/module_137_escrow/contracts/Escrow.sol"
+      ],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 138,
+      "name": "module_138_arbitration",
+      "path": "modules/module_138_arbitration",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_138_arbitration/main.sh",
+        "modules/module_138_arbitration/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_138_arbitration/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 139,
+      "name": "module_139_reputation",
+      "path": "modules/module_139_reputation",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_139_reputation/main.sh",
+        "modules/module_139_reputation/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_139_reputation/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 140,
+      "name": "module_140_analytics",
+      "path": "modules/module_140_analytics",
+      "fileCount": 9,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_140_analytics/main.sh",
+        "modules/module_140_analytics/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_140_analytics/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 141,
+      "name": "module_141_portfolio",
+      "path": "modules/module_141_portfolio",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_141_portfolio/bin/main.sh",
+        "modules/module_141_portfolio/main.sh",
+        "modules/module_141_portfolio/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_141_portfolio/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 142,
+      "name": "module_142_invoice_pdf",
+      "path": "modules/module_142_invoice_pdf",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_142_invoice_pdf/bin/main.sh",
+        "modules/module_142_invoice_pdf/main.sh",
+        "modules/module_142_invoice_pdf/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_142_invoice_pdf/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 143,
+      "name": "module_143_email",
+      "path": "modules/module_143_email",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_143_email/bin/main.sh",
+        "modules/module_143_email/main.sh",
+        "modules/module_143_email/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_143_email/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 144,
+      "name": "module_144_lightning",
+      "path": "modules/module_144_lightning",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_144_lightning/bin/main.sh",
+        "modules/module_144_lightning/main.sh",
+        "modules/module_144_lightning/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_144_lightning/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 145,
+      "name": "module_145_ipfs",
+      "path": "modules/module_145_ipfs",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_145_ipfs/bin/main.sh",
+        "modules/module_145_ipfs/main.sh",
+        "modules/module_145_ipfs/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_145_ipfs/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 146,
+      "name": "module_146_merkle",
+      "path": "modules/module_146_merkle",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_146_merkle/bin/main.sh",
+        "modules/module_146_merkle/main.sh",
+        "modules/module_146_merkle/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_146_merkle/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 147,
+      "name": "module_147_reputation_v2",
+      "path": "modules/module_147_reputation_v2",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_147_reputation_v2/bin/main.sh",
+        "modules/module_147_reputation_v2/main.sh",
+        "modules/module_147_reputation_v2/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_147_reputation_v2/tests/run_tests.sh"
+      ],
+      "contractFiles": [
+        "modules/module_147_reputation_v2/contracts/Reputation.sol"
+      ],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 148,
+      "name": "module_148_multisig_ui",
+      "path": "modules/module_148_multisig_ui",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_148_multisig_ui/bin/main.sh",
+        "modules/module_148_multisig_ui/main.sh",
+        "modules/module_148_multisig_ui/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_148_multisig_ui/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 149,
+      "name": "module_149_analytics",
+      "path": "modules/module_149_analytics",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_149_analytics/bin/main.sh",
+        "modules/module_149_analytics/main.sh",
+        "modules/module_149_analytics/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_149_analytics/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 150,
+      "name": "module_150_scripts",
+      "path": "modules/module_150_scripts",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_150_scripts/bin/main.sh",
+        "modules/module_150_scripts/main.sh",
+        "modules/module_150_scripts/run.py",
+        "modules/module_150_scripts/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_150_scripts/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 151,
+      "name": "module_151_wizard",
+      "path": "modules/module_151_wizard",
+      "fileCount": 13,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_151_wizard/bin/main.sh",
+        "modules/module_151_wizard/main.sh",
+        "modules/module_151_wizard/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_151_wizard/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 152,
+      "name": "module_152_doctor",
+      "path": "modules/module_152_doctor",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_152_doctor/main.sh",
+        "modules/module_152_doctor/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_152_doctor/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 19,
+      "name": "module_19_contract_tui_menu",
+      "path": "modules/module_19_contract_tui_menu",
+      "fileCount": 56,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_19_contract_tui_menu/bin/main.sh",
+        "modules/module_19_contract_tui_menu/main.sh",
+        "modules/module_19_contract_tui_menu/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_19_contract_tui_menu/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 200,
+      "name": "module_200_network",
+      "path": "modules/module_200_network",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_200_network/main.sh",
+        "modules/module_200_network/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_200_network/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 300,
+      "name": "module_300_pm",
+      "path": "modules/module_300_pm",
+      "fileCount": 18,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_300_pm/bin/main.sh",
+        "modules/module_300_pm/main.sh",
+        "modules/module_300_pm/snapshot/main.sh"
+      ],
+      "testFiles": [
+        "modules/module_300_pm/tests/run_tests.sh"
+      ],
+      "contractFiles": [],
+      "hasState": true,
+      "hasSnapshot": true,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 310,
+      "name": "module_310_sign_existing",
+      "path": "modules/module_310_sign_existing",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_310_sign_existing/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 320,
+      "name": "module_320_controllers",
+      "path": "modules/module_320_controllers",
+      "fileCount": 11,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_320_controllers/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 330,
+      "name": "module_330_selfheal",
+      "path": "modules/module_330_selfheal",
+      "fileCount": 10,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_330_selfheal/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 340,
+      "name": "module_340_payment_confirm",
+      "path": "modules/module_340_payment_confirm",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_340_payment_confirm/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 341,
+      "name": "module_341_dual_confirm",
+      "path": "modules/module_341_dual_confirm",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_341_dual_confirm/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 350,
+      "name": "module_350_controller_worker",
+      "path": "modules/module_350_controller_worker",
+      "fileCount": 12,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_350_controller_worker/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 360,
+      "name": "module_360_mapping",
+      "path": "modules/module_360_mapping",
+      "fileCount": 6,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_360_mapping/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 370,
+      "name": "module_370_runtime",
+      "path": "modules/module_370_runtime",
+      "fileCount": 6,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_370_runtime/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 371,
+      "name": "module_371_job_controller",
+      "path": "modules/module_371_job_controller",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_371_job_controller/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 380,
+      "name": "module_380_sic",
+      "path": "modules/module_380_sic",
+      "fileCount": 7,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_380_sic/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 390,
+      "name": "module_390_src",
+      "path": "modules/module_390_src",
+      "fileCount": 6,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_390_src/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 395,
+      "name": "module_395_structure",
+      "path": "modules/module_395_structure",
+      "fileCount": 7,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_395_structure/daemon.py",
+        "modules/module_395_structure/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 396,
+      "name": "module_396_diffrecover",
+      "path": "modules/module_396_diffrecover",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_396_diffrecover/daemon.py",
+        "modules/module_396_diffrecover/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 397,
+      "name": "module_397_load",
+      "path": "modules/module_397_load",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_397_load/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 398,
+      "name": "module_398_webui",
+      "path": "modules/module_398_webui",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_398_webui/main.sh",
+        "modules/module_398_webui/server.py"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 399,
+      "name": "module_399_gate",
+      "path": "modules/module_399_gate",
+      "fileCount": 5,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_399_gate/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 401,
+      "name": "module_401_cascade_verify",
+      "path": "modules/module_401_cascade_verify",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_401_cascade_verify/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 402,
+      "name": "module_402_menu_doctor",
+      "path": "modules/module_402_menu_doctor",
+      "fileCount": 5,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_402_menu_doctor/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 405,
+      "name": "module_405_task_engine",
+      "path": "modules/module_405_task_engine",
+      "fileCount": 26,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_405_task_engine/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 406,
+      "name": "module_406_tui_guard",
+      "path": "modules/module_406_tui_guard",
+      "fileCount": 5,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_406_tui_guard/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 407,
+      "name": "module_407_intent",
+      "path": "modules/module_407_intent",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_407_intent/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 408,
+      "name": "module_408_menu_tester",
+      "path": "modules/module_408_menu_tester",
+      "fileCount": 6,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_408_menu_tester/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 409,
+      "name": "module_409_pipeline",
+      "path": "modules/module_409_pipeline",
+      "fileCount": 5,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_409_pipeline/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 410,
+      "name": "module_410_runtime_ctrl",
+      "path": "modules/module_410_runtime_ctrl",
+      "fileCount": 5,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_410_runtime_ctrl/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 411,
+      "name": "module_411_tiers",
+      "path": "modules/module_411_tiers",
+      "fileCount": 6,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_411_tiers/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 412,
+      "name": "module_412_heavy",
+      "path": "modules/module_412_heavy",
+      "fileCount": 19,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_412_heavy/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 412,
+      "name": "module_412_pid_security",
+      "path": "modules/module_412_pid_security",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_412_pid_security/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 413,
+      "name": "module_413_migrator",
+      "path": "modules/module_413_migrator",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_413_migrator/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 414,
+      "name": "module_414_keeper",
+      "path": "modules/module_414_keeper",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_414_keeper/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 41,
+      "name": "module_41_ai_invoice_parser",
+      "path": "modules/module_41_ai_invoice_parser",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_41_ai_invoice_parser/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 500,
+      "name": "module_500_neuro",
+      "path": "modules/module_500_neuro",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_500_neuro/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 96,
+      "name": "module_96_evo7",
+      "path": "modules/module_96_evo7",
+      "fileCount": 4,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_96_evo7/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    },
+    {
+      "id": 97,
+      "name": "module_97_evo_controller",
+      "path": "modules/module_97_evo_controller",
+      "fileCount": 3,
+      "readme": true,
+      "entrypoints": [
+        "modules/module_97_evo_controller/main.sh"
+      ],
+      "testFiles": [],
+      "contractFiles": [],
+      "hasState": false,
+      "hasSnapshot": false,
+      "mappingStatus": "source-inventory-only"
+    }
+  ],
+  "specialPaths": {
+    "neuro": "modules/module_500_neuro/",
+    "tokens": "modules/module_133_tokens/",
+    "contractTui": "modules/module_19_contract_tui_menu/",
+    "evolutionDashboard": "evolution_dashboard/"
+  },
+  "limitations": [
+    "A README, entrypoint or test script does not prove a module is complete or operational.",
+    "Test file presence was mapped by path only; tests were not executed.",
+    "Duplicate numeric module IDs 111 and 412 require reconciliation; do not rename until references and history are mapped.",
+    "This inventory does not include runtime-only Termux files or untracked local modules."
+  ]
+}

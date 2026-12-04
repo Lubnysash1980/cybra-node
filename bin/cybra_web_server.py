@@ -10,8 +10,8 @@ import sys
 from datetime import datetime
 from urllib.parse import urlparse
 
-ROOT = os.path.expanduser("~/CYBRA")
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+ROOT = os.path.abspath(os.path.expanduser(os.environ.get("CYBRA_HOME", "~/CYBRA")))
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("CYBRA_WEB_PORT", "8765"))
 
 
 def run_cmd(cmd, timeout=10):
@@ -232,6 +232,7 @@ HTML_PANEL = """<!DOCTYPE html>
   </div>
 </div>
 
+<nav><a href="/catalog/" style="color:#58a6ff">CYBRA — меню та каталог контрактів (лише читання)</a></nav>
 <h2>Загальне</h2>
 <div class="grid">
   <div class="card"><div class="label">Модулів</div><div class="value" id="m-modules">—</div></div>
@@ -371,6 +372,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(HTML_PANEL.encode("utf-8"))
             return
 
+        # Serve only the explicit read-only catalog assets, never arbitrary files.
+        catalog_assets = {
+            "/catalog/": ("index.html", "text/html; charset=utf-8"),
+            "/catalog/index.html": ("index.html", "text/html; charset=utf-8"),
+            "/catalog/contracts.json": ("contracts.json", "application/json; charset=utf-8"),
+            "/catalog/menu_inventory.json": ("menu_inventory.json", "application/json; charset=utf-8"),
+        }
+        if path == "/catalog":
+            self.send_response(302)
+            self.send_header("Location", "/catalog/")
+            self.end_headers()
+            return
+        if path in catalog_assets:
+            filename, mime = catalog_assets[path]
+            try:
+                catalog_root = os.path.realpath(os.path.join(ROOT, "catalog"))
+                asset = os.path.realpath(os.path.join(catalog_root, filename))
+                if os.path.dirname(asset) != catalog_root:
+                    raise OSError("Invalid catalog asset")
+                with open(asset, "rb") as f:
+                    data = f.read()
+            except OSError:
+                self.send_error(404, "Catalog asset unavailable")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         # ─── Status JSON ───
         if path == "/status":
             data = get_status()
@@ -432,6 +464,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
-        print(f"CYBRA web server listening on 0.0.0.0:{PORT}", flush=True)
+    with socketserver.TCPServer(("127.0.0.1", PORT), Handler) as httpd:
+        print(f"CYBRA web server listening on 127.0.0.1:{PORT}", flush=True)
         httpd.serve_forever()

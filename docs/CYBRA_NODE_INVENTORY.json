@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "mappedAt": "2026-11-29",
+  "repository": "Lubnysash1980/cybra-node",
+  "branch": "feature/cybra-readonly-contract-catalog-20261128",
+  "scope": "Git source inventory only; no runtime commands executed",
+  "pm2Ecosystem": {
+    "path": "ecosystem.config.js",
+    "rootExpression": "path.resolve(process.env.CYBRA_HOME || __dirname)",
+    "logDirectory": "<ROOT>/logs",
+    "pythonExpression": "process.env.PYTHON_BIN || python3",
+    "processes": [
+      {
+        "name": "cybra-autonode",
+        "entry": "modules/module_114_autonode/daemon.py",
+        "interpreter": "python3",
+        "args": [],
+        "autorestart": true,
+        "sourceBlob": "a39c09880391e9dc7493511133af57e916ba0dd6",
+        "state": "source-present-runtime-unknown"
+      },
+      {
+        "name": "cybra-watchdog",
+        "entry": "modules/module_121_parlament/watchdog.sh",
+        "interpreter": "bash",
+        "args": ["daemon"],
+        "autorestart": true,
+        "sourceBlob": "4fd863206903cd08848dca7d049555243ff2f80a",
+        "state": "source-present-runtime-unknown"
+      },
+      {
+        "name": "cybra-orchestrator",
+        "entry": "modules/module_121_parlament/orchestrator.py",
+        "interpreter": "python3",
+        "args": ["daemon", "--interval", "600"],
+        "autorestart": true,
+        "sourceBlob": "cb8bc8bcc92e38923dde8c7a567c27fdd455c9c7",
+        "state": "source-present-runtime-unknown"
+      },
+      {
+        "name": "cybra-executor",
+        "entry": "modules/module_121_parlament/executor.py",
+        "interpreter": "python3",
+        "args": ["auto"],
+        "autorestart": false,
+        "sourceBlob": "1ef4ab02f921a75292bef45a49eeb2ce2353ea85",
+        "state": "source-present-runtime-unknown"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "NODE-001",
+      "name": "Autonode daemon",
+      "layer": "network-monitoring",
+      "entry": "modules/module_114_autonode/daemon.py",
+      "relatedFiles": [
+        "modules/module_114_autonode/networks.json",
+        "modules/module_114_autonode/watch.json",
+        "config/networks.json",
+        "config/telegram.env"
+      ],
+      "functions": ["rpc", "try_endpoint", "check_watch", "auto_recover", "main"],
+      "inputs": ["JSON-RPC endpoints", "watched addresses", "network settings"],
+      "outputs": ["run/autonode.json", "run/autonode_events.jsonl", "logs/autonode.log", "Termux notifications", "optional Telegram messages"],
+      "sideEffects": ["auto_recover can rewrite the selected networks config when it finds working RPC endpoints"],
+      "sourceBlobs": {
+        "daemon.py": "a39c09880391e9dc7493511133af57e916ba0dd6",
+        "networks.json": "b7c4f5ca0478be2b1c08aaf1f7095862e9875001",
+        "watch.json": "f4023f5829a4f90d560141f34f0e55bd4b8c404a",
+        "config/networks.json": "c0d400b4e7076a2f4e5b88084d9e6c691ab06b54"
+      },
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-002",
+      "name": "Parliament watchdog",
+      "layer": "scheduler-and-cycle-runner",
+      "entry": "modules/module_121_parlament/watchdog.sh",
+      "relatedFiles": [
+        "modules/module_121_parlament/executor.py",
+        "modules/module_121_parlament/progress.py",
+        "modules/module_121_parlament/orchestrator.py",
+        "modules/module_121_parlament/evolve.py",
+        "modules/module_390_src/src.py",
+        "modules/module_390_src/cascade.py",
+        "modules/module_330_selfheal/engine.py",
+        "modules/module_121_parlament/health.py",
+        "modules/module_121_parlament/completion.py",
+        "modules/module_320_controllers/controllers.py",
+        "modules/module_121_parlament/self_audit.py",
+        "modules/module_121_parlament/sync.py",
+        "modules/module_121_parlament/telegram_report.py"
+      ],
+      "cycle": [
+        "executor.py auto",
+        "executor.py apply",
+        "progress.py tick",
+        "orchestrator.py run",
+        "evolve.py run",
+        "module_390_src/src.py cycle",
+        "module_390_src/cascade.py rotate",
+        "module_330_selfheal/engine.py cycle",
+        "health.py heal",
+        "completion.py run",
+        "module_320_controllers/controllers.py check"
+      ],
+      "conditionalSteps": [
+        "self_audit.py every 2 cycles",
+        "sync.py every 4 cycles",
+        "telegram_report.py every REPORT_EVERY cycles (default 8)"
+      ],
+      "intervalDefaultSeconds": 900,
+      "sourceBlob": "4fd863206903cd08848dca7d049555243ff2f80a",
+      "sideEffects": [
+        "invokes self-heal, health-heal, completion and source recovery cycle",
+        "runs executor auto/apply and orchestrator run",
+        "can indirectly trigger PM2 commands and repository commits through called modules"
+      ],
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-003",
+      "name": "Parliament orchestrator",
+      "layer": "catalog-scheduler-installer-and-orchestration",
+      "entry": "modules/module_121_parlament/orchestrator.py",
+      "relatedFiles": [
+        "modules/module_121_parlament/catalog/",
+        "modules/module_121_parlament/health.py",
+        "modules/module_121_parlament/todo.py",
+        "modules/module_121_parlament/actions.py",
+        "modules/module_121_parlament/completion.py",
+        "modules/module_121_parlament/progress.py",
+        "modules/module_121_parlament/evolve.py",
+        "modules/module_121_parlament/parliament.py"
+      ],
+      "cli": ["run", "daemon --interval N", "install [MID] [--dry]", "verify", "monitor", "trend", "alerts", "catalog", "missing", "tasks", "add-task"],
+      "daemonDefaultSeconds": 600,
+      "sourceBlob": "cb8bc8bcc92e38923dde8c7a567c27fdd455c9c7",
+      "sideEffects": ["full cycle includes install/verify/test/fix/integration stages; daemon runs scheduler tick"],
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-004",
+      "name": "Parliament executor",
+      "layer": "proposal-and-action-execution",
+      "entry": "modules/module_121_parlament/executor.py",
+      "relatedFiles": ["modules/module_121_parlament/actions.py", "modules/module_121_parlament/todo.py", "modules/module_121_parlament/parliament.py"],
+      "cli": ["run", "auto", "apply"],
+      "pm2Mode": "one-shot auto task; autorestart disabled in ecosystem",
+      "sourceBlob": "1ef4ab02f921a75292bef45a49eeb2ce2353ea85",
+      "sideEffects": ["auto executes actions at level auto; vote/veto actions create proposals; approved proposals can execute actions"],
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-005",
+      "name": "Controllers",
+      "layer": "health-and-integrity-controllers",
+      "entry": "modules/module_320_controllers/controllers.py",
+      "functions": ["c_level", "c_exoskeleton", "c_binary_mixer", "c_node_state", "c_integrity", "c_git_sync", "c_backend", "c_signatures", "check_all", "auto_fix"],
+      "sourceBlob": "f44391afeec8ec3671ad3912bd1bc93a5bd27c9c",
+      "sideEffects": ["auto_fix can start/restart PM2-managed processes and create Git commits"],
+      "invokedBy": "modules/module_121_parlament/watchdog.sh",
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-006",
+      "name": "Self-heal engine",
+      "layer": "automated-recovery",
+      "entry": "modules/module_330_selfheal/engine.py",
+      "functions": ["detect_issues", "heal", "cycle", "auto_loop"],
+      "sourceBlob": "5e570887816dc903dc3928e7500b8da355ff6a20",
+      "sideEffects": ["heal can call cybra-pm start/restart/start-all", "git-related healing can run git add -A and git commit --allow-empty", "completion and health heal commands can mutate runtime state"],
+      "invokedBy": "modules/module_121_parlament/watchdog.sh",
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-007",
+      "name": "SRC snapshot and recovery",
+      "layer": "snapshot-checkpoint-and-recovery",
+      "entry": "modules/module_390_src/src.py",
+      "functions": ["make_snapshot", "health_ok", "set_checkpoint", "load_checkpoint", "recover_from_snapshot", "resurrect", "cycle", "daemon"],
+      "sourceBlob": "4ec6054df720d532855e672ec3288f1b47654002",
+      "sideEffects": ["cycle can create snapshots/checkpoints and restore missing/empty code files", "resurrect can run bootstrap_seed.sh if modules directory is absent"],
+      "invokedBy": "modules/module_121_parlament/watchdog.sh",
+      "mappingStatus": "source-mapped-runtime-unknown"
+    },
+    {
+      "id": "NODE-008",
+      "name": "Snapshot cascade",
+      "layer": "snapshot-rotation",
+      "entry": "modules/module_390_src/cascade.py",
+      "functions": ["dirs", "combine_batch", "rotate", "status", "force"],
+      "sourceBlob": "4f61c023885ac68f5288cd0fe53f20e0ff638f97",
+      "invokedBy": "modules/module_121_parlament/watchdog.sh",
+      "mappingStatus": "source-mapped-runtime-unknown"
+    }
+  ],
+  "architectureFindings": [
+    {
+      "id": "NODE-RISK-001",
+      "severity": "review-required",
+      "finding": "The ecosystem starts both cybra-watchdog and cybra-orchestrator. The watchdog cycle also invokes orchestrator.py run every default 900 seconds, while the PM2 orchestrator daemon independently runs scheduler ticks every 600 seconds.",
+      "meaning": "Two orchestration paths operate concurrently; exact overlap and idempotency are not established in this mapping pass.",
+      "action": "Keep unchanged now; map task ownership and idempotency before proposing a runtime change."
+    },
+    {
+      "id": "NODE-RISK-002",
+      "severity": "review-required",
+      "finding": "The watchdog calls self-heal and SRC recovery. Self-heal code includes PM2 start/restart and Git commit actions; SRC cycle may restore files or run bootstrap when modules are missing.",
+      "meaning": "The watchdog is not a read-only monitor; it is a privileged recovery controller.",
+      "action": "Do not run or restart it as part of mapping. Review recovery gates and backups separately."
+    },
+    {
+      "id": "NODE-RISK-003",
+      "severity": "review-required",
+      "finding": "ecosystem.config.js supports CYBRA_HOME, but autonode daemon hardcodes $HOME/CYBRA for its main state/log paths and prefers $HOME/CYBRA/config/networks.json over its module-local networks.json.",
+      "meaning": "A non-default CYBRA_HOME may not redirect all autonode paths consistently; two possible network configuration sources exist.",
+      "action": "Map config precedence and align only after a backup-backed change plan."
+    },
+    {
+      "id": "NODE-RISK-004",
+      "severity": "review-required",
+      "finding": "The module_114_autonode and module_121_parlament README files are generated placeholders, not operational documentation.",
+      "meaning": "Source code is present but module documentation is incomplete.",
+      "action": "Replace placeholders only after mapping every file and its runtime inputs/outputs."
+    }
+  ],
+  "evidenceLimits": [
+    "The PM2 ecosystem definition is repository source, not the live PM2 table on the phone.",
+    "No PM2 process was queried or changed.",
+    "No Python or shell module was executed.",
+    "Runtime health, current PID values, local files, secrets, DNS/TLS and RPC reachability remain unknown."
+  ]
+}

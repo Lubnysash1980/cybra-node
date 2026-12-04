@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "mappedAt": "2026-11-29",
+  "repository": "Lubnysash1980/cybra-node",
+  "branch": "feature/cybra-readonly-contract-catalog-20261128",
+  "counting": {
+    "catalogTarget": 500,
+    "catalogRecords": 182,
+    "legacyMenuActions": 163,
+    "soliditySourceFiles": 14,
+    "automationModules": 5,
+    "solidityTestFiles": 12,
+    "remainingCatalogRecords": 318,
+    "confirmedDeploymentsInCatalogAudit": 0,
+    "rule": "Menu actions, automation modules, test files and Solidity source files are separate record classes; none is deployment proof."
+  },
+  "soliditySources": [
+    {
+      "id": "SOL-001",
+      "path": "src/CYBRABinaryMixerLicense.sol",
+      "contractName": "CYBRABinaryMixerLicense",
+      "blobSha": "808eae076cee6a091a15b121e0dbed0d5c5683d6",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-002",
+      "path": "src/CYBRADualLicenseRoyalty15.sol",
+      "contractName": "CYBRADualLicenseRoyalty15",
+      "blobSha": "9c2a96704e7289202514e4d7bb00b2331bfeff01",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-003",
+      "path": "src/CYBRAEscrow.sol",
+      "contractName": "CYBRAEscrow",
+      "blobSha": "5c74dc89355cf0a11efc0fbb8098e6e64049aaaf",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-004",
+      "path": "src/CYBRAExoskeletonAIParliament.sol",
+      "contractName": "CYBRAExoskeletonAIParliament",
+      "blobSha": "3620345f8075d6b85e62ccec0017b68799d43050",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-005",
+      "path": "src/CYBRALevelController.sol",
+      "contractName": "CYBRALevelController",
+      "blobSha": "cc6cf27e09e05b23c82b637bde65489b01ac0d5d",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-006",
+      "path": "src/CYBRAP2PPurchase.sol",
+      "contractName": "CYBRAP2PPurchase",
+      "blobSha": "fb22508cc9e098b8242245ea9e1a7a3f50769412",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-007",
+      "path": "src/CYBRARefundClaim.sol",
+      "contractName": "CYBRARefundClaim",
+      "blobSha": "f205ab327574165aaa84ad465f44cced377c2b24",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-008",
+      "path": "src/CYBRAResponsibilityContract.sol",
+      "contractName": "CYBRAResponsibilityContract",
+      "blobSha": "455b314e5171302b56b75e8d437f3baec8faec65",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-009",
+      "path": "src/CYBRASelfLearning.sol",
+      "contractName": "CYBRASelfLearning",
+      "blobSha": "a38c32b8dd77e59e20f2e213cbcc8531c90d1fab",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-010",
+      "path": "src/CYBRASelfLearningV2.sol",
+      "contractName": "CYBRASelfLearningV2",
+      "blobSha": "ecdbd98921c1d21174c932db53a4f898d2f869eb",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-011",
+      "path": "modules/module_124_timelock/contracts/TimeLock.sol",
+      "contractName": "TimeLock",
+      "blobSha": "92e980f8bc2be67a747e7cd14f8fba681c16e29e",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-012",
+      "path": "modules/module_125_anchor/contracts/Anchor.sol",
+      "contractName": "Anchor",
+      "blobSha": "4277fa4f7f6136101365e6b8858ac885d384e222",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-013",
+      "path": "modules/module_137_escrow/contracts/Escrow.sol",
+      "contractName": "Escrow",
+      "blobSha": "cbae5c55665d603e0de642e1f9afcd3f0655d2ba",
+      "status": "source-present-not-deployed"
+    },
+    {
+      "id": "SOL-014",
+      "path": "modules/module_147_reputation_v2/contracts/Reputation.sol",
+      "contractName": "Reputation",
+      "blobSha": "794736f69a7bb2d929c6935dcb27c844d824ea11",
+      "status": "source-present-not-deployed"
+    }
+  ],
+  "testFiles": [
+    {
+      "id": "TEST-001",
+      "path": "test/CYBRABinaryMixerLicense.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-002",
+      "path": "test/CYBRADualLicenseRoyalty15.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-003",
+      "path": "test/CYBRADualLicenseRoyalty15Integration.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-004",
+      "path": "test/CYBRADualLicenseRoyalty15Security.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-005",
+      "path": "test/CYBRAEscrow.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-006",
+      "path": "test/CYBRAExoskeletonAIParliament.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-007",
+      "path": "test/CYBRALevelController.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-008",
+      "path": "test/CYBRAP2PPurchase.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-009",
+      "path": "test/CYBRAP2PPurchaseDeadlineSecurity.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-010",
+      "path": "test/CYBRARefundClaimE2E.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-011",
+      "path": "test/CYBRAResponsibilityContract.t.sol",
+      "classification": "contract-test-file",
+      "status": "present-not-executed-in-this-pass"
+    },
+    {
+      "id": "TEST-012",
+      "path": "test/UntestedModules.t.sol",
+      "classification": "aggregate-or-untested-module-suite",
+      "status": "present-not-executed-in-this-pass"
+    }
+  ],
+  "toolchain": {
+    "config": "foundry.toml",
+    "solc": "0.8.24",
+    "optimizer": true,
+    "optimizerRuns": 200,
+    "viaIR": true,
+    "evmVersion": "shanghai",
+    "sourceDirectory": "src",
+    "testDirectory": "test",
+    "evidence": "configuration read from tracked foundry.toml; no forge command run"
+  },
+  "relationships": [
+    {
+      "from": "src/CYBRAResponsibilityContract.sol",
+      "to": "src/CYBRAEscrow.sol",
+      "relation": "Escrow interface reads responsibility state and identity; see source interfaces and README flow."
+    },
+    {
+      "from": "src/CYBRAP2PPurchase.sol",
+      "to": "ERC20 token interface",
+      "relation": "P2P purchase agreement escrows an ERC-20 amount and tracks signatures/evidence."
+    }
+  ],
+  "integrations": [
+    {
+      "id": "POOL-V2",
+      "name": "PancakeSwap V2 pool integration",
+      "status": "not-located-in-tracked-path-scan",
+      "evidence": "Full tracked tree path scan found no path containing pancake, v2 pool, pair, router, or factory terms. No V2 pool implementation or integration source was identified in this pass.",
+      "next": "Search historical branches and file contents for factory/router/pair ABI, addresses and RPC adapters; do not assume this V3 audit module provides V2 support."
+    },
+    {
+      "id": "POOL-V3",
+      "name": "PancakeSwap V3 pool integration",
+      "status": "read-only-audit-found-on-separate-branch-not-integrated",
+      "evidence": "Dedicated module modules/module_153_pancakeswap_v3_audit exists on feature/pancakeswap-v3-readonly-audit at a2ab3f0a4bfe21c04713d3f9063da85a13a1f11c. It is a read-only transaction/receipt and Transfer-log audit helper; it is not present in the primary catalog branch and is not a V3 pool manager.",
+      "next": "Review and transplant only the four module files in a controlled commit; then map factory/pool/quoter/position-manager ABI/address calls separately."
+    }
+  ],
+  "tokenModule": {
+    "path": "modules/module_133_tokens/",
+    "sourceEntry": "modules/module_133_tokens/tokens.py",
+    "otherFiles": [
+      "modules/module_133_tokens/main.sh",
+      "modules/module_133_tokens/README.md",
+      "modules/module_133_tokens/tests/run_tests.sh",
+      "modules/module_133_tokens/state/config.env"
+    ],
+    "status": "module-path-located; token source and deployment evidence not fully mapped"
+  },
+  "deploymentEvidence": {
+    "confirmed": 0,
+    "required": [
+      "chainId",
+      "network",
+      "contractAddress",
+      "deploymentTransactionHash",
+      "sourceVersion"
+    ],
+    "privateMaterialAllowed": false
+  },
+  "limitations": [
+    "No Solidity compilation, test, static analysis or security audit was executed.",
+    "No deployment or chain transaction was executed.",
+    "Source presence does not imply compile success, security, or deployment.",
+    "V2/V3 status is based on tracked path-name scan only; code content and historical branch search remain open."
+  ],
+  "branchIntegrationMap": "docs/CYBRA_POOL_INTEGRATION_MAP.md"
+}

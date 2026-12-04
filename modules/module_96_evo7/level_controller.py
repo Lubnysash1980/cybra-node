@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """LevelController — 7 рівнів EVO. Кожен рівень підвищує автономію."""
 import json, os, time
+from datetime import datetime, timezone
 from pathlib import Path
-H = Path.home() / "CYBRA"
+H = Path(os.environ.get("CYBRA_ROOT", Path(__file__).resolve().parents[2])).expanduser().resolve()
 D = Path(__file__).resolve().parent
 STATE = D / "data" / "state.json"
 
@@ -33,8 +34,8 @@ def try_advance():
     if lvl >= 7: return False, "max level"
     # умови для підвищення
     conditions = {
-        2: lambda: True,   # завжди можна з 1→2
-        3: lambda: True,
+        2: _telemetry_ok,
+        3: _task_engine_ready,
         4: lambda: _completion_100(),
         5: lambda: _controllers_ok(),
         6: lambda: _deployed_ok(),
@@ -55,6 +56,50 @@ def try_advance():
         except Exception as e:
             return False, str(e)[:80]
     return False, "no conditions"
+
+
+def _fresh_json(path: Path, max_age_seconds: int):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        stamp = data.get("updated") or data.get("at")
+        if not isinstance(stamp, str):
+            return None
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds()
+        if age < 0 or age > max_age_seconds:
+            return None
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _telemetry_ok():
+    """L2 requires fresh, complete resource telemetry from the adaptive controller."""
+    data = _fresh_json(H / "state" / "7levels_state.json", 180)
+    if not data or data.get("telemetry_complete") is not True:
+        return False
+    return all(isinstance(data.get(key), (int, float))
+               for key in ("ram_pct", "cpu_pct", "disk_pct", "pressure_pct"))
+
+
+def _task_engine_ready():
+    """L3 requires a recent Task Engine cycle with no failed tasks."""
+    data = _fresh_json(H / "modules" / "module_405_task_engine" / "data" / "stats.json", 3600)
+    if not data:
+        return False
+    results = data.get("results")
+    if not isinstance(results, dict):
+        return False
+    try:
+        created = int(results.get("created", -1))
+        tested = int(results.get("tested", -1))
+        skipped = int(results.get("skipped", -1))
+        failed = int(results.get("failed", -1))
+    except (TypeError, ValueError):
+        return False
+    return min(created, tested, skipped, failed) >= 0 and failed == 0 and tested + skipped >= created
 
 def _completion_100():
     import subprocess

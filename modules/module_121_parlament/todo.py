@@ -7,6 +7,7 @@ D = Path(__file__).resolve().parent
 H = Path.home() / "CYBRA"
 sys.path.insert(0, str(D))
 import actions
+from task_statistics import summarize
 
 # Завантажуємо чекери з 120 (Guardian)
 def load_checkers():
@@ -116,5 +117,9 @@ if __name__ == "__main__":
     items = plan()
     if len(sys.argv) > 1 and sys.argv[1] == "json":
         print(json.dumps(items, indent=2, ensure_ascii=False))
+    elif len(sys.argv) > 1 and sys.argv[1] == "stats":
+        print(json.dumps(summarize(items), indent=2, ensure_ascii=False))
     else:
         print_plan(items)
+        report = summarize(items)
+        print(f"  Статистика плану: дублікати={len(report['duplicate_groups'])}, групи спільних ресурсів={len(report['resource_overlap_groups'])}, невідомі ресурси={len(report['unmapped_resource_tasks'])}")
