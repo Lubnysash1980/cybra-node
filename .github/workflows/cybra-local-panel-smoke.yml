@@ -5,11 +5,15 @@ on:
     paths:
       - 'bin/cybra_web_server.py'
       - 'catalog/**'
+      - 'modules/module_121_parlament/task_statistics.py'
+      - 'modules/module_121_parlament/todo.py'
       - '.github/workflows/cybra-local-panel-smoke.yml'
   pull_request:
     paths:
       - 'bin/cybra_web_server.py'
       - 'catalog/**'
+      - 'modules/module_121_parlament/task_statistics.py'
+      - 'modules/module_121_parlament/todo.py'
       - '.github/workflows/cybra-local-panel-smoke.yml'
   workflow_dispatch:
   schedule:
@@ -39,6 +43,10 @@ jobs:
           test -f bin/cybra_web_server.py
           test -f catalog/menu_inventory.json
           test -f catalog/contracts.json
+      - name: Verify task conflict statistics on synthetic plan
+        run: |
+          python3 -m py_compile modules/module_121_parlament/todo.py
+          python3 modules/module_121_parlament/task_statistics.py --self-test
       - name: Install isolated PM2
         run: npm install --prefix "$RUNNER_TEMP/panel-pm2" --no-audit --no-fund pm2@5.4.3
       - name: Start actual CYBRA panel using PM2 and then nohup
