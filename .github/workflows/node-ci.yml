@@ -38,6 +38,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test NEURO controller staging in isolated temporary home
+        run: python3 modules/ai-fixer/test_freshness_controller.py -v
+
       - name: Check Python syntax
         run: python -m compileall -q api/server.py bin/cybra-monolith.py bin/cybra_taxi_events.py bin/cybra_neuro_controller.py bin/cybra_evolution_controller.py
 

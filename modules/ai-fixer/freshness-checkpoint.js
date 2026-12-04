@@ -71,4 +71,7 @@ function advance(directory, expectedVersion, rows) {
     return {...result, version:state.version};
   });
 }
-module.exports = { initialize, advance };
+function status(directory) {
+  return locked(directory, (file) => read(file));
+}
+module.exports = { initialize, advance, status };
