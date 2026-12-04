@@ -185,6 +185,13 @@ def main():
                 print("✅ executed:", topic)
             else:
                 r.lpush(Q_FAILED, json.dumps(result, ensure_ascii=False))
+                checkpoint_db = os.environ.get("CYBRAFIX_DB")
+                if checkpoint_db:
+                    try:
+                        from modules.smart_dump.executor_bridge import capture_failure
+                        capture_failure(checkpoint_db, result)
+                    except Exception:
+                        print("CYBRAFIX checkpoint capture failed", h)
                 print("❌ failed:", topic)
 
         except Exception as e:
