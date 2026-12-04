@@ -2,9 +2,9 @@ name: CYBRA Chat CI
 on:
   push:
     branches: ['feature/cybra-chat-20261201', 'main']
-    paths: ['chat/**', '.github/workflows/cybra-chat-ci.yml']
+    paths: ['chat/**', 'bar', 'barmenu/actions/chat.sh', '.github/workflows/cybra-chat-ci.yml']
   pull_request:
-    paths: ['chat/**', '.github/workflows/cybra-chat-ci.yml']
+    paths: ['chat/**', 'bar', 'barmenu/actions/chat.sh', '.github/workflows/cybra-chat-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,4 +20,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --check chat/server.cjs && node --check chat/client.js
-      - run: node --test chat/server.test.cjs chat/pools/queue.test.cjs
+      - run: bash -n bar barmenu/actions/chat.sh
+      - run: node --test chat/server.test.cjs chat/pools/queue.test.cjs chat/bar-launch.test.cjs
