@@ -30,7 +30,7 @@ MOCK
 chmod +x "$tmp/bin/pm2"
 bash "$ctl" --force-level 1
 grep -Fx 'stop taxi-events' "$PM2_TEST_LOG"
-! grep -Eq '^restart |^start ' "$PM2_TEST_LOG"
+if grep -Eq '^restart |^start ' "$PM2_TEST_LOG"; then exit 1; fi
 [[ $(cat "$tmp/.ctl.state") == 1 ]]
 (
   flock -n 8
