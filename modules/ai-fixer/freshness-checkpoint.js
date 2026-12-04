@@ -16,6 +16,8 @@ function read(file) {
     if (!data || data.schema !== 1 || !Number.isSafeInteger(data.version) ||
         data.version < 0 || data.version >= Number.MAX_SAFE_INTEGER)
       throw new Error('invalid checkpoint version');
+    if (data.source_commit !== undefined && (typeof data.source_commit !== 'string' || !/^[0-9a-f]{40}$/.test(data.source_commit)))
+      throw new Error('invalid source commit');
     reconcile([], data.pending_ids);
     return data;
   } finally { fs.closeSync(fd); }
@@ -59,7 +61,9 @@ function initialize(directory) {
   });
 }
 
-function advance(directory, expectedVersion, rows) {
+function advance(directory, expectedVersion, rows, sourceCommit) {
+  if (sourceCommit !== undefined && (typeof sourceCommit !== 'string' || !/^[0-9a-f]{40}$/.test(sourceCommit)))
+    throw new TypeError('invalid source commit');
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)
     throw new TypeError('invalid expected version');
   return locked(directory, (file, dir) => {
@@ -67,8 +71,9 @@ function advance(directory, expectedVersion, rows) {
     if (prior.version !== expectedVersion) throw new Error('checkpoint conflict');
     const result = reconcile(rows, prior.pending_ids);
     const state = {schema:1, version:prior.version + 1, pending_ids:result.pending_ids};
+    if (sourceCommit !== undefined) state.source_commit = sourceCommit;
     write(file, dir, state);
-    return {...result, version:state.version};
+    return {...result, version:state.version, ...(sourceCommit === undefined ? {} : {source_commit:sourceCommit})};
   });
 }
 function status(directory) {

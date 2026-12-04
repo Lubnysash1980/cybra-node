@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const { initialize, advance, status } = require('./freshness-checkpoint');
+const { sync } = require('./freshness-sync');
 const MAX = 1024 * 1024;
 function input() {
   const chunks = [];
@@ -17,10 +18,13 @@ function input() {
 }
 try {
   const [command, directory, version, ...extra] = process.argv.slice(2);
-  if (!directory || extra.length) throw new Error('invalid arguments');
+  if (!directory || (command === 'sync' ? extra.length !== 2 : extra.length !== 0)) throw new Error('invalid arguments');
   let result;
   if (command === 'init' && version === undefined) result = initialize(directory);
   else if (command === 'status' && version === undefined) result = status(directory);
+  else if (command === 'sync' && /^(0|[1-9][0-9]*)$/.test(version || '')) {
+    result = sync(directory, Number(version), extra[0], extra[1]);
+  }
   else if (command === 'stage' && /^(0|[1-9][0-9]*)$/.test(version || '')) {
     const rows = input();
     result = advance(directory, Number(version), rows);

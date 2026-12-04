@@ -244,9 +244,10 @@ def cmd_once():
 def cmd_freshness(args):
     """Explicit staging only. No PM2 operations, reports, Redis or task dispatch."""
     if not (len(args) == 1 and args[0] in ("init", "status")
-            or len(args) == 2 and args[0] == "stage" and args[1].isascii()
-            and args[1].isdecimal() and len(args[1]) <= 16):
-        print("usage: freshness init | status | stage <expected-version>", file=sys.stderr)
+            or (len(args) == 2 and args[0] == "stage"
+                or len(args) == 4 and args[0] == "sync")
+            and args[1].isascii() and args[1].isdecimal() and len(args[1]) <= 16):
+        print("usage: freshness init | status | stage <expected-version> | sync <expected-version> <source-dir> <source-sha>", file=sys.stderr)
         return 2
     runner = Path(__file__).resolve().parents[1] / "modules/ai-fixer/freshness-cli.js"
     data = None
@@ -283,7 +284,7 @@ def main():
             CFG.write_text(json.dumps(cfg, indent=2))
         print("protect:", cfg["protect"])
     else:
-        print("commands: status | once | daemon | threshold <hi> [<lo>] | protect [name] | freshness init/status/stage")
+        print("commands: status | once | daemon | threshold <hi> [<lo>] | protect [name] | freshness init/status/stage/sync")
 
 if __name__ == "__main__":
     sys.exit(main())
