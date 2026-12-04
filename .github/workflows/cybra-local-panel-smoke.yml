@@ -55,7 +55,9 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           menu = json.loads((root / "menu.json").read_text())
-          assert menu["functionalMenuItems"] == menu["dispatchCases"] == len(menu["items"])
+          assert menu["totalDisplayedItems"] == len(menu["items"])
+          handlers = [item for item in menu["items"] if item.get("handler")]
+          assert menu["functionalMenuItems"] == menu["dispatchCases"] == len(handlers)
           assert not menu["duplicateDispatchIds"]
           assert len({item["id"] for item in menu["items"]}) == len(menu["items"])
           json.loads((root / "contracts.json").read_text())
