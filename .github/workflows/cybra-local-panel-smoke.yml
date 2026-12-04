@@ -1,0 +1,76 @@
+name: CYBRA local panel runtime smoke
+on:
+  push:
+    branches: [feature/cybra-readonly-contract-catalog-20261128]
+    paths:
+      - 'bin/cybra_web_server.py'
+      - 'catalog/**'
+      - '.github/workflows/cybra-local-panel-smoke.yml'
+  pull_request:
+    paths:
+      - 'bin/cybra_web_server.py'
+      - 'catalog/**'
+      - '.github/workflows/cybra-local-panel-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cybra-panel-smoke-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  local-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated PM2
+        run: npm install --prefix "$RUNNER_TEMP/panel-pm2" --no-audit --no-fund pm2@5.4.3
+      - name: Start actual CYBRA panel using PM2 and then nohup
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/panel-pm2/node_modules/.bin:$PATH"
+          export PM2_HOME="$RUNNER_TEMP/panel-pm2-state"
+          export CYBRA_HOME="$GITHUB_WORKSPACE"
+          export CYBRA_WEB_PORT=18765
+          cleanup() {
+            if [[ -n "${fallback_pid:-}" ]]; then kill "$fallback_pid" 2>/dev/null || true; fi
+            pm2 kill >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          python3 -m py_compile bin/cybra_web_server.py
+          check_panel() {
+            local url="http://127.0.0.1:$CYBRA_WEB_PORT"
+            curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 "$url/healthz" | grep -qx OK
+            curl -fsS "$url/" > "$RUNNER_TEMP/panel.html"
+            grep -q 'href="/catalog/"' "$RUNNER_TEMP/panel.html"
+            curl -fsS "$url/catalog/" > "$RUNNER_TEMP/catalog.html"
+            grep -q 'menu_inventory.json' "$RUNNER_TEMP/catalog.html"
+            curl -fsS "$url/catalog/menu_inventory.json" > "$RUNNER_TEMP/menu.json"
+            curl -fsS "$url/catalog/contracts.json" > "$RUNNER_TEMP/contracts.json"
+            curl -fsS "$url/status" > "$RUNNER_TEMP/status.json"
+            python3 - "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          menu = json.loads((root / "menu.json").read_text())
+          assert menu["functionalMenuItems"] == menu["dispatchCases"] == len(menu["items"])
+          assert not menu["duplicateDispatchIds"]
+          assert len({item["id"] for item in menu["items"]}) == len(menu["items"])
+          json.loads((root / "contracts.json").read_text())
+          status = json.loads((root / "status.json").read_text())
+          assert "modules" in status and "contracts" in status
+          print("Catalog entries:", menu["totalDisplayedItems"], "dispatch:", menu["dispatchCases"])
+          print("Runtime HTTP and menu inventory verified; contract actions NOT tested.")
+          PY
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$url/catalog/.env")" = 404
+          }
+          pm2 start bin/cybra_web_server.py --name cybra-panel-smoke --interpreter python3 --no-autorestart
+          check_panel
+          pm2 delete cybra-panel-smoke
+          export CYBRA_WEB_PORT=18766
+          nohup python3 bin/cybra_web_server.py > "$RUNNER_TEMP/panel-nohup.log" 2>&1 < /dev/null &
+          fallback_pid=$!
+          check_panel
+          echo "PM2 and sequential nohup runtime checks complete"
