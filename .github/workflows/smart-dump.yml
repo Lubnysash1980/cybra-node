@@ -1,0 +1,21 @@
+name: Smart Dump tests
+on:
+  push:
+    paths:
+      - 'modules/smart_dump/**'
+      - '.github/workflows/smart-dump.yml'
+  pull_request:
+    paths:
+      - 'modules/smart_dump/**'
+      - '.github/workflows/smart-dump.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkpoint-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated standard-library tests
+        run: python3 modules/smart_dump/smart_dump.py -v
