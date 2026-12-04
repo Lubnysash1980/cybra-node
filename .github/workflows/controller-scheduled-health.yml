@@ -1,0 +1,84 @@
+name: CYBRA controller scheduled health tests
+on:
+  push:
+    branches: [main, fix/controller-scheduled-health]
+    paths:
+      - 'cybra-controller-v2.sh'
+      - 'tests/controller-scheduled-health.sh'
+      - '.github/workflows/controller-scheduled-health.yml'
+  pull_request:
+    paths:
+      - 'cybra-controller-v2.sh'
+      - 'tests/controller-scheduled-health.sh'
+      - '.github/workflows/controller-scheduled-health.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: controller-health-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  controller-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated seven-level, lock and manifest regression
+        run: bash tests/controller-scheduled-health.sh
+
+  supervisor-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated PM2 and cron prerequisites
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cybra-pm2" --no-audit --no-fund pm2@5.4.3
+          echo "$RUNNER_TEMP/cybra-pm2/node_modules/.bin" >> "$GITHUB_PATH"
+          if ! command -v crontab >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y cron
+          fi
+          sudo service cron start
+      - name: Real PM2, nohup, ENV and cron smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CYBRA_HOME="$RUNNER_TEMP/cybra-supervisor"
+          export PM2_HOME="$CYBRA_HOME/pm2"
+          ctl="$GITHUB_WORKSPACE/cybra-controller-v2.sh"
+          mkdir -p "$CYBRA_HOME/state"
+          cleanup() {
+            crontab -r 2>/dev/null || true
+            if [[ -n ${holder:-} ]]; then kill "$holder" 2>/dev/null || true; fi
+            pm2 kill >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          printf '%s\n' 'setInterval(() => {}, 1000);' > "$CYBRA_HOME/fixture.js"
+          pm2 start "$CYBRA_HOME/fixture.js" --name cybra-api --max-memory-restart 128M
+          pm2 start "$CYBRA_HOME/fixture.js" --name taxi-events
+          bash "$ctl" --force-level 1
+          pm2 jlist | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8")); const a=r.find(x=>x.name==="cybra-api"),b=r.find(x=>x.name==="taxi-events"); if(a?.pm2_env?.status!=="online"||a.pm2_env.max_memory_restart!==134217728||b?.pm2_env?.status!=="stopped")process.exit(1)'
+          nohup bash -c 'exec 9>>"$CYBRA_HOME/.ctl.flock"; flock -n 9 || exit 1; touch "$CYBRA_HOME/held"; exec sleep 120' > "$CYBRA_HOME/nohup.log" 2>&1 < /dev/null &
+          holder=$!
+          for i in {1..20}; do [[ -f "$CYBRA_HOME/held" ]] && break; sleep 1; done
+          test -f "$CYBRA_HOME/held"
+          rc=0
+          bash "$ctl" --force-level 2 || rc=$?
+          test "$rc" -eq 75
+          kill "$holder"
+          wait "$holder" || true
+          unset holder
+          bash "$ctl" --force-level 1
+          node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({generated_at:new Date().toISOString(),overall:{percent:100},health:{openid:{ok:true}},items:{"pm2:cybra-api":{color:"green"}}}))' "$CYBRA_HOME/state/manifest.json"
+          bash "$ctl" --health
+          printf 'SHELL=/bin/bash\nPATH=%s\nCYBRA_HOME=%s\n* * * * * /bin/bash "%s" --health > "%s/cron.log" 2>&1 && touch "%s/cron.ok"\n' "$PATH" "$CYBRA_HOME" "$ctl" "$CYBRA_HOME" "$CYBRA_HOME" | crontab -
+          for i in {1..85}; do [[ -f "$CYBRA_HOME/cron.ok" ]] && break; sleep 1; done
+          test -f "$CYBRA_HOME/cron.ok"
+          echo "Real PM2 fixture, nohup lock contention and cron ENV health check passed"
