@@ -37,7 +37,8 @@ class Clips:
                 "INSERT INTO clips (creator_id,title,media_url,created_at) VALUES (?,?,?,?)",
                 (creator_id, title, media_url, datetime.now(timezone.utc).isoformat()),
             )
-            return self.get(cursor.lastrowid)
+            created_id = cursor.lastrowid
+        return self.get(created_id)
 
     def get(self, clip_id):
         with self._connect() as db:
