@@ -33,7 +33,8 @@ case "$service" in
     if [[ -f cybra-web/server.py ]]; then
       command -v python3 >/dev/null || { echo "Python 3 не встановлено"; exit 1; }
       echo "CYBRA Web (Дошка + Clip): http://127.0.0.1:${CYBRA_WEB_PORT:-8765}"
-      if (( ${#CYBRA_WEB_ADMIN_KEY} < 24 )); then
+      local_admin_key="${CYBRA_WEB_ADMIN_KEY:-}"
+      if (( ${#local_admin_key} < 24 )); then
         echo "Для публікації задайте CYBRA_WEB_ADMIN_KEY (не ключ гаманця)."
       fi
       exec python3 cybra-web/server.py
