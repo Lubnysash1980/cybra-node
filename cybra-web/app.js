@@ -35,3 +35,32 @@ function refreshClips() {
 document.getElementById("search").addEventListener("click", refreshAds);
 refreshAds();
 refreshClips();
+
+async function publish(form, endpoint, refresh) {
+  const message = document.getElementById("message");
+  const key = document.getElementById("admin-key").value;
+  if (!key) { message.textContent = "Вкажіть локальний ключ власника."; return; }
+  const payload = Object.fromEntries(new FormData(form));
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + key},
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "HTTP " + response.status);
+    message.textContent = "Публікацію збережено.";
+    form.reset();
+    await refresh();
+  } catch (error) {
+    message.textContent = "Помилка публікації: " + error.message;
+  }
+}
+document.getElementById("ads-form").addEventListener("submit", event => {
+  event.preventDefault();
+  publish(event.currentTarget, "/api/ads", refreshAds);
+});
+document.getElementById("clips-form").addEventListener("submit", event => {
+  event.preventDefault();
+  publish(event.currentTarget, "/api/clips", refreshClips);
+});
