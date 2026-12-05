@@ -1,5 +1,5 @@
 import { encode } from './vendor/uqr.mjs';
-import { answers, conditions, conversation, music, outcomes, reasons } from './domain/ride-extras.mjs';
+import { answers, conditions, conversation, music, outcomes, reasons, latestRequestGate } from './domain/ride-extras.mjs';
 import { currencies } from './domain/services.mjs';
 
 const states = {pending:'Очікує підтвердження',confirmed:'Підтверджено',denied:'Не підтверджено'};
@@ -10,14 +10,6 @@ const fields = [
 const money = (value, country) => (value / 100).toFixed(2) + ' ' + currencies[country];
 const termsText = terms => fields.filter(([key]) => !['ask','any'].includes(terms[key]))
   .map(([key,label,choices]) => label + ' · ' + choices[terms[key]]).join(', ') || 'Без зазначених умов';
-
-export function latestRequestGate() {
-  let version = 0;
-  return {
-    begin: () => ++version,
-    isCurrent: requestVersion => requestVersion === version
-  };
-}
 
 export function rideUI({element, options, button, run, disclosure, api, notice, refresh}) {
   let fieldNumber = 0;
