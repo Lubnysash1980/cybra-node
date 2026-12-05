@@ -44,3 +44,12 @@ export function readIban(value) {
   if (BigInt(numeric) % 97n !== 1n) throw new Error('Перевірте контрольні цифри IBAN.');
   return iban;
 }
+
+// Pure request-order guard shared by browser UI and Node regression tests.
+export function latestRequestGate() {
+  let version = 0;
+  return {
+    begin: () => ++version,
+    isCurrent: requestVersion => requestVersion === version
+  };
+}
