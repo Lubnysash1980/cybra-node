@@ -7,13 +7,14 @@ command -v git >/dev/null
 command -v systemctl >/dev/null
 : "${CYBRA_DEPLOY_SHA:?Pinned commit required}"
 [[ "$CYBRA_DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
-APP_DIR="${CYBRA_APP_DIR:-$HOME/cybra-deploy}"
+APP_DIR="$HOME/cybra-deploy"
 REPO_URL="https://github.com/Lubnysash1980/cybra-node.git"
 mkdir -p "$APP_DIR"
 if [[ ! -d "$APP_DIR/.git" ]]; then
   git clone --no-checkout "$REPO_URL" "$APP_DIR"
 fi
-git -C "$APP_DIR" fetch --depth=1 origin "$CYBRA_DEPLOY_SHA"
+git -C "$APP_DIR" fetch --depth=1 origin integration/cybra-ecosystem-20261205
+[[ "$(git -C "$APP_DIR" rev-parse FETCH_HEAD)" == "$CYBRA_DEPLOY_SHA" ]] || { echo "Branch moved: refusing mismatched commit" >&2; exit 1; }
 git -C "$APP_DIR" checkout --detach --force "$CYBRA_DEPLOY_SHA"
 # The web gateway binds only 127.0.0.1. Never open its port in OCI security lists.
 mkdir -p "$HOME/.config/systemd/user" "$HOME/.config/cybra"
@@ -39,7 +40,7 @@ Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=%h/cybra-deploy/data
+ReadWritePaths=$APP_DIR/data
 PrivateTmp=true
 
 [Install]
