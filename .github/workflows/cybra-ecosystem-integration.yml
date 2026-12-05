@@ -28,3 +28,11 @@ jobs:
           for service in ledger ads clip hab fix; do
             bash barmenu/actions/ecosystem.sh "$service"
           done
+      - name: Test CYBRA HAB
+        run: python3 -m unittest discover -s modules/cybra_hab -p 'test_*.py'
+      - name: Test CYBRA Chat
+        run: node --test chat/server.test.cjs chat/pools/queue.test.cjs
+      - name: Install Taxi dependencies
+        run: npm ci --prefix taxi-web
+      - name: Test CYBRA Taxi API and Termux
+        run: npm test --prefix taxi-web
