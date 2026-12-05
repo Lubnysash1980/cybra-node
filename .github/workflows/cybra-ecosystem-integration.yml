@@ -36,3 +36,8 @@ jobs:
         run: npm ci --prefix taxi-web
       - name: Test CYBRA Taxi API and Termux
         run: npm test --prefix taxi-web
+      - name: Test CYBRAFIX mapping and executor guards
+        run: python3 -m unittest discover -s modules/smart_dump -p 'test_*.py'
+      - name: Test CYBRAFIX freshness reconciliation
+        run: |
+          node --test modules/ai-fixer/freshness-checkpoint.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js modules/ai-fixer/index.test.js
