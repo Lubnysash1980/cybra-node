@@ -24,6 +24,7 @@ DATA = Path(os.environ.get("CYBRA_WEB_DATA", str(ROOT / "data")))
 ads = Ads(DATA / "ads.sqlite")
 clips = Clips(DATA / "clips.sqlite")
 PAGE = (Path(__file__).parent / "index.html").read_bytes()
+SCRIPT = (Path(__file__).parent / "app.js").read_bytes()
 
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, code, obj):
@@ -46,6 +47,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(PAGE)))
             self.end_headers()
             self.wfile.write(PAGE)
+        elif url.path == "/app.js":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(SCRIPT)))
+            self.end_headers()
+            self.wfile.write(SCRIPT)
         elif url.path == "/api/ads":
             self.send_json(200, ads.search(country=query.get("country", [None])[0]))
         elif url.path == "/api/clips":
