@@ -5,6 +5,9 @@ set -euo pipefail
 command -v python3 >/dev/null
 command -v git >/dev/null
 command -v systemctl >/dev/null
+# SSH noninteractive sessions may lack the user bus environment.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+[[ -S "$XDG_RUNTIME_DIR/bus" ]] || { echo "systemd user bus unavailable; enable linger and verify user service" >&2; exit 1; }
 : "${CYBRA_DEPLOY_SHA:?Pinned commit required}"
 [[ "$CYBRA_DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
 APP_DIR="$HOME/cybra-deploy"
@@ -47,6 +50,7 @@ PrivateTmp=true
 WantedBy=default.target
 EOF
 mkdir -p "$APP_DIR/data"
+chmod 700 "$APP_DIR/data"
 systemctl --user daemon-reload
 systemctl --user enable --now cybra-web.service
 systemctl --user restart cybra-web.service
