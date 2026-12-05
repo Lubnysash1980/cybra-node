@@ -30,13 +30,22 @@ jobs:
       - name: Check JavaScript and PM2 configuration
         run: npm test
 
+      - name: Test NEURO diagnostic adapter without a live executor
+        run: node --test modules/ai-fixer/index.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js modules/ai-fixer/freshness-checkpoint.test.js
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Test NEURO controller staging in isolated temporary home
+        run: python3 modules/ai-fixer/test_freshness_controller.py -v
+
       - name: Check Python syntax
         run: python -m compileall -q api/server.py bin/cybra-monolith.py bin/cybra_taxi_events.py bin/cybra_neuro_controller.py bin/cybra_evolution_controller.py
+
+      - name: CYBRAFIX Binary Fix Library Smart Dump
+        run: python modules/smart_dump/smart_dump.py -v
 
       - name: Check Bash syntax
         run: |
