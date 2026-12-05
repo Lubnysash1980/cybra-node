@@ -41,9 +41,19 @@ class WebTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_read_endpoints(self):
-        for path in ("/", "/app.js", "/api/ads", "/api/clips", "/health"):
+        for path in ("/", "/app.js", "/style.css", "/api/ads", "/api/clips", "/health"):
             with urlopen(f"http://127.0.0.1:{self.port}{path}") as response:
                 self.assertEqual(response.status, 200)
+
+    def test_stylesheet_and_csp(self):
+        with urlopen(f"http://127.0.0.1:{self.port}/") as response:
+            html = response.read().decode()
+            self.assertIn('href="/style.css"', html)
+            self.assertNotIn("<style>", html)
+            self.assertIn("style-src 'self'", response.headers["Content-Security-Policy"])
+        with urlopen(f"http://127.0.0.1:{self.port}/style.css") as response:
+            self.assertIn("text/css", response.headers["Content-Type"])
+            self.assertIn(b"background:", response.read())
 
     def test_mutations_disabled(self):
         request = Request(f"http://127.0.0.1:{self.port}/api/ads", data=b"{}", method="POST")
