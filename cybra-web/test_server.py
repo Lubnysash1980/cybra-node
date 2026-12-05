@@ -94,6 +94,15 @@ class WebTests(unittest.TestCase):
             urlopen(request)
         self.assertEqual(error.exception.code, 415)
 
+    def test_patch_rejects_non_json(self):
+        key = "Bearer test-admin-key-12345678901234567890"
+        request = Request(f"http://127.0.0.1:{self.port}/api/ads/1",
+            data=b'{"status":"sold"}',
+            headers={"Authorization": key, "Content-Type": "text/plain"}, method="PATCH")
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request)
+        self.assertEqual(error.exception.code, 415)
+
     def test_owner_status_changes(self):
         key = "Bearer test-admin-key-12345678901234567890"
         for endpoint, payload, new_status in (
