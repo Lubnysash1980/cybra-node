@@ -21,7 +21,14 @@ case "$service" in
     fi
     echo "Chat ще не перенесено до інтеграційної гілки (PR #13)."
     ;;
-  ledger) echo "Ledger: реалізацію та тести ще не інтегровано." ;;
+  ledger)
+    if [[ -f modules/cybra_ledger/journal.py ]]; then
+      echo "Ledger: локальний журнал доступний; перевірка цілісності:"
+      python3 -c 'import sys; sys.path.insert(0, "modules/cybra_ledger"); from journal import Ledger; import os; print(len(Ledger(os.environ.get("CYBRA_LEDGER_PATH", "data/cybra-ledger.jsonl")).verify()), "записів перевірено")'
+    else
+      echo "Ledger: реалізацію ще не інтегровано."
+    fi
+    ;;
   ads) echo "Дошка оголошень: реалізацію та тести ще не інтегровано." ;;
   clip) echo "CYBRA Clip: реалізацію та тести ще не інтегровано." ;;
   hab)
