@@ -49,3 +49,5 @@ jobs:
           python3 -m unittest discover -s modules/cybra_clip -p 'test_*.py'
       - name: Smoke-test local CYBRA web gateway
         run: python3 -m unittest discover -s cybra-web -p 'test_*.py'
+      - name: End-to-end BAR web launch
+        run: python3 -m unittest discover -s integration -p 'test_bar_web.py'
