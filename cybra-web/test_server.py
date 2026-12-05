@@ -80,10 +80,19 @@ class WebTests(unittest.TestCase):
     def test_invalid_payload_and_credentials(self):
         request = Request(f"http://127.0.0.1:{self.port}/api/clips",
             data=json.dumps({"title": "Bad", "media_url": "file:///etc/passwd"}).encode(),
-            headers={"Authorization": "Bearer test-admin-key-12345678901234567890"}, method="POST")
+            headers={"Authorization": "Bearer test-admin-key-12345678901234567890", "Content-Type": "application/json"}, method="POST")
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
         self.assertEqual(error.exception.code, 400)
+
+    def test_reject_non_json_content_type(self):
+        request = Request(f"http://127.0.0.1:{self.port}/api/ads",
+            data=b'{"title":"x"}',
+            headers={"Authorization": "Bearer test-admin-key-12345678901234567890",
+                     "Content-Type": "text/plain"}, method="POST")
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request)
+        self.assertEqual(error.exception.code, 415)
 
     def test_owner_status_changes(self):
         key = "Bearer test-admin-key-12345678901234567890"
@@ -92,12 +101,12 @@ class WebTests(unittest.TestCase):
             ("/api/clips", {"title": "To remove", "media_url": "https://example.org/video.mp4"}, "unpublished"),
         ):
             create = Request(f"http://127.0.0.1:{self.port}{endpoint}",
-                data=json.dumps(payload).encode(), headers={"Authorization": key}, method="POST")
+                data=json.dumps(payload).encode(), headers={"Authorization": key, "Content-Type": "application/json"}, method="POST")
             with urlopen(create) as response:
                 created = json.load(response)
             path = f"http://127.0.0.1:{self.port}{endpoint}/{created['id']}"
             change = Request(path, data=json.dumps({"status": new_status}).encode(),
-                headers={"Authorization": key}, method="PATCH")
+                headers={"Authorization": key, "Content-Type": "application/json"}, method="PATCH")
             with urlopen(change) as response:
                 self.assertEqual(json.load(response)["status"], new_status)
             without_key = Request(path, data=b'{"status":"active"}', method="PATCH")
