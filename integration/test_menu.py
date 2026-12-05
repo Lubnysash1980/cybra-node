@@ -12,4 +12,7 @@ for item in menu["items"]:
     assert (ROOT / "barmenu/actions" / (item["action"] + ".sh")).is_file(), item
 for service in ("taxi", "chat", "ledger", "ads", "clip", "hab", "fix"):
     assert any(item["action"] == "ecosystem-" + service for item in menu["items"])
+launcher = (ROOT / "barmenu/actions/ecosystem.sh").read_text()
+assert "ads|clip)" in launcher and "exec python3 cybra-web/server.py" in launcher
+assert (ROOT / "cybra-web/server.py").is_file()
 print("CYBRA integration menu: 7 ecosystem entries and all action paths OK")
