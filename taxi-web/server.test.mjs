@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { advance } from './domain/trips.mjs';
+import { latestRequestGate } from './public/ride-ui.mjs';
 
 test('device node authorizes four roles and shares the mobile lifecycle', {timeout:15000}, async t => {
   const dir = mkdtempSync(join(tmpdir(), 'cybra-taxi-'));
@@ -188,4 +189,19 @@ test('device node authorizes four roles and shares the mobile lifecycle', {timeo
 
   await call('revoke', 200, owner.token, {id:adminId});
   await call('dashboard', 401, admin);
+});
+
+
+test('history freshness gate ignores responses from older filter requests', async () => {
+  const gate = latestRequestGate();
+  const first = gate.begin();
+  const second = gate.begin();
+  const displayed = [];
+  const accept = (id, value) => { if (gate.isCurrent(id)) displayed.push(value); };
+  accept(second, 'incidents');
+  accept(first, 'all');
+  assert.deepEqual(displayed, ['incidents']);
+  const refreshed = gate.begin();
+  assert.equal(gate.isCurrent(second), false);
+  assert.equal(gate.isCurrent(refreshed), true);
 });
