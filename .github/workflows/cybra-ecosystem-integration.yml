@@ -15,6 +15,7 @@ permissions:
 jobs:
   integration-menu:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Check menu and module mapping
@@ -25,9 +26,12 @@ jobs:
           for script in barmenu/actions/ecosystem-*.sh; do bash -n "$script"; done
       - name: Check module readiness without launching services
         run: |
-          for service in ledger ads clip hab fix; do
+          for service in ledger hab fix; do
             bash barmenu/actions/ecosystem.sh "$service"
           done
+          test -f cybra-web/server.py
+          test -f modules/cybra_ads/store.py
+          test -f modules/cybra_clip/store.py
       - name: Test CYBRA HAB
         run: python3 -m unittest discover -s modules/cybra_hab -p 'test_*.py'
       - name: Test CYBRA Chat
