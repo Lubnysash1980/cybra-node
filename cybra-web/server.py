@@ -26,6 +26,7 @@ ads = Ads(DATA / "ads.sqlite")
 clips = Clips(DATA / "clips.sqlite")
 PAGE = (Path(__file__).parent / "index.html").read_bytes()
 SCRIPT = (Path(__file__).parent / "app.js").read_bytes()
+STYLE = (Path(__file__).parent / "style.css").read_bytes()
 
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, code, obj):
@@ -45,6 +46,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Length", str(len(PAGE)))
             self.end_headers()
             self.wfile.write(PAGE)
@@ -54,6 +57,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(SCRIPT)))
             self.end_headers()
             self.wfile.write(SCRIPT)
+        elif url.path == "/style.css":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/css; charset=utf-8")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(STYLE)))
+            self.end_headers()
+            self.wfile.write(STYLE)
         elif url.path == "/api/ads":
             self.send_json(200, ads.search(country=query.get("country", [None])[0]))
         elif url.path == "/api/clips":
