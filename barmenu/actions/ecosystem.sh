@@ -29,8 +29,20 @@ case "$service" in
       echo "Ledger: реалізацію ще не інтегровано."
     fi
     ;;
-  ads) echo "Дошка оголошень: реалізацію та тести ще не інтегровано." ;;
-  clip) echo "CYBRA Clip: реалізацію та тести ще не інтегровано." ;;
+  ads)
+    if [[ -f modules/cybra_ads/store.py ]]; then
+      echo "Дошка: SQLite-сховище оголошень доступне; вебінтерфейс і авторизація ще не інтегровані."
+    else
+      echo "Дошка: модуль відсутній."
+    fi
+    ;;
+  clip)
+    if [[ -f modules/cybra_clip/store.py ]]; then
+      echo "CYBRA Clip: стрічка метаданих доступна; завантаження та відтворення відео ще не інтегровані."
+    else
+      echo "CYBRA Clip: модуль відсутній."
+    fi
+    ;;
   hab)
     [[ -f modules/cybra_hab/store.py ]] && echo "HAB: модуль є; запуск сервісу не налаштовано." || echo "HAB: очікує інтеграції PR #19."
     ;;
