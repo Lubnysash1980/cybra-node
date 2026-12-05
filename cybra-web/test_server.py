@@ -1,4 +1,5 @@
 import os
+import json
 import subprocess
 import sys
 import tempfile
@@ -20,7 +21,7 @@ class WebTests(unittest.TestCase):
         cls.port = sock.getsockname()[1]
         sock.close()
         cls.process = subprocess.Popen([sys.executable, str(ROOT / "cybra-web/server.py")],
-            env={**os.environ, "CYBRA_WEB_PORT": str(cls.port), "CYBRA_WEB_DATA": cls.tmp.name},
+            env={**os.environ, "CYBRA_WEB_PORT": str(cls.port), "CYBRA_WEB_DATA": cls.tmp.name, "CYBRA_WEB_ADMIN_KEY": "test-admin-key-12345678901234567890"},
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(100):
             try:
@@ -49,6 +50,30 @@ class WebTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
         self.assertEqual(error.exception.code, 403)
+
+    def test_authenticated_publishing(self):
+        key = "Bearer test-admin-key-12345678901234567890"
+        samples = [
+            ("/api/ads", {"title": "Тест", "description": "Опис", "country": "UA", "language": "uk"}),
+            ("/api/clips", {"title": "Кліп", "media_url": "https://example.org/demo.mp4"}),
+        ]
+        for endpoint, payload in samples:
+            request = Request(f"http://127.0.0.1:{self.port}{endpoint}",
+                data=json.dumps(payload).encode(),
+                headers={"Authorization": key, "Content-Type": "application/json"}, method="POST")
+            with urlopen(request) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(json.load(response)["title"], payload["title"])
+            with urlopen(f"http://127.0.0.1:{self.port}{endpoint}") as response:
+                self.assertTrue(any(item["title"] == payload["title"] for item in json.load(response)))
+
+    def test_invalid_payload_and_credentials(self):
+        request = Request(f"http://127.0.0.1:{self.port}/api/clips",
+            data=json.dumps({"title": "Bad", "media_url": "file:///etc/passwd"}).encode(),
+            headers={"Authorization": "Bearer test-admin-key-12345678901234567890"}, method="POST")
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request)
+        self.assertEqual(error.exception.code, 400)
 
 if __name__ == "__main__":
     unittest.main()
