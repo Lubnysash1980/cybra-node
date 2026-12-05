@@ -80,10 +80,13 @@ class Handler(BaseHTTPRequestHandler):
         if len(key) < 24 or not hmac.compare_digest(supplied, "Bearer " + key):
             self.send_json(403, {"error": "Admin authorization required"})
             return
-        if self.path not in ("/api/ads", "/api/clips"):
+        if urlsplit(self.path).path not in ("/api/ads", "/api/clips") or self.path != urlsplit(self.path).path:
             self.send_json(404, {"error": "Not found"})
             return
         try:
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                self.send_json(415, {"error": "application/json required"})
+                return
             length = int(self.headers.get("Content-Length", "-1"))
             if length < 2 or length > 16384:
                 self.send_json(413, {"error": "Invalid request size"})
