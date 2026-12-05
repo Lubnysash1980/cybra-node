@@ -11,6 +11,14 @@ const money = (value, country) => (value / 100).toFixed(2) + ' ' + currencies[co
 const termsText = terms => fields.filter(([key]) => !['ask','any'].includes(terms[key]))
   .map(([key,label,choices]) => label + ' · ' + choices[terms[key]]).join(', ') || 'Без зазначених умов';
 
+export function latestRequestGate() {
+  let version = 0;
+  return {
+    begin: () => ++version,
+    isCurrent: requestVersion => requestVersion === version
+  };
+}
+
 export function rideUI({element, options, button, run, disclosure, api, notice, refresh}) {
   let fieldNumber = 0;
   function field(form, label, name, choices, value) {
@@ -195,7 +203,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
     const list = element('div');
     const totals = element('div');
     let cursor = null;
-    let requestVersion = 0;
+    const requestGate = latestRequestGate();
     const filters = {all:'Усі поїздки',confirmed:'Підтверджені розрахунки',unconfirmed:'Непідтверджені розрахунки'};
     if (role === 'admin') filters.incidents = 'Проблеми та конфлікти';
     const filter = field(controls,'Фільтр історії','filter',filters,'all');
@@ -203,12 +211,12 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
     const next = button('Ще поїздки',async () => load(false));
     next.hidden = true;
     async function load(reset=true) {
-      const version = ++requestVersion;
+      const version = requestGate.begin();
       const params = new URLSearchParams({kind:filter.value});
       if (!reset && cursor) params.set('before',cursor);
       const current = await api('history?' + params);
       // A slower response must never overwrite a newer filter or refresh.
-      if (version !== requestVersion) return;
+      if (!requestGate.isCurrent(version)) return;
       if (reset) {
         list.replaceChildren();
         totals.replaceChildren(element('p','Завершені поїздки · ' + current.totals.reduce((count,row)=>count+row.count,0)));
