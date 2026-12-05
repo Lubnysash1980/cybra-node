@@ -1,10 +1,78 @@
 {
-  "version": 4,
+  "version": 5,
   "items": [
-    {"id": "1", "label": "🚀 АВТО-СТВОРЕННЯ ПУЛУ (без гаманця)", "action": "auto_pool", "enabled": true},
-    {"id": "2", "label": "📊 Статус NFT / Позицій", "action": "positions", "enabled": true},
-    {"id": "3", "label": "🏛️ Парламент / Нейро (Задачі)", "action": "parliament", "enabled": true},
-    {"id": "4", "label": "💾 Snapshot / Autosave", "action": "snapshot", "enabled": true}
+    {
+      "id": "1",
+      "label": "🚀 АВТО-СТВОРЕННЯ ПУЛУ (без гаманця)",
+      "action": "auto_pool",
+      "enabled": true
+    },
+    {
+      "id": "2",
+      "label": "📊 Статус NFT / Позицій",
+      "action": "positions",
+      "enabled": true
+    },
+    {
+      "id": "3",
+      "label": "🏛️ Парламент / Нейро (Задачі)",
+      "action": "parliament",
+      "enabled": true
+    },
+    {
+      "id": "4",
+      "label": "💾 Snapshot / Autosave",
+      "action": "snapshot",
+      "enabled": true
+    },
+    {
+      "id": "5",
+      "label": "🚕 CYBRA Taxi — запуск / статус",
+      "action": "ecosystem-taxi",
+      "enabled": true
+    },
+    {
+      "id": "6",
+      "label": "💬 CYBRA Chat — запуск / статус",
+      "action": "ecosystem-chat",
+      "enabled": true
+    },
+    {
+      "id": "7",
+      "label": "🗃️ CYBRA Ledger — статус",
+      "action": "ecosystem-ledger",
+      "enabled": true
+    },
+    {
+      "id": "8",
+      "label": "📋 Дошка оголошень — статус",
+      "action": "ecosystem-ads",
+      "enabled": true
+    },
+    {
+      "id": "9",
+      "label": "🎬 CYBRA Clip — статус",
+      "action": "ecosystem-clip",
+      "enabled": true
+    },
+    {
+      "id": "10",
+      "label": "🧩 CYBRA HAB — статус",
+      "action": "ecosystem-hab",
+      "enabled": true
+    },
+    {
+      "id": "11",
+      "label": "🛡️ CYBRAFIX — статус",
+      "action": "ecosystem-fix",
+      "enabled": true
+    }
   ],
-  "modules_watch": ["cybra-pool", "cybra-brain", "parliament", "redis", "mock-ai"]
+  "modules_watch": [
+    "cybra-pool",
+    "cybra-brain",
+    "parliament",
+    "redis",
+    "mock-ai"
+  ]
 }
