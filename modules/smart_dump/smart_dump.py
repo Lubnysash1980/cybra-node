@@ -58,6 +58,10 @@ class SmartDump:
 
     def record(self, task, event, state, attempt, *, evidence_sha=None,
                dependencies=(), conflicts=(), passed=None, total=None):
+        # A plain string is not a collection of dependency identifiers.
+        if (not isinstance(dependencies, (list, tuple)) or
+                not isinstance(conflicts, (list, tuple))):
+            raise ValueError("dependencies and conflicts must be lists or tuples")
         for value in (task, event, *dependencies, *conflicts):
             if not isinstance(value, str) or not ID.fullmatch(value):
                 raise ValueError("invalid identifier")
@@ -148,5 +152,14 @@ if __name__ == "__main__":
         def test_counts(self):
             with self.assertRaises(ValueError):
                 self.dump.record("t","a","detected",1,passed=2,total=1)
+
+        def test_reject_string_dependencies(self):
+            with self.assertRaises(ValueError):
+                self.dump.record("t", "a", "detected", 1,
+                                 dependencies="unreviewed")
+            with self.assertRaises(ValueError):
+                self.dump.record("t", "a", "detected", 1,
+                                 conflicts="another-task")
+            self.assertIsNone(self.dump.latest("t"))
 
     unittest.main()
