@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { advance } from './domain/trips.mjs';
-import { latestRequestGate } from './public/ride-ui.mjs';
+import { latestRequestGate } from './domain/ride-extras.mjs';
 
 test('device node authorizes four roles and shares the mobile lifecycle', {timeout:15000}, async t => {
   const dir = mkdtempSync(join(tmpdir(), 'cybra-taxi-'));
