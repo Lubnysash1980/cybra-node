@@ -159,7 +159,9 @@ def main():
 
             r.lpush(Q_AUDIT, h)
 
-            script_name = r.hget("cybra:executor:mapping", task_type) or SCRIPT_MAP.get(task_type)
+            # Only audited task types may select an executable script.
+            # Redis metadata must not override the allowlist.
+            script_name = SCRIPT_MAP.get(task_type) if isinstance(task_type, str) else None
 
             if not script_name:
                 result = {
