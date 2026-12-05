@@ -93,7 +93,8 @@ function ownerCard(item, type, details) {
 
 function clipCard(item) {
   const element = ownerCard(item, "clips", "Автор: " + item.creator_id);
-  const url = new URL(item.media_url);
+  let url;
+  try { url = new URL(item.media_url); } catch { return element; }
   if (url.protocol === "https:") {
     const link = document.createElement("a");
     link.href = url.href;
