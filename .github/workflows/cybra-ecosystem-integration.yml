@@ -1,0 +1,30 @@
+name: CYBRA ecosystem integration checks
+
+on:
+  push:
+    branches:
+      - integration/cybra-ecosystem-20261205
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-menu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check menu and module mapping
+        run: python3 integration/test_menu.py
+      - name: Check BAR script syntax
+        run: |
+          bash -n barmenu/index.sh barmenu/actions/ecosystem.sh
+          for script in barmenu/actions/ecosystem-*.sh; do bash -n "$script"; done
+      - name: Check module readiness without launching services
+        run: |
+          for service in ledger ads clip hab fix; do
+            bash barmenu/actions/ecosystem.sh "$service"
+          done
