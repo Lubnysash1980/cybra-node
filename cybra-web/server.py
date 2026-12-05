@@ -96,6 +96,36 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": str(exc)})
 
 
+    def do_PATCH(self):
+        key = os.environ.get("CYBRA_WEB_ADMIN_KEY", "")
+        if len(key) < 24 or not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + key):
+            self.send_json(403, {"error": "Admin authorization required"})
+            return
+        url = urlsplit(self.path)
+        parts = url.path.strip("/").split("/")
+        if len(parts) != 3 or parts[:2] not in (["api", "ads"], ["api", "clips"]) or not parts[2].isdigit():
+            self.send_json(404, {"error": "Not found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "-1"))
+            if length < 2 or length > 1024:
+                self.send_json(413, {"error": "Invalid request size"})
+                return
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict) or set(payload) != {"status"}:
+                raise ValueError("Expected status field")
+            if parts[1] == "ads":
+                record = ads.update_status(int(parts[2]), "local-admin", payload["status"])
+            else:
+                if payload["status"] != "unpublished":
+                    raise ValueError("Clips can only be unpublished")
+                record = clips.unpublish(int(parts[2]), "local-admin")
+            self.send_json(200, record)
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            self.send_json(400, {"error": str(exc)})
+        except PermissionError:
+            self.send_json(404, {"error": "Record not found"})
+
 def run():
     host = "127.0.0.1"
     port = int(os.environ.get("CYBRA_WEB_PORT", "8765"))
