@@ -41,7 +41,8 @@ class Ads:
                 "INSERT INTO listings (title,description,country,language,seller_id,created_at) VALUES (?,?,?,?,?,?)",
                 (*values, datetime.now(timezone.utc).isoformat()),
             )
-            return self.get(cursor.lastrowid)
+            created_id = cursor.lastrowid
+        return self.get(created_id)
 
     def get(self, listing_id):
         with self._connect() as db:
