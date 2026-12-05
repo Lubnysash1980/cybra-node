@@ -116,10 +116,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         parts = url.path.strip("/").split("/")
-        if len(parts) != 3 or parts[:2] not in (["api", "ads"], ["api", "clips"]) or not parts[2].isdigit():
+        if self.path != url.path or len(parts) != 3 or parts[:2] not in (["api", "ads"], ["api", "clips"]) or not parts[2].isdigit():
             self.send_json(404, {"error": "Not found"})
             return
         try:
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                self.send_json(415, {"error": "application/json required"})
+                return
             length = int(self.headers.get("Content-Length", "-1"))
             if length < 2 or length > 1024:
                 self.send_json(413, {"error": "Invalid request size"})
