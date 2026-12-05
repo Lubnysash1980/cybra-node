@@ -30,7 +30,7 @@ function refreshAds() {
 }
 function refreshClips() {
   return load("/api/clips", document.getElementById("clips-list"),
-    item => ownerCard(item, "clips", "Автор: " + item.creator_id));
+    item => clipCard(item));
 }
 document.getElementById("search").addEventListener("click", refreshAds);
 refreshAds();
@@ -88,5 +88,19 @@ function ownerCard(item, type, details) {
     }
   });
   element.append(button);
+  return element;
+}
+
+function clipCard(item) {
+  const element = ownerCard(item, "clips", "Автор: " + item.creator_id);
+  const url = new URL(item.media_url);
+  if (url.protocol === "https:") {
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.textContent = "Переглянути відео";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    element.append(link);
+  }
   return element;
 }
