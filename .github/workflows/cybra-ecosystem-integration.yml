@@ -22,7 +22,7 @@ jobs:
         run: python3 integration/test_menu.py
       - name: Check BAR script syntax
         run: |
-          bash -n barmenu/index.sh barmenu/actions/ecosystem.sh
+          bash -n barmenu/index.sh barmenu/actions/ecosystem.sh deploy/oracle/deploy-web.sh
           for script in barmenu/actions/ecosystem-*.sh; do bash -n "$script"; done
       - name: Check module readiness without launching services
         run: |
