@@ -1,22 +1,39 @@
-const path = require('path');
-const { execSync } = require('child_process');
-const notifier = require('../notifier');
+'use strict';
+const path = require('node:path');
+const ROOT = path.resolve(__dirname, '../..');
 
-module.exports = {
-  async fixCode(errorMsg, filePath) {
-    console.log(`\n[ai-fixer] 🏛️ Звертаємось до CYBRA Parliament (IT Department)...`);
-    try {
-      const taskText = `[AI-FIX REQUEST] Помилка в ${filePath}: ${errorMsg}`;
-      const safeTaskText = taskText.replace(/"/g, '\\"');
-      
-      console.log(`[ai-fixer] 📤 Відправка задачі в Redis-чергу Парламенту...`);
-      execSync(`cybra-it task "${safeTaskText}"`, { cwd: path.resolve(__dirname, '../../') });
-      
-      console.log(`[ai-fixer] ✅ Задача створена. Парламент аналізує...`);
-      await notifier.send('Parliament Task Created', `AI-Fix задача для ${filePath} відправлена в IT-Департамент.`, 'info');
-    } catch (e) {
-      console.error(`[ai-fixer] ❌ Не вдалося створити задачу в Парламенті: ${e.message}`);
-    }
-    return false; 
+function buildTask(errorMsg, filePath) {
+  if (typeof errorMsg !== 'string' || typeof filePath !== 'string' ||
+      !errorMsg.trim() || !filePath.trim() ||
+      errorMsg.length > 2048 || filePath.length > 512 ||
+      /[\x00-\x1f\x7f]/.test(filePath) || /[\x00\x1b]/.test(errorMsg)) {
+    throw new TypeError('invalid diagnostic');
   }
-};
+  return ['task', '[AI-FIX REQUEST] Помилка в ' + filePath + ': ' + errorMsg];
+}
+
+function submitDiagnostic(errorMsg, filePath, options = {}) {
+  let args;
+  try { args = buildTask(errorMsg, filePath); }
+  catch { return { status: 'invalid', completed: false }; }
+  // Only a test double is supported until the CLI contract is independently reviewed.
+  if (typeof options.runner !== 'function') {
+    return { status: 'blocked_pending_review', completed: false };
+  }
+  try {
+    options.runner('cybra-it', args, {
+      cwd: ROOT, shell: false, timeout: 10000, stdio: 'ignore'
+    });
+    return { status: 'cli_exit_ok_unverified', completed: false };
+  } catch {
+    return { status: 'dispatch_failed', completed: false };
+  }
+}
+
+// Legacy callers expect a boolean indicating completion, not submission.
+async function fixCode(errorMsg, filePath) {
+  const result = submitDiagnostic(errorMsg, filePath);
+  console.log('[ai-fixer] ' + result.status);
+  return false;
+}
+module.exports = { fixCode, buildTask, submitDiagnostic };

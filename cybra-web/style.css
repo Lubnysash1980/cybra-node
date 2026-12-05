@@ -1,0 +1,12 @@
+body{font:16px system-ui,sans-serif;background:#101827;color:#edf2fa;margin:0}
+header,main{max-width:900px;margin:auto;padding:20px}
+header{border-bottom:1px solid #42506a}
+h1{margin:0 0 6px}nav a{color:#9cdbff;margin-right:20px}
+section{background:#1d293b;border-radius:12px;padding:18px;margin:16px 0}
+input,button{font:inherit;padding:9px;border-radius:6px}
+button{cursor:pointer}
+article{border-top:1px solid #42506a;padding:12px 0}
+small{color:#c0cad8}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+form input{min-width:130px;flex:1}
+:focus-visible{outline:3px solid #9cdbff;outline-offset:2px}
