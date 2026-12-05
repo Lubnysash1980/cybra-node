@@ -41,3 +41,5 @@ jobs:
       - name: Test CYBRAFIX freshness reconciliation
         run: |
           node --test modules/ai-fixer/freshness-checkpoint.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js modules/ai-fixer/index.test.js
+      - name: Test CYBRA Ledger integrity
+        run: python3 -m unittest discover -s modules/cybra_ledger -p 'test_*.py'
