@@ -1,4 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/bash
+# Local chat can run without wallet credentials or financial services.
+if [[ ${1:-} == --chat ]]; then
+  if [[ $# != 1 ]]; then
+    printf '%s\n' 'Usage: bash bar --chat' >&2
+    exit 2
+  fi
+  root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
+  exec bash "$root/barmenu/actions/chat.sh"
+fi
 cd "$HOME/CYBRA" || exit 1
 set -u
 
