@@ -75,5 +75,25 @@ class WebTests(unittest.TestCase):
             urlopen(request)
         self.assertEqual(error.exception.code, 400)
 
+    def test_owner_status_changes(self):
+        key = "Bearer test-admin-key-12345678901234567890"
+        for endpoint, payload, new_status in (
+            ("/api/ads", {"title": "To sell", "description": "x", "country": "UA", "language": "uk"}, "sold"),
+            ("/api/clips", {"title": "To remove", "media_url": "https://example.org/video.mp4"}, "unpublished"),
+        ):
+            create = Request(f"http://127.0.0.1:{self.port}{endpoint}",
+                data=json.dumps(payload).encode(), headers={"Authorization": key}, method="POST")
+            with urlopen(create) as response:
+                created = json.load(response)
+            path = f"http://127.0.0.1:{self.port}{endpoint}/{created['id']}"
+            change = Request(path, data=json.dumps({"status": new_status}).encode(),
+                headers={"Authorization": key}, method="PATCH")
+            with urlopen(change) as response:
+                self.assertEqual(json.load(response)["status"], new_status)
+            without_key = Request(path, data=b'{"status":"active"}', method="PATCH")
+            with self.assertRaises(HTTPError) as error:
+                urlopen(without_key)
+            self.assertEqual(error.exception.code, 403)
+
 if __name__ == "__main__":
     unittest.main()
