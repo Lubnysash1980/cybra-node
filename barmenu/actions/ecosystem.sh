@@ -7,7 +7,7 @@ case "$service" in
     if [[ -f taxi-web/server.mjs ]]; then
       command -v node >/dev/null || { echo "Node.js не встановлено"; exit 1; }
       node -e 'if (+process.versions.node.split(".")[0]<24) process.exit(1)' || { echo "Taxi потребує Node.js 24+"; exit 1; }
-      echo "Taxi локально: http://127.0.0.1:${PORT:-8787}"
+      echo "Taxi локально: http://127.0.0.1:${CYBRA_TAXI_PORT:-3715}"
       exec node taxi-web/server.mjs
     fi
     echo "Taxi ще не перенесено до інтеграційної гілки (PR #15)."
