@@ -26,11 +26,11 @@ function refreshAds() {
   const country = document.getElementById("country").value.trim();
   const query = country ? "?country=" + encodeURIComponent(country) : "";
   return load("/api/ads" + query, document.getElementById("ads-list"),
-    item => card(item.title, item.description + " · " + item.country));
+    item => ownerCard(item, "ads", item.description + " · " + item.country));
 }
 function refreshClips() {
   return load("/api/clips", document.getElementById("clips-list"),
-    item => card(item.title, "Автор: " + item.creator_id));
+    item => ownerCard(item, "clips", "Автор: " + item.creator_id));
 }
 document.getElementById("search").addEventListener("click", refreshAds);
 refreshAds();
@@ -64,3 +64,29 @@ document.getElementById("clips-form").addEventListener("submit", event => {
   event.preventDefault();
   publish(event.currentTarget, "/api/clips", refreshClips);
 });
+
+function ownerCard(item, type, details) {
+  const element = card(item.title, details);
+  const button = document.createElement("button");
+  button.textContent = type === "ads" ? "Позначити проданим" : "Зняти з публікації";
+  button.addEventListener("click", async () => {
+    const key = document.getElementById("admin-key").value;
+    const message = document.getElementById("message");
+    if (!key) { message.textContent = "Вкажіть локальний ключ власника."; return; }
+    try {
+      const response = await fetch("/api/" + type + "/" + encodeURIComponent(item.id), {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json", "Authorization": "Bearer " + key},
+        body: JSON.stringify({status: type === "ads" ? "sold" : "unpublished"})
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || "HTTP " + response.status);
+      message.textContent = "Статус оновлено.";
+      await (type === "ads" ? refreshAds() : refreshClips());
+    } catch (error) {
+      message.textContent = "Помилка оновлення: " + error.message;
+    }
+  });
+  element.append(button);
+  return element;
+}
