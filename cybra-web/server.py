@@ -4,6 +4,7 @@ Loopback-only prototype. Never expose this server to public networks:
 there is no account registration, session authentication, or abuse moderation.
 """
 import json
+import hmac
 import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -63,9 +64,37 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "Not found"})
 
     def do_POST(self):
-        # No unauthenticated mutation endpoints: seller/creator IDs alone
-        # cannot establish ownership. These require a future auth service.
-        self.send_json(403, {"error": "Write API disabled until authentication is implemented"})
+        # Single-owner local prototype. This is NOT multi-user authentication.
+        key = os.environ.get("CYBRA_WEB_ADMIN_KEY", "")
+        supplied = self.headers.get("Authorization", "")
+        if len(key) < 24 or not hmac.compare_digest(supplied, "Bearer " + key):
+            self.send_json(403, {"error": "Admin authorization required"})
+            return
+        if self.path not in ("/api/ads", "/api/clips"):
+            self.send_json(404, {"error": "Not found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "-1"))
+            if length < 2 or length > 16384:
+                self.send_json(413, {"error": "Invalid request size"})
+                return
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("JSON object required")
+            if self.path == "/api/ads":
+                allowed = {"title", "description", "country", "language"}
+                if set(payload) != allowed:
+                    raise ValueError("Invalid listing fields")
+                record = ads.create(**payload, seller_id="local-admin")
+            else:
+                allowed = {"title", "media_url"}
+                if set(payload) != allowed:
+                    raise ValueError("Invalid clip fields")
+                record = clips.publish(creator_id="local-admin", **payload)
+            self.send_json(201, record)
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            self.send_json(400, {"error": str(exc)})
+
 
 def run():
     host = "127.0.0.1"
