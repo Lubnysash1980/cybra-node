@@ -195,6 +195,7 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
     const list = element('div');
     const totals = element('div');
     let cursor = null;
+    let requestVersion = 0;
     const filters = {all:'Усі поїздки',confirmed:'Підтверджені розрахунки',unconfirmed:'Непідтверджені розрахунки'};
     if (role === 'admin') filters.incidents = 'Проблеми та конфлікти';
     const filter = field(controls,'Фільтр історії','filter',filters,'all');
@@ -202,9 +203,12 @@ export function rideUI({element, options, button, run, disclosure, api, notice, 
     const next = button('Ще поїздки',async () => load(false));
     next.hidden = true;
     async function load(reset=true) {
+      const version = ++requestVersion;
       const params = new URLSearchParams({kind:filter.value});
       if (!reset && cursor) params.set('before',cursor);
       const current = await api('history?' + params);
+      // A slower response must never overwrite a newer filter or refresh.
+      if (version !== requestVersion) return;
       if (reset) {
         list.replaceChildren();
         totals.replaceChildren(element('p','Завершені поїздки · ' + current.totals.reduce((count,row)=>count+row.count,0)));
