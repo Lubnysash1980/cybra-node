@@ -1,0 +1,70 @@
+"""CYBRA local Ads + Clip web gateway.
+
+Loopback-only prototype. Never expose this server to public networks:
+there is no account registration, session authentication, or abuse moderation.
+"""
+import json
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "modules/cybra_ads"))
+from store import Ads
+sys.path.pop(0)
+import importlib.util
+spec = importlib.util.spec_from_file_location("cybra_clip_store", ROOT / "modules/cybra_clip/store.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+Clips = module.Clips
+
+DATA = Path(os.environ.get("CYBRA_WEB_DATA", str(ROOT / "data")))
+ads = Ads(DATA / "ads.sqlite")
+clips = Clips(DATA / "clips.sqlite")
+PAGE = (Path(__file__).parent / "index.html").read_bytes()
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        query = parse_qs(url.query)
+        if url.path == "/":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'")
+            self.send_header("Content-Length", str(len(PAGE)))
+            self.end_headers()
+            self.wfile.write(PAGE)
+        elif url.path == "/api/ads":
+            self.send_json(200, ads.search(country=query.get("country", [None])[0]))
+        elif url.path == "/api/clips":
+            self.send_json(200, clips.feed())
+        elif url.path == "/health":
+            self.send_json(200, {"status": "ok", "scope": "local-demo"})
+        else:
+            self.send_json(404, {"error": "Not found"})
+
+    def do_POST(self):
+        # No unauthenticated mutation endpoints: seller/creator IDs alone
+        # cannot establish ownership. These require a future auth service.
+        self.send_json(403, {"error": "Write API disabled until authentication is implemented"})
+
+def run():
+    host = "127.0.0.1"
+    port = int(os.environ.get("CYBRA_WEB_PORT", "8765"))
+    print(f"CYBRA local demo: http://{host}:{port}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
+
+if __name__ == "__main__":
+    run()
