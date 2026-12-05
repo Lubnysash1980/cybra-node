@@ -40,6 +40,10 @@ jobs:
         run: npm ci --prefix taxi-web
       - name: Test CYBRA Taxi API and Termux
         run: npm test --prefix taxi-web
+      - name: Install Taxi browser runtime
+        run: npx --prefix taxi-web playwright install --with-deps chromium
+      - name: Taxi mobile browser functional smoke
+        run: npm run test:browser --prefix taxi-web
       - name: Test CYBRAFIX mapping and executor guards
         run: python3 -m unittest discover -s modules/smart_dump -p 'test_*.py'
       - name: Test CYBRAFIX freshness reconciliation
