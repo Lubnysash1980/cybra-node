@@ -241,9 +241,33 @@ def cmd_once():
     tick()
     cmd_status()
 
+def cmd_freshness(args):
+    """Explicit staging only. No PM2 operations, reports, Redis or task dispatch."""
+    if not (len(args) == 1 and args[0] in ("init", "status")
+            or (len(args) == 2 and args[0] == "stage"
+                or len(args) == 4 and args[0] == "sync")
+            and args[1].isascii() and args[1].isdecimal() and len(args[1]) <= 16):
+        print("usage: freshness init | status | stage <expected-version> | sync <expected-version> <source-dir> <source-sha>", file=sys.stderr)
+        return 2
+    runner = Path(__file__).resolve().parents[1] / "modules/ai-fixer/freshness-cli.js"
+    data = None
+    if args[0] == "stage":
+        data = sys.stdin.buffer.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            print("freshness snapshot too large", file=sys.stderr)
+            return 2
+    try:
+        result = subprocess.run(["node", str(runner), args[0], str(CTL), *args[1:]],
+                                input=data, timeout=30, check=False)
+        return result.returncode
+    except (OSError, subprocess.TimeoutExpired):
+        print("freshness staging unavailable", file=sys.stderr)
+        return 1
+
 def main():
     c = sys.argv[1] if len(sys.argv) > 1 else "status"
-    if   c == "status": cmd_status()
+    if   c == "freshness": return cmd_freshness(sys.argv[2:])
+    elif c == "status": cmd_status()
     elif c == "once":   cmd_once()
     elif c == "daemon": daemon()
     elif c == "threshold":
@@ -260,7 +284,7 @@ def main():
             CFG.write_text(json.dumps(cfg, indent=2))
         print("protect:", cfg["protect"])
     else:
-        print("commands: status | once | daemon | threshold <hi> [<lo>] | protect [name]")
+        print("commands: status | once | daemon | threshold <hi> [<lo>] | protect [name] | freshness init/status/stage/sync")
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
