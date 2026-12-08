@@ -54,5 +54,53 @@ class BridgeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dispatch_failure(self.db, dict(self.result, execution={"returncode":0}), None)
 
+
+    def test_duplicate_dispatch(self):
+        calls = []
+        def submit(meta):
+            calls.append(meta)
+            return dict(status="cli_exit_ok_unverified", completed=False)
+        dispatch_failure(self.db, self.result, submit)
+        dispatch_failure(self.db, self.result, submit)
+        self.assertEqual(len(calls), 1)
+
+    def test_retry_limit(self):
+        calls = []
+        def submit(meta):
+            calls.append(meta)
+            raise RuntimeError("fixture")
+        for _ in range(5):
+            dispatch_failure(self.db, self.result, submit)
+        self.assertLessEqual(len(calls), 3)
+
+    def test_reopen_checkpoint(self):
+        first = dispatch_failure(self.db, self.result, None)
+        second = dispatch_failure(Path(str(self.db)), self.result, None)
+        self.assertEqual(first, second)
+
+    def test_checkpoint_digest(self):
+        out = dispatch_failure(self.db, self.result, None)
+        self.assertRegex(out["checkpoint"], r"^[0-9a-f]{64}$")
+        self.assertEqual(out["checkpoint"], SmartDump(self.db).latest(self.task)["sha256"])
+
+    def test_task_mapping(self):
+        def submit(meta):
+            self.assertEqual(meta["task"], self.task)
+            return dict(status="cli_exit_ok_unverified", completed=False)
+        self.assertEqual(dispatch_failure(self.db, self.result, submit)["status"],
+                         "cli_exit_ok_unverified")
+
+    def test_failure_preserves_detected_state(self):
+        out = dispatch_failure(self.db, self.result, lambda _: None)
+        self.assertFalse(out["completed"])
+        self.assertEqual(SmartDump(self.db).latest(self.task)["state"], "detected")
+
+    def test_mock_cycle_never_claims_verified(self):
+        out = dispatch_failure(self.db, self.result,
+                               lambda _: dict(status="cli_exit_ok_unverified", completed=False))
+        self.assertEqual(out["status"], "cli_exit_ok_unverified")
+        self.assertFalse(out["completed"])
+        self.assertNotEqual(SmartDump(self.db).latest(self.task)["state"], "verified")
+
 if __name__ == "__main__":
     unittest.main()
