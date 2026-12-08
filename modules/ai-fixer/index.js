@@ -21,9 +21,12 @@ function submitDiagnostic(errorMsg, filePath, options = {}) {
     return { status: 'blocked_pending_review', completed: false };
   }
   try {
-    options.runner('cybra-it', args, {
+    const execution = options.runner('cybra-it', args, {
       cwd: ROOT, shell: false, timeout: 10000, stdio: 'ignore'
     });
+    if (!execution || execution.status !== 0 || execution.error || execution.signal) {
+      return { status: 'dispatch_failed', completed: false };
+    }
     return { status: 'cli_exit_ok_unverified', completed: false };
   } catch {
     return { status: 'dispatch_failed', completed: false };
