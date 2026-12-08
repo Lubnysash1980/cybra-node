@@ -29,3 +29,8 @@ jobs:
 
       - name: Map and permissions regression tests
         run: python3 -m unittest modules.smart_dump.test_map_guard -v
+
+      - name: AutoFix bridge regression tests
+        run: |
+          python3 -m py_compile modules/smart_dump/autofix_bridge.py modules/smart_dump/executor_bridge.py
+          python3 -m unittest modules.smart_dump.test_autofix_bridge -v
