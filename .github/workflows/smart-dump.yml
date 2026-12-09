@@ -32,3 +32,46 @@ jobs:
 
       - name: Golden Smart Dump fixture integrity and recovery
         run: python3 -m unittest modules.smart_dump.test_golden_fixture_dump -v
+
+      - name: Package synthetic recovery candidate
+        id: candidate
+        shell: bash
+        run: |
+          digest=$(python3 -m modules.smart_dump.fixture_recovery_ci build "${RUNNER_TEMP}/golden-fixture")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "manifest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Synthetic fixture from $GITHUB_SHA; manifest SHA-256: $digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-golden-dump-candidate
+          path: ${{ runner.temp }}/golden-fixture/
+          if-no-files-found: error
+          retention-days: 7
+
+    outputs:
+      manifest: ${{ steps.candidate.outputs.manifest }}
+
+  clean-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: checkpoint-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: synthetic-golden-dump-candidate
+          path: ${{ runner.temp }}/golden-download
+      - name: Verify and restore synthetic histories on a fresh runner
+        env:
+          MANIFEST_SHA: ${{ needs.checkpoint-tests.outputs.manifest }}
+        shell: bash
+        run: |
+          python3 -m modules.smart_dump.fixture_recovery_ci restore "${RUNNER_TEMP}/golden-download" --expected "$MANIFEST_SHA" | tee "${RUNNER_TEMP}/golden-restore.json"
+          { echo "Synthetic restore for $GITHUB_SHA"; echo '~~~'; cat "${RUNNER_TEMP}/golden-restore.json"; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-golden-restore-receipt
+          path: ${{ runner.temp }}/golden-restore.json
+          if-no-files-found: error
+          retention-days: 7
