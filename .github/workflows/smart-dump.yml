@@ -29,3 +29,6 @@ jobs:
 
       - name: Map and permissions regression tests
         run: python3 -m unittest modules.smart_dump.test_map_guard -v
+
+      - name: Golden Smart Dump fixture integrity and recovery
+        run: python3 -m unittest modules.smart_dump.test_golden_fixture_dump -v
