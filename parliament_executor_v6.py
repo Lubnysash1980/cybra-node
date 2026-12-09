@@ -114,14 +114,21 @@ def run_script(script_name: str, task: dict):
     env = os.environ.copy()
     env["CYBRA_TASK_JSON"] = json.dumps(task, ensure_ascii=False)
 
-    p = subprocess.run(
-        ["bash", str(script)],
-        cwd=str(BASE),
-        text=True,
-        capture_output=True,
-        timeout=1200,
-        env=env
-    )
+    try:
+        p = subprocess.run(
+            ["bash", str(script)],
+            cwd=str(BASE),
+            text=True,
+            capture_output=True,
+            timeout=1200,
+            env=env
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "returncode": 124, "stdout": "",
+                "stderr": "script timed out"}
+    except OSError:
+        return {"ok": False, "returncode": 127, "stdout": "",
+                "stderr": "script could not be started"}
 
     return {
         "ok": p.returncode == 0,
@@ -152,7 +159,9 @@ def main():
 
             r.lpush(Q_AUDIT, h)
 
-            script_name = r.hget("cybra:executor:mapping", task_type) or SCRIPT_MAP.get(task_type)
+            # Only audited task types may select an executable script.
+            # Redis metadata must not override the allowlist.
+            script_name = SCRIPT_MAP.get(task_type) if isinstance(task_type, str) else None
 
             if not script_name:
                 result = {
@@ -185,6 +194,13 @@ def main():
                 print("✅ executed:", topic)
             else:
                 r.lpush(Q_FAILED, json.dumps(result, ensure_ascii=False))
+                checkpoint_db = os.environ.get("CYBRAFIX_DB")
+                if checkpoint_db:
+                    try:
+                        from modules.smart_dump.executor_bridge import capture_failure
+                        capture_failure(checkpoint_db, result)
+                    except Exception:
+                        print("CYBRAFIX checkpoint capture failed", h)
                 print("❌ failed:", topic)
 
         except Exception as e:
@@ -198,22 +214,16 @@ def main():
             r.lpush(Q_FAILED, json.dumps(fail, ensure_ascii=False))
             print("❌ parse/runtime failed:", fail_hash)
 
-if __name__ == "__main__":
-    main()
-
-
-# CYBRA_EXECUTOR_LOOP_PATCH_V1
-if __name__ == "__main__":
-    import time
-    print("=== CYBRA PARLIAMENT EXECUTOR V6 LOOP PATCH ACTIVE ===")
+def serve_forever(poll_seconds=1):
+    """Poll one bounded queue batch at a time; never execute main twice."""
     while True:
         try:
             main()
-        except NameError:
-            # fallback: file has no main(), execute one-shot logic is missing
-            print("ERROR: main() not found in parliament_executor_v6.py")
+        except (redis.RedisError, OSError) as exc:
+            print("EXECUTOR_LOOP_ERROR:", type(exc).__name__)
             time.sleep(5)
-        except Exception as e:
-            print("EXECUTOR_LOOP_ERROR:", e)
-            time.sleep(5)
-        time.sleep(1)
+        time.sleep(poll_seconds)
+
+
+if __name__ == "__main__":
+    serve_forever()

@@ -1,0 +1,34 @@
+name: Smart Dump tests
+on:
+  push:
+    paths:
+      - 'modules/smart_dump/**'
+      - 'parliament_executor_v6.py'
+      - '.github/workflows/smart-dump.yml'
+  pull_request:
+    paths:
+      - 'modules/smart_dump/**'
+      - 'parliament_executor_v6.py'
+      - '.github/workflows/smart-dump.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkpoint-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated standard-library tests
+        run: python3 modules/smart_dump/smart_dump.py -v
+
+      - name: Executor bridge regression tests
+        run: |
+          python3 -m py_compile parliament_executor_v6.py
+          python3 -m unittest modules.smart_dump.test_executor_bridge -v
+
+      - name: Map and permissions regression tests
+        run: python3 -m unittest modules.smart_dump.test_map_guard -v
+
+      - name: Golden Smart Dump fixture integrity and recovery
+        run: python3 -m unittest modules.smart_dump.test_golden_fixture_dump -v

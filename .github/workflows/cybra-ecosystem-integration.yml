@@ -1,0 +1,61 @@
+name: CYBRA ecosystem integration checks
+
+on:
+  push:
+    branches:
+      - integration/cybra-ecosystem-20261205
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-menu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check menu and module mapping
+        run: python3 integration/test_menu.py
+      - name: Check BAR script syntax
+        run: |
+          bash -n barmenu/index.sh barmenu/actions/ecosystem.sh deploy/oracle/deploy-web.sh
+          for script in barmenu/actions/ecosystem-*.sh; do bash -n "$script"; done
+      - name: Check module readiness without launching services
+        run: |
+          for service in ledger hab fix; do
+            bash barmenu/actions/ecosystem.sh "$service"
+          done
+          test -f cybra-web/server.py
+          test -f modules/cybra_ads/store.py
+          test -f modules/cybra_clip/store.py
+      - name: Test CYBRA HAB
+        run: python3 -m unittest discover -s modules/cybra_hab -p 'test_*.py'
+      - name: Test CYBRA Chat
+        run: node --test chat/server.test.cjs chat/pools/queue.test.cjs
+      - name: Install Taxi dependencies
+        run: npm ci --prefix taxi-web
+      - name: Test CYBRA Taxi API and Termux
+        run: npm test --prefix taxi-web
+      - name: Install Taxi browser runtime
+        run: npx --prefix taxi-web playwright install --with-deps chromium
+      - name: Taxi mobile browser functional smoke
+        run: npm run test:browser --prefix taxi-web
+      - name: Test CYBRAFIX mapping and executor guards
+        run: python3 -m unittest discover -s modules/smart_dump -p 'test_*.py'
+      - name: Test CYBRAFIX freshness reconciliation
+        run: |
+          node --test modules/ai-fixer/freshness-checkpoint.test.js modules/ai-fixer/freshness-proposal.test.js modules/ai-fixer/freshness-reconcile.test.js modules/ai-fixer/index.test.js
+      - name: Test CYBRA Ledger integrity
+        run: python3 -m unittest discover -s modules/cybra_ledger -p 'test_*.py'
+      - name: Test CYBRA Ads and Clip
+        run: |
+          python3 -m unittest discover -s modules/cybra_ads -p 'test_*.py'
+          python3 -m unittest discover -s modules/cybra_clip -p 'test_*.py'
+      - name: Smoke-test local CYBRA web gateway
+        run: python3 -m unittest discover -s cybra-web -p 'test_*.py'
+      - name: End-to-end BAR web launch
+        run: python3 -m unittest discover -s integration -p 'test_bar_web.py'

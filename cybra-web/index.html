@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CYBRA — Дошка і Clip</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>CYBRA</h1><nav><a href="#ads">Дошка оголошень</a><a href="#clips">CYBRA Clip</a></nav><small>Локальна демонстрація · публікація за ключем власника</small></header>
+<main>
+<section><h2>Доступ власника</h2><label>Локальний ключ <input id="admin-key" type="password" autocomplete="off" placeholder="Ключ із CYBRA_WEB_ADMIN_KEY"></label><small>Ключ залишається в пам’яті цієї вкладки; не вводьте ключі криптогаманців.</small></section>
+<section id="ads"><h2>Дошка оголошень</h2><label>Країна <input id="country" maxlength="20" placeholder="UA"></label> <button id="search">Пошук</button><form id="ads-form"><h3>Нове оголошення</h3><input name="title" placeholder="Назва" required maxlength="160"><input name="description" placeholder="Опис" required maxlength="10000"><input name="country" placeholder="Країна UA" value="UA" required><input name="language" placeholder="Мова uk" value="uk" required><button>Опублікувати</button></form><div id="ads-list">Завантаження…</div></section>
+<section id="clips"><h2>CYBRA Clip</h2><form id="clips-form"><h3>Нова публікація</h3><input name="title" placeholder="Назва відео" required maxlength="160"><input name="media_url" type="url" placeholder="HTTPS-посилання на відео" required><button>Опублікувати</button></form><div id="clips-list">Завантаження…</div></section>
+<p id="message" role="status" aria-live="polite"></p></main>
+<script src="/app.js" defer></script>
+</body></html>

@@ -1,0 +1,63 @@
+name: CYBRA Oracle deployment (after successful CI)
+
+on:
+  workflow_run:
+    workflows: ["CYBRA ecosystem integration checks"]
+    types: [completed]
+    branches: [integration/cybra-ecosystem-20261205]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cybra-oracle-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: oracle-staging
+    timeout-minutes: 10
+    steps:
+      - name: Require configured Oracle secrets
+        env:
+          HOST: ${{ secrets.CYBRA_ORACLE_HOST }}
+          USER: ${{ secrets.CYBRA_ORACLE_USER }}
+          KEY: ${{ secrets.CYBRA_ORACLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CYBRA_ORACLE_KNOWN_HOSTS }}
+        run: |
+          for name in HOST USER KEY KNOWN_HOSTS; do
+            test -n "${!name}" || { echo "Oracle secret $name missing"; exit 1; }
+          done
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Verify deployment scripts
+        run: |
+          bash -n deploy/oracle/deploy-web.sh
+          test -f cybra-web/server.py
+      - name: Deploy to Oracle via pinned SSH host key
+        env:
+          HOST: ${{ secrets.CYBRA_ORACLE_HOST }}
+          USER: ${{ secrets.CYBRA_ORACLE_USER }}
+          KEY: ${{ secrets.CYBRA_ORACLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CYBRA_ORACLE_KNOWN_HOSTS }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[A-Za-z0-9.:-]+$ ]]
+          [[ "$USER" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]
+          [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/cybra_oracle
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/cybra_oracle ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 -i ~/.ssh/cybra_oracle "$USER@$HOST" \
+            "CYBRA_DEPLOY_SHA=$SHA bash -s" < deploy/oracle/deploy-web.sh
