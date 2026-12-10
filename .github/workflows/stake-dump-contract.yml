@@ -1,12 +1,6 @@
 name: Stake Dump isolated contract tests
 on:
   pull_request:
-    paths:
-      - 'bin/cybra_restore_component.sh'
-      - 'bin/cybra_autorestore.sh'
-      - 'modules/stakeawtodump/**'
-      - 'qa/test_stake_dump_restore_dispatch.py'
-      - '.github/workflows/stake-dump-contract.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,3 +20,5 @@ jobs:
           bash -n modules/stakeawtodump/bin/restore.sh
       - name: Run isolated restore contract tests
         run: python -m unittest discover -s qa -p 'test_stake_dump_restore_dispatch.py' -v
+      - name: Run synthetic dump integrity and reconciliation tests
+        run: python -m unittest discover -s qa -p 'test_synthetic_dump_roundtrip.py' -v
