@@ -22,7 +22,7 @@ class RestoreDispatchTests(unittest.TestCase):
             bindir.mkdir(parents=True)
             log = home / "arguments.txt"
             stub = bindir / "cybra_autorestore.sh"
-            stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$TEST_RESTORE_LOG"\n')
+            stub.write_text('#!/bin/sh\nfor arg in "$@"; do printf "%s\\n" "$arg"; done > "$TEST_RESTORE_LOG"\n')
             stub.chmod(0o700)
             env = {**os.environ, "HOME": str(home), "TEST_RESTORE_LOG": str(log)}
             for arg, expected in [(None, []), ("ledger", ["ledger"])]:
