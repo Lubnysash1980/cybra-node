@@ -35,3 +35,6 @@ jobs:
 
       - name: Ledger synthetic recovery end-to-end tests
         run: python3 -m unittest modules.smart_dump.test_ledger_recovery_e2e -v
+
+      - name: Ledger atomic sandbox restore tests
+        run: python3 -m unittest modules.smart_dump.test_ledger_atomic_sandbox -v
