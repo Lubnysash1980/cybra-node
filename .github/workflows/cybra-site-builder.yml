@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit and safety tests
-        run: python3 -m unittest site_builder.test_builder -v
+        run: python3 -m unittest site_builder.test_builder site_builder.test_release -v
       - name: Build isolated private and board artifacts
         run: |
           python3 -m site_builder.builder --portal private --revision "${GITHUB_SHA}" --output /tmp/cybra-private
@@ -28,4 +28,20 @@ jobs:
               p = pathlib.Path(folder)
               m = json.loads((p/'manifest.json').read_text())
               assert hashlib.sha256((p/'index.html').read_bytes()).hexdigest() == m['files']['index.html']
+          PY
+      - name: Verify staging and rollback
+        run: |
+          python3 -m site_builder.release verify /tmp/cybra-private
+          python3 -m site_builder.release verify /tmp/cybra-board
+          PRIVATE=$(python3 -m site_builder.release stage /tmp/cybra-private /tmp/cybra-releases)
+          BOARD=$(python3 -m site_builder.release stage /tmp/cybra-board /tmp/cybra-releases)
+          python3 -m site_builder.release activate /tmp/cybra-releases "$PRIVATE"
+          python3 -m site_builder.release activate /tmp/cybra-releases "$BOARD"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('/tmp/cybra-releases')
+          for portal in ('private','board'):
+              release=json.loads((p/f'current-{portal}.json').read_text())['release']
+              assert (p/release/'index.html').is_file()
           PY
