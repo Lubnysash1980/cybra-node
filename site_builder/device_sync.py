@@ -22,7 +22,7 @@ def git(repo: Path, *args: str) -> str:
 
 def inspect(repo: Path, expected_remote: str | None = None) -> dict:
     repo = Path(repo).resolve(strict=True)
-    if git(repo, "rev-parse", "--show-toplevel") != str(repo):
+    if Path(git(repo, "rev-parse", "--show-toplevel")).resolve() != repo:
         raise SyncError("path must be Git repository root")
     sha = git(repo, "rev-parse", "HEAD")
     branch = git(repo, "symbolic-ref", "--quiet", "--short", "HEAD")
