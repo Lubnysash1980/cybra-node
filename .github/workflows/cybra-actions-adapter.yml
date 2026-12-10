@@ -1,0 +1,25 @@
+name: CYBRA Actions Adapter
+on:
+  push:
+    paths:
+      - 'site_builder/actions_adapter.py'
+      - 'site_builder/test_actions_adapter.py'
+      - '.github/workflows/cybra-actions-adapter.yml'
+  pull_request:
+    paths:
+      - 'site_builder/actions_adapter.py'
+      - 'site_builder/test_actions_adapter.py'
+      - '.github/workflows/cybra-actions-adapter.yml'
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: site_builder
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest site_builder.test_actions_adapter site_builder.test_release_status -v
