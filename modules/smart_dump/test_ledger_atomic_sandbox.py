@@ -111,6 +111,26 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
         self.assertFalse(self.destination.exists())
         self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
 
+    def test_unwritable_destination_parent_rejected(self):
+        missing_parent = self.source.parent / "absent" / "restore.json"
+        with self.assertRaisesRegex(ValueError, "destination parent missing"):
+            self.restore(destination=missing_parent)
+        self.assertFalse(missing_parent.exists())
+
+    def test_symlink_destination_rejected_without_mutating_target(self):
+        target = self.source.parent / "existing-target.json"
+        target.write_bytes(b"preserve target")
+        self.destination.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "destination already exists"):
+            self.restore()
+        self.assertEqual(target.read_bytes(), b"preserve target")
+
+    def test_bad_digest_never_publishes(self):
+        with self.assertRaisesRegex(ValueError, "baseline integrity"):
+            self.restore(trusted_sha256="0" * 64)
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
+
     def test_missing_source_rejected(self):
         self.source.unlink()
         with self.assertRaisesRegex(ValueError, "snapshot must be"):
