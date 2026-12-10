@@ -58,6 +58,33 @@ def verify(board_path, ledger_path, manifest_path):
                           and result["order_matches"])
     return result
 
+
+def verify_restored_journal(path):
+    """Validate the actual CYBRA Ledger JSONL hash-chain format offline.
+
+    No journal data is printed or uploaded. This checks chain integrity, not
+    authorization, snapshot provenance, or equivalence to Board records.
+    """
+    previous = "0" * 64
+    count = 0
+    with Path(path).open("r", encoding="utf-8") as stream:
+        for count, line in enumerate(stream, 1):
+            record = json.loads(line)
+            required = {"id", "timestamp", "kind", "data", "previous", "hash"}
+            if not isinstance(record, dict) or set(record) != required:
+                raise ValueError("invalid journal schema")
+            if type(record["id"]) is not int or record["id"] != count or record["previous"] != previous:
+                raise ValueError("broken journal sequence")
+            canonical = json.dumps({k:v for k,v in record.items() if k != "hash"},
+                                   sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            expected = digest(canonical.encode("utf-8"))
+            if record["hash"] != expected:
+                raise ValueError("journal hash mismatch")
+            previous = expected
+    if not count:
+        raise ValueError("empty restored journal")
+    return {"journal_count": count, "journal_head_sha256": previous}
+
 def self_test():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
@@ -81,11 +108,39 @@ def self_test():
         try: verify(b,l,m)
         except ValueError: pass
         else: raise AssertionError("empty exports accepted")
-    print("7 synthetic reconciliation checks passed")
+        journal = root/"restored.jsonl"
+        previous = "0" * 64
+        records = []
+        for number in range(1, 3):
+            item = {"id":number,"timestamp":"2026-12-10T00:00:00Z",
+                    "kind":"board_mapping_fixture","data":{"synthetic":number},
+                    "previous":previous}
+            canonical = json.dumps(item, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            item["hash"] = digest(canonical.encode("utf-8"))
+            previous = item["hash"]
+            records.append(item)
+        journal.write_text("".join(json.dumps(item)+"\\n" for item in records))
+        assert verify_restored_journal(journal)["journal_count"] == 2
+        records[1]["data"]["synthetic"] = 999
+        journal.write_text("".join(json.dumps(item)+"\\n" for item in records))
+        try: verify_restored_journal(journal)
+        except ValueError as exc: assert "hash mismatch" in str(exc)
+        else: raise AssertionError("corrupted restored journal accepted")
+        journal.write_text("")
+        try: verify_restored_journal(journal)
+        except ValueError: pass
+        else: raise AssertionError("empty journal accepted")
+    print("10 synthetic reconciliation and journal checks passed")
 
 if __name__ == "__main__":
     if len(sys.argv) == 2 and sys.argv[1] == "--self-test":
         self_test()
+    elif len(sys.argv) == 3 and sys.argv[1] == "--verify-journal":
+        try:
+            print(json.dumps(verify_restored_journal(sys.argv[2])))
+        except (ValueError, OSError, json.JSONDecodeError) as exc:
+            print("JOURNAL REJECTED:", exc, file=sys.stderr)
+            sys.exit(2)
     elif len(sys.argv) == 4:
         try:
             result = verify(*sys.argv[1:])
