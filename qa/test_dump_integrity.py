@@ -51,6 +51,47 @@ class DumpIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already exists"):
             guard.create(self.root)
 
+    def test_removed_file_rejected(self):
+        guard.create(self.root)
+        (self.root / "pm2.dump").unlink()
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            guard.verify(self.root)
+
+    def test_nested_symlink_rejected_after_manifest(self):
+        guard.create(self.root)
+        (self.root / "state" / "unsafe").symlink_to(self.root / "pm2.dump")
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            guard.verify(self.root)
+
+    def test_invalid_manifest_metadata_rejected(self):
+        import json
+        guard.create(self.root)
+        manifest = self.root / guard.MANIFEST
+        data = json.loads(manifest.read_text())
+        data["algorithm"] = "md5"
+        manifest.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "invalid integrity"):
+            guard.verify(self.root)
+
+    def test_manifest_symlink_rejected(self):
+        guard.create(self.root)
+        manifest = self.root / guard.MANIFEST
+        saved = self.root.parent / "manifest-copy.json"
+        manifest.rename(saved)
+        manifest.symlink_to(saved)
+        with self.assertRaisesRegex(ValueError, "unsafe integrity"):
+            guard.verify(self.root)
+
+    def test_corruption_blocks_restore_before_pm2(self):
+        import subprocess
+        guard.create(self.root)
+        (self.root / "pm2.dump").write_bytes(b"corrupt")
+        result = subprocess.run(
+            ["python3", str(MODULE), "verify", str(self.root)],
+            capture_output=True, text=True, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dump integrity check failed", result.stderr)
+
     def test_restore_gate_precedes_pm2_kill(self):
         body = (ROOT / "bin/cybra_autorestore.sh").read_text()
         self.assertLess(body.index('cybra_dump_integrity.py" verify'),
