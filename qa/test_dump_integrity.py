@@ -92,6 +92,27 @@ class DumpIntegrityTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("dump integrity check failed", result.stderr)
 
+    def test_trusted_digest_matches(self):
+        guard.create(self.root)
+        expected = guard.digest(self.root / guard.MANIFEST)
+        self.assertEqual(guard.verify(self.root, expected)["format"], 1)
+
+    def test_rewritten_manifest_and_payload_rejected_by_trusted_digest(self):
+        guard.create(self.root)
+        expected = guard.digest(self.root / guard.MANIFEST)
+        (self.root / "pm2.dump").write_bytes(b"rewritten")
+        (self.root / guard.MANIFEST).unlink()
+        guard.create(self.root)
+        # Internal hashes now match, but the independent baseline must reject it.
+        self.assertEqual(guard.verify(self.root)["format"], 1)
+        with self.assertRaisesRegex(ValueError, "trusted manifest digest mismatch"):
+            guard.verify(self.root, expected)
+
+    def test_invalid_trusted_digest_rejected(self):
+        guard.create(self.root)
+        with self.assertRaisesRegex(ValueError, "invalid trusted"):
+            guard.verify(self.root, "not-a-sha256")
+
     def test_restore_gate_precedes_pm2_kill(self):
         body = (ROOT / "bin/cybra_autorestore.sh").read_text()
         self.assertLess(body.index('cybra_dump_integrity.py" verify'),
