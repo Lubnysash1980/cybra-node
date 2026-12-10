@@ -96,6 +96,21 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
         self.assertFalse(self.destination.exists())
         self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
 
+    def test_published_read_failure_removes_destination(self):
+        from unittest.mock import patch
+        real_read = Path.read_bytes
+
+        def fail_published_read(path):
+            if path == self.destination:
+                raise OSError("synthetic published read failure")
+            return real_read(path)
+
+        with patch.object(Path, "read_bytes", fail_published_read):
+            with self.assertRaisesRegex(OSError, "synthetic published read failure"):
+                self.restore()
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
+
     def test_missing_source_rejected(self):
         self.source.unlink()
         with self.assertRaisesRegex(ValueError, "snapshot must be"):
