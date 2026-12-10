@@ -32,3 +32,6 @@ jobs:
 
       - name: Binary Fix recovery gate regression tests
         run: python3 -m unittest modules.smart_dump.test_binary_fix_recovery -v
+
+      - name: Ledger synthetic recovery end-to-end tests
+        run: python3 -m unittest modules.smart_dump.test_ledger_recovery_e2e -v
