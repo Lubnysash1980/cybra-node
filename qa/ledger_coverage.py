@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SUITES = {
+    "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -153,6 +154,14 @@ def main(output):
                 "blocker": blocker if not test_id else None,
                 "status": outcome.get("status", "missing"),
             })
+    roundtrip = report["tests"].get("test_board_ledger_roundtrip.BoardLedgerRoundtrip.test_all_mapping_ids_roundtrip", {})
+    report["board_roundtrip"] = roundtrip.get("status", "missing")
+    for row in report["mapping"]:
+        row["board_fixture_id"] = row["id"]
+        row["run_url"] = run_url
+        row["test_result"] = row["status"]
+        row["fixture_roundtrip_status"] = report["board_roundtrip"]
+        row["board_sync_status"] = "unverified"
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
