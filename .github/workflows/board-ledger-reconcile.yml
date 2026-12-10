@@ -1,0 +1,19 @@
+name: Board Ledger reconciliation synthetic
+on:
+  pull_request:
+    paths:
+      - 'qa/board_ledger_reconcile.py'
+      - '.github/workflows/board-ledger-reconcile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python syntax
+        run: python3 -m py_compile qa/board_ledger_reconcile.py
+      - name: Synthetic positive and negative reconciliation
+        run: python3 qa/board_ledger_reconcile.py --self-test
