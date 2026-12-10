@@ -8,7 +8,9 @@ from pathlib import Path
 
 PRIMARY = "https://cybra-private.outstandingsandpiper4.chatgpt.site/"
 BOARD = "https://misto-doshka-ua.outstandingsandpiper4.chatgpt.site/"
-ROUTES = {"ledger": "Ledger", "hub": "CYBRA Hub", "ads": "Дошка оголошень",\n          "taxi": "CYBRA Taxi", "chat": "CYBRA Chat", "clip": "CYBRA Clip",\n          "delivery": "Доставка", "contracts": "Контракти"}
+ROUTES = {"ledger": "Ledger", "hub": "CYBRA Hub", "ads": "Дошка оголошень",
+          "taxi": "CYBRA Taxi", "chat": "CYBRA Chat", "clip": "CYBRA Clip",
+          "delivery": "Доставка", "contracts": "Контракти"}
 
 def build(output: Path, *, revision: str, portal: str = "private") -> dict:
     if portal not in ("private", "board"):
