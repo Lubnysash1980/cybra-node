@@ -22,3 +22,5 @@ jobs:
         run: python -m unittest discover -s qa -p 'test_stake_dump_restore_dispatch.py' -v
       - name: Run synthetic dump integrity and reconciliation tests
         run: python -m unittest discover -s qa -p 'test_synthetic_dump_roundtrip.py' -v
+      - name: Verify cron and runtime safety guard
+        run: python -m unittest discover -s qa -p 'test_autorestore_runtime_guard.py' -v
