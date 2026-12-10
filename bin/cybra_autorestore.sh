@@ -52,6 +52,11 @@ if [ "$NEED" -eq 0 ]; then
 fi
 
 log "⚠ restore needed → $BEST"
+# Never stop PM2 or copy files from an unverified dump.
+if ! python3 "$CYBRA/bin/cybra_dump_integrity.py" verify "$BEST"; then
+  log "restore blocked: SHA-256 manifest missing or corrupted"
+  exit 1
+fi
 
 # ── 4. Restore ──
 pgrep -f "PM2.*God Daemon" | xargs -r kill -9
