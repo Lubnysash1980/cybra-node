@@ -1,0 +1,25 @@
+name: CYBRA Device Sync
+on:
+  push:
+    paths:
+      - 'site_builder/device_sync.py'
+      - 'site_builder/test_device_sync.py'
+      - '.github/workflows/cybra-device-sync.yml'
+  pull_request:
+    paths:
+      - 'site_builder/device_sync.py'
+      - 'site_builder/test_device_sync.py'
+      - '.github/workflows/cybra-device-sync.yml'
+jobs:
+  preflight:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test Git device preflight
+        run: python -m unittest site_builder.test_device_sync -v
