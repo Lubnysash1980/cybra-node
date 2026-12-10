@@ -56,6 +56,31 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
             self.restore()
         self.assertEqual(self.destination.read_bytes(), self.source.read_bytes())
 
+    def test_atomic_link_failure_cleans_temporary_file(self):
+        from unittest.mock import patch
+        with patch("modules.smart_dump.ledger_atomic_sandbox.os.link",
+                   side_effect=OSError("synthetic disk failure")):
+            with self.assertRaisesRegex(OSError, "synthetic disk failure"):
+                self.restore()
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
+
+    def test_candidate_verification_failure_cleans_temporary_file(self):
+        from unittest.mock import patch
+        with patch("modules.smart_dump.ledger_atomic_sandbox.verify_recovery",
+                   side_effect=ValueError("synthetic verification failure")):
+            with self.assertRaisesRegex(ValueError, "synthetic verification failure"):
+                self.restore()
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
+
+    def test_reject_symlink_source(self):
+        link = self.source.parent / "snapshot-link.json"
+        link.symlink_to(self.source)
+        with self.assertRaisesRegex(ValueError, "snapshot must be"):
+            self.restore(snapshot=link)
+        self.assertFalse(self.destination.exists())
+
     def test_missing_source_rejected(self):
         self.source.unlink()
         with self.assertRaisesRegex(ValueError, "snapshot must be"):
