@@ -119,10 +119,10 @@ def self_test():
             item["hash"] = digest(canonical.encode("utf-8"))
             previous = item["hash"]
             records.append(item)
-        journal.write_text("".join(json.dumps(item)+"\\n" for item in records))
+        journal.write_text("".join(json.dumps(item)+"\n" for item in records))
         assert verify_restored_journal(journal)["journal_count"] == 2
         records[1]["data"]["synthetic"] = 999
-        journal.write_text("".join(json.dumps(item)+"\\n" for item in records))
+        journal.write_text("".join(json.dumps(item)+"\n" for item in records))
         try: verify_restored_journal(journal)
         except ValueError as exc: assert "hash mismatch" in str(exc)
         else: raise AssertionError("corrupted restored journal accepted")
