@@ -66,6 +66,19 @@ MAPPING = {
 }
 
 
+COMPONENTS = {
+    "Mapping": ("mapping", "qa/test_ledger_mapping_contract.py",
+                "The fixture validator has no canonical Ledger inventory to cross-check."),
+    "INIT / Auto INIT": ("init", None, "Ledger startup entry point and configuration contract needed."),
+    "Ledger core": ("core", "modules/cybra_ledger/journal.py",
+                    "The local journal has no balance or transfer API."),
+    "Escrow": ("escrow", None, "Ledger-linked escrow state machine needed."),
+    "Bank sandbox": ("bank", None, "Sandbox payment and webhook contract needed."),
+    "QR": ("qr", None, "Ledger-linked QR payload and sandbox confirmation contract needed."),
+    "Smart Dump": ("dump", "modules/smart_dump/golden_fixture_dump.py", None),
+}
+
+
 # Issue #27 requires a real Ledger synchronization and repair pipeline.
 # Journal corruption rejection and fixture restoration do not exercise it.
 LEDGER_AUTOFIX_BLOCKER = (
@@ -131,10 +144,13 @@ def main(output):
     report["totals"] = {status: counts[status] for status in ("passed", "failed", "skipped")}
     report["totals"]["total"] = sum(counts.values())
     for component, scenarios in MAPPING.items():
-        for scenario, test_id in scenarios.items():
+        component_id, source, blocker = COMPONENTS[component]
+        for index, (scenario, test_id) in enumerate(scenarios.items(), 1):
             outcome = report["tests"].get(test_id, {})
             report["mapping"].append({
-                "component": component, "scenario": scenario, "test": test_id,
+                "id": f"ledger.{component_id}.{index:02d}",
+                "component": component, "source": source, "scenario": scenario, "test": test_id,
+                "blocker": blocker if not test_id else None,
                 "status": outcome.get("status", "missing"),
             })
     coverage = Counter(row["status"] for row in report["mapping"])
@@ -147,12 +163,15 @@ def main(output):
         f"Time: {report['time']}", f"Run: {run_url or 'local'}", "",
         f"Tests: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped.",
         f"Mapping: {coverage['passed']}/{len(report['mapping'])} passed, {coverage['missing']} missing.",
-        "", "| Component | Scenario | Test | Status |", "| --- | --- | --- | --- |",
+        "", "| ID | Component | Scenario | Test | Status | Blocker |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for row in report["mapping"]:
         test = f"`{row['test']}`" if row["test"] else "—"
         status = "FAIL (missing)" if row["status"] == "missing" else row["status"]
-        lines.append(f"| {row['component']} | {row['scenario']} | {test} | {status} |")
+        lines.append(
+            f"| {row['id']} | {row['component']} | {row['scenario']} | {test} | {status} | {row['blocker'] or '—'} |"
+        )
     lines.extend(["", "## Ledger sync and AutoFix (#27)", "", LEDGER_AUTOFIX_BLOCKER])
     summary = "\n".join(lines) + "\n"
     (output / "summary.md").write_text(summary, encoding="utf-8")
