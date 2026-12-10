@@ -1,0 +1,166 @@
+"""Run the Ledger-focused suites and report coverage of GitHub issue #26."""
+import json
+import os
+import subprocess
+import sys
+import unittest
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+SUITES = {
+    "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
+    "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
+    "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
+}
+# Each row is one acceptance scenario. A test ID is listed only when the
+# check exercises the named behavior. Unbound scenarios fail coverage.
+MAPPING = {
+    "Mapping": {
+        "Component ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_component",
+        "Implementation reference": None,
+        "Dependency reference": None,
+        "Test ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_tests",
+        "Canonical inventory completeness": None,
+        "Duplicate mapping IDs": "test_ledger_mapping_contract.MappingContractTests.test_duplicate",
+        "Mapping ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_id",
+        "INIT reference required": "test_ledger_mapping_contract.MappingContractTests.test_missing_init",
+    },
+    "INIT / Auto INIT": dict.fromkeys((
+        "First startup", "Repeat startup", "Partial state", "Dependency order",
+        "Missing config", "Rollback", "Restart recovery", "Concurrent startup",
+        "Interrupted startup", "Version compatibility",
+    )),
+    "Ledger core": {
+        "Balances": None,
+        "Sum invariant": None,
+        "Atomic transfer": None,
+        "Append-only journal": "test_journal.LedgerTests.test_append_and_verify",
+        "Duplicate journal sequence": "test_journal_regressions.JournalRegressionTests.test_duplicate_sequence_rejected_without_mutating_journal",
+        "Concurrent journal writes": "test_journal_regressions.JournalRegressionTests.test_concurrent_writers_preserve_every_record",
+        "Storage error and retry": "test_journal_regressions.JournalRegressionTests.test_storage_error_propagates_and_later_append_succeeds",
+        "Reopen journal": "test_journal_regressions.JournalRegressionTests.test_reopen_preserves_chain_and_resumes_sequence",
+    },
+    "Escrow": dict.fromkeys((
+        "Hold", "Release", "Refund", "Timeout", "Unauthorized release",
+        "Repeat operation", "Double debit", "Mid-operation failure",
+    )),
+    "Bank sandbox": dict.fromkeys((
+        "Inbound mock payment", "Outbound mock payment", "Pending payment",
+        "Confirmed or rejected payment", "Webhook replay", "Reconciliation",
+    )),
+    "QR": dict.fromkeys((
+        "Payload", "Account details", "Amount and currency", "Repeat scan",
+        "Confirmation by sandbox webhook",
+    )),
+    "Smart Dump": {
+        "Checksum": "test_golden_fixture_dump.GoldenIntegrityTests.test_valid_manifest_and_hashes",
+        "Backup and restore": "test_golden_fixture_dump.GoldenIntegrityTests.test_restore_both_histories_and_sqlite_integrity",
+        "Corrupted dump": "test_golden_fixture_dump.GoldenIntegrityTests.test_modified_ledger_rejected",
+        "Version compatibility": "test_golden_fixture_dump.GoldenIntegrityTests.test_unsupported_format_rejected_even_with_valid_checksum",
+        "Interrupted restore": "test_golden_fixture_dump.GoldenIntegrityTests.test_restore_failure_hides_partial_output",
+    },
+}
+
+
+# Issue #27 requires a real Ledger synchronization and repair pipeline.
+# Journal corruption rejection and fixture restoration do not exercise it.
+LEDGER_AUTOFIX_BLOCKER = (
+    "Ledger sync and AutoFix need a Ledger-specific runtime entry point for "
+    "defect diagnosis, patch application, rerun and rollback. The included "
+    "journal and Smart Dump tests verify local integrity and recovery."
+)
+
+
+class Results(unittest.TextTestResult):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.records = {}
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.records[test.id()] = {"status": "passed"}
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.records[test.id()] = {"status": "failed", "detail": self.failures[-1][1]}
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.records[test.id()] = {"status": "failed", "detail": self.errors[-1][1]}
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        self.records[test.id()] = {"status": "skipped", "detail": reason}
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err is not None:
+            self.records[test.id()] = {
+                "status": "failed",
+                "detail": self._exc_info_to_string(err, subtest),
+            }
+
+
+def main(output):
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    run_id = os.getenv("GITHUB_RUN_ID")
+    run_url = f"{os.getenv('GITHUB_SERVER_URL')}/{os.getenv('GITHUB_REPOSITORY')}/actions/runs/{run_id}" if run_id else None
+    report = {
+        "commit": commit, "time": datetime.now(timezone.utc).isoformat(),
+        "run_url": run_url, "tests": {}, "mapping": [],
+        "ledger_autofix": {"status": "blocked", "detail": LEDGER_AUTOFIX_BLOCKER},
+    }
+    successful = True
+    for component, (directory, pattern) in SUITES.items():
+        path = str(ROOT / directory)
+        sys.path.insert(0, path)
+        try:
+            tests = unittest.TestLoader().discover(path, pattern)
+            result = unittest.TextTestRunner(resultclass=Results, verbosity=2).run(tests)
+        finally:
+            sys.path.remove(path)
+        successful &= result.wasSuccessful() and result.testsRun > 0
+        for test_id, record in result.records.items():
+            report["tests"][test_id] = {"component": component, **record}
+
+    counts = Counter(record["status"] for record in report["tests"].values())
+    report["totals"] = {status: counts[status] for status in ("passed", "failed", "skipped")}
+    report["totals"]["total"] = sum(counts.values())
+    for component, scenarios in MAPPING.items():
+        for scenario, test_id in scenarios.items():
+            outcome = report["tests"].get(test_id, {})
+            report["mapping"].append({
+                "component": component, "scenario": scenario, "test": test_id,
+                "status": outcome.get("status", "missing"),
+            })
+    coverage = Counter(row["status"] for row in report["mapping"])
+    report["mapping_coverage"] = dict(coverage)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    lines = [
+        "# Ledger QA", "", f"Commit: `{commit}`",
+        f"Time: {report['time']}", f"Run: {run_url or 'local'}", "",
+        f"Tests: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped.",
+        f"Mapping: {coverage['passed']}/{len(report['mapping'])} passed, {coverage['missing']} missing.",
+        "", "| Component | Scenario | Test | Status |", "| --- | --- | --- | --- |",
+    ]
+    for row in report["mapping"]:
+        test = f"`{row['test']}`" if row["test"] else "—"
+        status = "FAIL (missing)" if row["status"] == "missing" else row["status"]
+        lines.append(f"| {row['component']} | {row['scenario']} | {test} | {status} |")
+    lines.extend(["", "## Ledger sync and AutoFix (#27)", "", LEDGER_AUTOFIX_BLOCKER])
+    summary = "\n".join(lines) + "\n"
+    (output / "summary.md").write_text(summary, encoding="utf-8")
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+            handle.write(summary)
+    return 0 if successful and coverage["passed"] == len(report["mapping"]) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1])))

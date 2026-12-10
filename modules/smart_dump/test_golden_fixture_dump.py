@@ -76,6 +76,15 @@ class GoldenIntegrityTests(unittest.TestCase):
         manifest.write_text(json.dumps(body))
         self.reject_restore()
 
+    def test_unsupported_format_rejected_even_with_valid_checksum(self):
+        manifest = self.dump / "manifest.json"
+        body = json.loads(manifest.read_text(encoding="utf-8"))
+        body["format"] += 1
+        manifest.write_text(json.dumps(body), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid fixture manifest"):
+            restore_fixture_dump(self.dump, self.destination, sha256(manifest))
+        self.assertFalse(self.destination.exists())
+
     def test_symlink_rejected(self):
         path = self.dump / "ledger.jsonl"
         path.unlink()
