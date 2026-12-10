@@ -88,6 +88,15 @@ LEDGER_AUTOFIX_BLOCKER = (
 )
 
 
+DEPENDENCY_PATHS = {
+    "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py"),
+}
+
+
+def markdown_link(label, url):
+    return f"[{label}]({url})" if url else "—"
+
+
 class Results(unittest.TextTestResult):
     def __init__(self, *args):
         super().__init__(*args)
@@ -121,7 +130,11 @@ class Results(unittest.TextTestResult):
 def main(output):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     run_id = os.getenv("GITHUB_RUN_ID")
-    run_url = f"{os.getenv('GITHUB_SERVER_URL')}/{os.getenv('GITHUB_REPOSITORY')}/actions/runs/{run_id}" if run_id else None
+    server = os.getenv("GITHUB_SERVER_URL", "https://github.com")
+    repository = os.getenv("GITHUB_REPOSITORY", "Lubnysash1980/cybra-node")
+    repository_url = f"{server}/{repository}"
+    run_url = f"{repository_url}/actions/runs/{run_id}" if run_id else None
+    source_base = f"{repository_url}/blob/{commit}"
     report = {
         "commit": commit, "time": datetime.now(timezone.utc).isoformat(),
         "run_url": run_url, "tests": {}, "mapping": [],
@@ -138,7 +151,10 @@ def main(output):
             sys.path.remove(path)
         successful &= result.wasSuccessful() and result.testsRun > 0
         for test_id, record in result.records.items():
-            report["tests"][test_id] = {"component": component, **record}
+            module = test_id.split(".", 1)[0]
+            test_path = f"{directory}/{module}.py"
+            test_url = f"{source_base}/{test_path}" if (ROOT / test_path).is_file() else None
+            report["tests"][test_id] = {"component": component, "url": test_url, **record}
 
     counts = Counter(record["status"] for record in report["tests"].values())
     report["totals"] = {status: counts[status] for status in ("passed", "failed", "skipped")}
@@ -150,6 +166,12 @@ def main(output):
             report["mapping"].append({
                 "id": f"ledger.{component_id}.{index:02d}",
                 "component": component, "source": source, "scenario": scenario, "test": test_id,
+                "source_url": f"{source_base}/{source}" if source else None,
+                "dependency_urls": [
+                    f"{source_base}/{path}" for path in DEPENDENCY_PATHS.get(component, ())
+                ],
+                "test_url": outcome.get("url"),
+                "run_url": run_url if outcome else None,
                 "blocker": blocker if not test_id else None,
                 "status": outcome.get("status", "missing"),
             })
@@ -163,14 +185,19 @@ def main(output):
         f"Time: {report['time']}", f"Run: {run_url or 'local'}", "",
         f"Tests: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped.",
         f"Mapping: {coverage['passed']}/{len(report['mapping'])} passed, {coverage['missing']} missing.",
-        "", "| ID | Component | Scenario | Test | Status | Blocker |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "", "| ID | Component | Scenario | Component code | Dependencies | Test | Run | Status | Blocker |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in report["mapping"]:
-        test = f"`{row['test']}`" if row["test"] else "—"
+        source_link = markdown_link("Code", row["source_url"])
+        dependency_links = ", ".join(
+            markdown_link(url.rsplit("/", 1)[-1], url) for url in row["dependency_urls"]
+        ) or "—"
+        test_link = markdown_link(row["test"], row["test_url"])
+        run_link = markdown_link("CI", row["run_url"])
         status = "FAIL (missing)" if row["status"] == "missing" else row["status"]
         lines.append(
-            f"| {row['id']} | {row['component']} | {row['scenario']} | {test} | {status} | {row['blocker'] or '—'} |"
+            f"| {row['id']} | {row['component']} | {row['scenario']} | {source_link} | {dependency_links} | {test_link} | {run_link} | {status} | {row['blocker'] or '—'} |"
         )
     lines.extend(["", "## Ledger sync and AutoFix (#27)", "", LEDGER_AUTOFIX_BLOCKER])
     summary = "\n".join(lines) + "\n"
