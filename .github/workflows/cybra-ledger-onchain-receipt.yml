@@ -1,0 +1,28 @@
+name: CYBRA Ledger Actual On-chain Receipt
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-real-transaction:
+    runs-on: ubuntu-latest
+    environment: ledger-readonly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify real historical on-chain transaction and receipt
+        env:
+          CYBRA_LEDGER_RPC_URL: ${{ secrets.CYBRA_LEDGER_RPC_URL }}
+          CYBRA_LEDGER_CHAIN_ID: ${{ vars.CYBRA_LEDGER_CHAIN_ID }}
+          CYBRA_LEDGER_TX_HASH: ${{ vars.CYBRA_LEDGER_TX_HASH }}
+        run: |
+          set -euo pipefail
+          python -m site_builder.ledger_onchain_receipt > receipt-evidence.json
+          python -c 'import json; d=json.load(open("receipt-evidence.json")); assert d["state"]=="verified_onchain_receipt" and d["confirmations"]>=1 and d["funds_moved_by_test"] is False'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledger-actual-onchain-receipt
+          path: receipt-evidence.json
+          retention-days: 7
