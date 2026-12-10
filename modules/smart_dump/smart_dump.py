@@ -149,6 +149,33 @@ if __name__ == "__main__":
                 db.execute("UPDATE checkpoints SET sha=?",("0"*64,))
             with self.assertRaises(ValueError):
                 self.dump.latest("t")
+        def test_rollback_then_repair_retry(self):
+            self.dump.record("LEDGER-ROLLBACK", "detect-1", "detected", 1)
+            self.dump.record("LEDGER-ROLLBACK", "rollback-1", "rolled_back", 1)
+            self.dump.record("LEDGER-ROLLBACK", "detect-2", "detected", 2)
+            self.dump.record("LEDGER-ROLLBACK", "repro-2", "reproduced", 2)
+            self.dump.record("LEDGER-ROLLBACK", "verified-2",
+                             "candidate_verified", 2,
+                             evidence_sha="b"*64, passed=2, total=2)
+            history = SmartDump(self.dump.path).history("LEDGER-ROLLBACK")
+            self.assertEqual([row["state"] for row in history],
+                             ["detected", "rolled_back", "detected",
+                              "reproduced", "candidate_verified"])
+            self.assertEqual([row["seq"] for row in history], list(range(1, 6)))
+
+        def test_repeated_sync_does_not_duplicate_checkpoint(self):
+            self.dump.record("LEDGER-SYNC", "start", "detected", 1)
+            first = self.dump.record("LEDGER-SYNC", "sync-pass",
+                                     "reproduced", 1,
+                                     dependencies=("LEDGER-ROLLBACK",))
+            repeated = SmartDump(self.dump.path).record(
+                "LEDGER-SYNC", "sync-pass", "reproduced", 1,
+                dependencies=("LEDGER-ROLLBACK",))
+            self.assertEqual(first, repeated)
+            self.assertEqual(len(self.dump.history("LEDGER-SYNC")), 2)
+            with self.assertRaisesRegex(ValueError, "event ID conflict"):
+                self.dump.record("LEDGER-SYNC", "sync-pass", "blocked", 1)
+
         def test_counts(self):
             with self.assertRaises(ValueError):
                 self.dump.record("t","a","detected",1,passed=2,total=1)
