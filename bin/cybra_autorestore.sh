@@ -53,7 +53,12 @@ fi
 
 log "⚠ restore needed → $BEST"
 # Never stop PM2 or copy files from an unverified dump.
-if ! python3 "$CYBRA/bin/cybra_dump_integrity.py" verify "$BEST"; then
+if [ -n "${CYBRA_TRUSTED_DUMP_MANIFEST_SHA256:-}" ]; then
+  if ! python3 "$CYBRA/bin/cybra_dump_integrity.py" verify "$BEST" "$CYBRA_TRUSTED_DUMP_MANIFEST_SHA256"; then
+    log "restore blocked: independent SHA-256 mismatch"
+    exit 1
+  fi
+elif ! python3 "$CYBRA/bin/cybra_dump_integrity.py" verify "$BEST"; then
   log "restore blocked: SHA-256 manifest missing or corrupted"
   exit 1
 fi
