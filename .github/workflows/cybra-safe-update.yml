@@ -1,0 +1,25 @@
+name: CYBRA Safe Update
+on:
+  push:
+    paths:
+      - 'site_builder/safe_update.py'
+      - 'site_builder/test_safe_update.py'
+      - '.github/workflows/cybra-safe-update.yml'
+  pull_request:
+    paths:
+      - 'site_builder/safe_update.py'
+      - 'site_builder/test_safe_update.py'
+      - '.github/workflows/cybra-safe-update.yml'
+permissions:
+  contents: read
+jobs:
+  safe-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: site_builder
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest site_builder.test_device_sync site_builder.test_safe_update -v
