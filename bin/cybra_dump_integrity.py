@@ -53,12 +53,12 @@ def create(root):
         json.dump(data, out, sort_keys=True, separators=(",", ":"))
     return data
 
-def verify(root):
+def verify(root, expected_manifest_sha=None):
     root = Path(root)
     manifest = root / MANIFEST
     if manifest.is_symlink() or not manifest.is_file():
         raise ValueError("missing or unsafe integrity manifest")
-    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if expected_manifest_sha is not None:\n        if (not isinstance(expected_manifest_sha, str) or len(expected_manifest_sha) != 64\n                or any(c not in "0123456789abcdef" for c in expected_manifest_sha)):\n            raise ValueError("invalid trusted manifest digest")\n        if digest(manifest) != expected_manifest_sha:\n            raise ValueError("trusted manifest digest mismatch")\n    data = json.loads(manifest.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or set(data) != {"format", "algorithm", "files"}
             or data["format"] != 1 or data["algorithm"] != "sha256"
             or not isinstance(data["files"], dict)):
@@ -69,9 +69,9 @@ def verify(root):
     return data
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("create", "verify"):
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ("create", "verify") or (len(sys.argv) == 4 and sys.argv[1] != "verify"):
         sys.exit("usage: cybra_dump_integrity.py create|verify DUMP_DIRECTORY")
     try:
-        globals()[sys.argv[1]](sys.argv[2])
+        if sys.argv[1] == "verify":\n            verify(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)\n        else:\n            create(sys.argv[2])
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
         sys.exit("dump integrity check failed: " + str(exc))
