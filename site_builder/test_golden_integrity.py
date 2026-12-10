@@ -34,7 +34,6 @@ class GoldenIntegrityTests(unittest.TestCase):
     def test_symlink_escape(self):
         (self.root / "dump.bin").unlink()
         (self.root / "dump.bin").symlink_to(self.manifest)
-        with self.assertRaises(ValueError):
-            verify(self.root, self.manifest)
+        self.assertEqual(verify(self.root, self.manifest)["status"], "failed")
 if __name__ == "__main__":
     unittest.main()
