@@ -35,7 +35,9 @@ class StakeDumpInterfaceTests(unittest.TestCase):
     def test_restore_requires_isolated_runtime_gate(self):
         # Do not execute these scripts in GitHub Actions: they target a user's
         # Termux home and can mutate PM2 state and backup directories.
-        self.assertIn('CYBRA="$HOME/CYBRA"', COMPONENT.read_text(encoding="utf-8"))
+        body = COMPONENT.read_text(encoding="utf-8")
+        self.assertIn('CYBRA="${CYBRA_ROOT:-$HOME/CYBRA}"', body)
+        self.assertIn('exec bash "$CYBRA/bin/cybra_autorestore.sh"', body)
 
 if __name__ == "__main__":
     unittest.main()
