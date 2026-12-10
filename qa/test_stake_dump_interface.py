@@ -25,12 +25,13 @@ class StakeDumpInterfaceTests(unittest.TestCase):
         self.assertTrue(COMPONENT.is_file())
         self.assertIn('cybra_autorestore.sh', COMPONENT.read_text(encoding="utf-8"))
 
-    def test_backup_manifest_is_score_not_cryptographic_proof(self):
+    def test_backup_manifest_and_sha256_gate(self):
         body = BACKUP.read_text(encoding="utf-8")
         self.assertIn('"score"', body)
         self.assertIn('"portable"', body)
-        self.assertNotIn('"sha256"', body,
-            "If hashes are introduced, update this contract to verify them at restore")
+        self.assertIn('cybra_dump_integrity.py" create', body)
+        self.assertLess(body.index('cybra_dump_integrity.py" create'), body.index('tar czf "dump_$TS.tar.gz"'))
+        self.assertTrue((ROOT / "bin/cybra_dump_integrity.py").is_file())
 
     def test_restore_requires_isolated_runtime_gate(self):
         # Do not execute these scripts in GitHub Actions: they target a user's
