@@ -8,7 +8,9 @@ from pathlib import Path
 
 PRIMARY = "https://cybra-private.outstandingsandpiper4.chatgpt.site/"
 BOARD = "https://misto-doshka-ua.outstandingsandpiper4.chatgpt.site/"
-ROUTES = {"ledger": "Ledger", "hub": "CYBRA Hub", "ads": "Дошка оголошень"}
+ROUTES = {"ledger": "Ledger", "hub": "CYBRA Hub", "ads": "Дошка оголошень",
+          "taxi": "CYBRA Taxi", "chat": "CYBRA Chat", "clip": "CYBRA Clip",
+          "delivery": "Доставка", "contracts": "Контракти"}
 
 def build(output: Path, *, revision: str, portal: str = "private") -> dict:
     if portal not in ("private", "board"):
@@ -22,11 +24,31 @@ def build(output: Path, *, revision: str, portal: str = "private") -> dict:
     if any(output.iterdir()):
         raise ValueError("output directory must be empty")
     if portal == "private":
-        links = [('Ledger', '#ledger'), ('CYBRA Hub', '#hub'), ('Дошка', BOARD)]
-        sections = '<section id="ledger"><h2>CYBRA Ledger</h2><p>Режим перегляду. Реальні операції вимкнено.</p><p>Статус API: не підключено</p></section><section id="hub"><h2>CYBRA Hub</h2><p>Інтеграція GitHub — у розробці.</p></section>'
+        links = [(label, "#" + key) for key, label in ROUTES.items()]
+        links.append(("Дошка (окремий сайт)", "../board/"))
+        descriptions = {
+            "ledger": "Режим перегляду. Реальні операції вимкнено. Статус API: не підключено",
+            "hub": "Інтеграція GitHub — у розробці. Статус перевірок наведено нижче, якщо надані докази.",
+            "ads": "Перейти до дошки CYBRA: <a href='../board/'>Дошка оголошень</a>.",
+            "taxi": "Замовлення поїздок недоступне: API не підключено.",
+            "chat": "Повідомлення недоступні: сервер чату не підключено.",
+            "clip": "Публікація відео недоступна: сховище не підключено.",
+            "delivery": "Оформлення доставки недоступне: перевізники не підключені.",
+            "contracts": "Підписання контрактів недоступне: сервіс не підключено.",
+        }
+        sections = "".join(
+            '<section id="' + key + '"><h2>' + html.escape(label) +
+            '</h2><p>' + descriptions[key] + '</p></section>'
+            for key, label in ROUTES.items()
+        )
     else:
-        links = [('Ledger', PRIMARY), ('CYBRA Private', PRIMARY)]
-        sections = '<section><h2>Дошка CYBRA</h2><p>Відкрийте Ledger у CYBRA Private.</p></section>'
+        links = [('CYBRA Private', '../private/'), ('Ledger', '../private/#ledger'),
+                 ('CYBRA Hub', '../private/#hub'), ('Дошка', '#ads')]
+        sections = ('<section id="ads"><h2>Дошка CYBRA</h2>'
+                    '<p>Каталог оголошень не підключено. Розміщення та оплата вимкнені.</p>'
+                    '<p><a href="../private/#ledger">Відкрити Ledger</a></p>'
+                    '<p><a href="' + html.escape(PRIMARY, quote=True) +
+                    '">Поточна адреса CYBRA Private (окремий сервіс)</a></p></section>')
     nav = ''.join('<a href="'+html.escape(url, quote=True)+'">'+html.escape(label)+'</a>' for label,url in links)
     page = ('<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
