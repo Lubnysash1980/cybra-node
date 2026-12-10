@@ -17,3 +17,8 @@ jobs:
         run: python3 -m py_compile qa/board_ledger_reconcile.py
       - name: Synthetic positive and negative reconciliation
         run: python3 qa/board_ledger_reconcile.py --self-test
+
+      - name: Synthetic export integrity and privacy guard
+        run: |
+          python3 -m py_compile qa/synthetic_board_export.py
+          python3 qa/synthetic_board_export.py --self-test
