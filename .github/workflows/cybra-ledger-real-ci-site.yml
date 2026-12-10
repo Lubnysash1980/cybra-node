@@ -1,0 +1,34 @@
+name: CYBRA Ledger Real CI Site Artifact
+on:
+  push:
+    paths:
+      - 'site_builder/**'
+      - '.github/workflows/cybra-ledger-real-ci-site.yml'
+  pull_request:
+    paths:
+      - 'site_builder/**'
+      - '.github/workflows/cybra-ledger-real-ci-site.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Ledger and site regression tests
+        run: python -m unittest site_builder.test_ci_site site_builder.test_ledger_fiat site_builder.test_integration_contract site_builder.test_menu_integration site_builder.test_hub_build -v
+      - name: Build verified CYBRA site with actual GitHub Actions snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: python -m site_builder.ci_site --output public/private --revision "$REVISION" --repo "$REPOSITORY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cybra-ledger-ci-site
+          path: public/
+          if-no-files-found: error
