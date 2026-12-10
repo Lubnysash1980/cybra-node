@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
-set -u
+# Stake Dump: never report success after a failed stage.
+set -euo pipefail
 MOD="$(cd "$(dirname "$0")/.." && pwd)"
 CYBRA="$(cd "$MOD/../.." && pwd)"
 "$CYBRA/bin/cybra_dump_components.sh"
