@@ -81,6 +81,21 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
             self.restore(snapshot=link)
         self.assertFalse(self.destination.exists())
 
+    def test_published_integrity_mismatch_removes_destination(self):
+        from unittest.mock import patch
+        real_link = __import__("os").link
+
+        def corrupt_after_link(src, dst):
+            real_link(src, dst)
+            Path(dst).write_bytes(b"synthetic corruption after publish")
+
+        with patch("modules.smart_dump.ledger_atomic_sandbox.os.link",
+                   side_effect=corrupt_after_link):
+            with self.assertRaisesRegex(ValueError, "published snapshot integrity mismatch"):
+                self.restore()
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.source.parent.glob(".cybra-restore-*")), [])
+
     def test_missing_source_rejected(self):
         self.source.unlink()
         with self.assertRaisesRegex(ValueError, "snapshot must be"):
