@@ -25,3 +25,6 @@ jobs:
 
       - name: Synthetic dump restore and corruption regression
         run: python3 -m unittest qa.test_synthetic_dump_roundtrip -v
+
+      - name: Stake Auto Dump repository interface contract
+        run: python3 -m unittest qa.test_stake_dump_interface -v
