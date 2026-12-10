@@ -31,5 +31,24 @@ class RestoreDispatchTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertEqual(log.read_text().splitlines(), expected)
 
+    def test_stake_wrapper_default_and_explicit_target(self):
+        """Exercise the real wrapper and dispatcher with a harmless restore stub."""
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            bindir = home / "CYBRA/bin"
+            bindir.mkdir(parents=True)
+            log = home / "arguments.txt"
+            stub = bindir / "cybra_autorestore.sh"
+            stub.write_text('#!/bin/sh\nfor arg in "$@"; do printf "%s\\n" "$arg"; done > "$TEST_RESTORE_LOG"\n')
+            stub.chmod(0o700)
+            env = {**os.environ, "HOME": str(home), "TEST_RESTORE_LOG": str(log)}
+            for args, expected in [([], []), (["ledger"], ["ledger"])]:
+                proc = subprocess.run(
+                    ["bash", str(WRAPPER), *args],
+                    env=env, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(log.read_text().splitlines(), expected)
+
 if __name__ == "__main__":
     unittest.main()
