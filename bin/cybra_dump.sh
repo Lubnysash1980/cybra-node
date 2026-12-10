@@ -57,6 +57,8 @@ cat > "$D/MANIFEST.json" <<M
 }
 M
 
+python3 "$CYBRA/bin/cybra_dump_integrity.py" create "$D" || exit 1
+
 cd "$CYBRA/dumps"
 tar czf "dump_$TS.tar.gz" "dump_$TS"
 

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "scope": "CYBRA Ledger SDK / Pool / Smart Dump integration mapping for PR #29",
+  "note": "Passing synthetic tests is not evidence of production readiness.",
+  "requirements": [
+    {"id":"LEDGER-SDK-001","component":"Ledger SDK","status":"synthetic","test_files":["qa/test_ledger_payment_contract_spec.py"],"production_gate":"Real SDK adapter and transaction journal tests"},
+    {"id":"LEDGER-POOL-002","component":"Ledger Pool","status":"synthetic","test_files":["qa/test_ledger_payment_contract_spec.py"],"production_gate":"Atomic transfer, concurrency, durable idempotency tests"},
+    {"id":"TRANSPORT-003","component":"Secure transport","status":"synthetic","test_files":["qa/test_ledger_payment_contract_spec.py"],"production_gate":"Real TLS, peer identity, signatures, nonce and key rotation tests"},
+    {"id":"ESCROW-004","component":"Escrow / hold","status":"synthetic","test_files":["qa/test_ledger_payment_contract_spec.py"],"production_gate":"Real escrow adapter and settlement tests"},
+    {"id":"QR-005","component":"QR payment","status":"synthetic","test_files":["qa/test_ledger_payment_contract_spec.py"],"production_gate":"External settlement evidence tests"},
+    {"id":"DUMP-006","component":"Ledger Smart Dump","status":"synthetic","test_files":["qa/test_ledger_sdk_smart_dump_integrity.py","qa/test_synthetic_dump_roundtrip.py"],"production_gate":"Trusted manifest, rollback prevention and crash-safe restore tests"},
+    {"id":"BINARY-007","component":"Stake Dump / Binary Smart Dump","status":"synthetic","test_files":["qa/test_stake_dump_interface.py","qa/test_stake_dump_restore_dispatch.py","qa/test_dump_integrity.py"],"production_gate":"Binary Smart Dump Fix real adapter compatibility and restore tests"},
+    {"id":"RUNTIME-008","component":"PM2 / cron / Termux","status":"synthetic","test_files":["qa/test_autorestore_runtime_guard.py"],"production_gate":"Isolated crash recovery and atomic rollback tests"},
+    {"id":"HUB-009","component":"CYBRA site / Hub / board","status":"uncovered","test_files":[],"production_gate":"Read-only staging UI integration and access-control tests"}
+  ]
+}

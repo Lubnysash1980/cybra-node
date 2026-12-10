@@ -1,0 +1,36 @@
+name: Stake Dump isolated contract tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check shell syntax
+        run: |
+          bash -n bin/cybra_restore_component.sh
+          bash -n bin/cybra_autorestore.sh
+          bash -n modules/stakeawtodump/bin/restore.sh
+      - name: Run isolated restore contract tests
+        run: python -m unittest discover -s qa -p 'test_stake_dump_restore_dispatch.py' -v
+      - name: Run synthetic dump integrity and reconciliation tests
+        run: python -m unittest discover -s qa -p 'test_synthetic_dump_roundtrip.py' -v
+      - name: Verify cron and runtime safety guard
+        run: python -m unittest discover -s qa -p 'test_autorestore_runtime_guard.py' -v
+      - name: Verify Stake Dump failure propagation
+        run: python -m unittest discover -s qa -p 'test_stake_dump_failure_propagation.py' -v
+      - name: Verify Ledger payment contract specification
+        run: python -m unittest discover -s qa -p 'test_ledger_payment_contract_spec.py' -v
+      - name: Verify Ledger SDK Smart Dump integrity and tamper rejection
+        run: python -m unittest discover -s qa -p 'test_ledger_sdk_smart_dump_integrity.py' -v
+      - name: Verify Stake Dump repository interfaces
+        run: python -m unittest discover -s qa -p 'test_stake_dump_interface.py' -v
+      - name: Enforce Ledger V1 mapping traceability
+        run: python -m unittest discover -s qa -p 'test_ledger_v1_mapping.py' -v

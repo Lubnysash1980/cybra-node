@@ -1,7 +1,7 @@
-#!/data/data/com.termux/files/usr/bin/bash
-set -u
-CYBRA="$HOME/CYBRA"
+#!/usr/bin/env bash
+set -euo pipefail
+CYBRA="${CYBRA_ROOT:-$HOME/CYBRA}"
 case "${1:-all}" in
-  all) exec "$CYBRA/bin/cybra_autorestore.sh" ;;
-  *)   exec "$CYBRA/bin/cybra_autorestore.sh" "$1" ;;
+  all) exec bash "$CYBRA/bin/cybra_autorestore.sh" ;;
+  *)   exec bash "$CYBRA/bin/cybra_autorestore.sh" "$1" ;;
 esac
