@@ -22,3 +22,6 @@ jobs:
         run: |
           python3 -m py_compile qa/synthetic_board_export.py
           python3 qa/synthetic_board_export.py --self-test
+
+      - name: Synthetic dump restore and corruption regression
+        run: python3 -m unittest qa.test_synthetic_dump_roundtrip -v
