@@ -10,18 +10,37 @@ on:
       - 'site_builder/device_sync.py'
       - 'site_builder/test_device_sync.py'
       - '.github/workflows/cybra-device-sync.yml'
+permissions:
+  contents: read
 jobs:
   preflight:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            site_builder
-          sparse-checkout-cone-mode: true
+      - name: Checkout on Linux
+        if: runner.os != 'Windows'
+        uses: actions/checkout@v4
+      - name: Fetch only Python test files on Windows (no Git checkout)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          New-Item -ItemType Directory -Force site_builder | Out-Null
+          Set-Content -Path site_builder/__init__.py -Value '' -Encoding utf8
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json"; 'X-GitHub-Api-Version' = '2022-11-28' }
+          foreach ($name in @('device_sync.py','test_device_sync.py')) {
+            $url = "https://api.github.com/repos/$env:REPO_NAME/contents/site_builder/$name" + "?ref=$env:SOURCE_SHA"
+            $result = Invoke-RestMethod -Uri $url -Headers $headers
+            if ($result.encoding -ne 'base64') { throw "Unexpected content encoding" }
+            $bytes = [Convert]::FromBase64String(($result.content -replace '\\s',''))
+            [System.IO.File]::WriteAllBytes((Join-Path (Get-Location) "site_builder/$name"), $bytes)
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
