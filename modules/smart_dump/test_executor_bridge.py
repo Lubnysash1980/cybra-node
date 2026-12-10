@@ -29,6 +29,29 @@ class BridgeTests(unittest.TestCase):
         b = capture_failure(self.db,self.event)
         self.assertEqual(b["attempt"],2)
         self.assertEqual(b["previous_sha"],a["sha256"])
+    def test_corrupt_checkpoint_blocks_followup_sync(self):
+        first = capture_failure(self.db, self.event)
+        with SmartDump(self.db).connect() as db:
+            db.execute("UPDATE checkpoints SET sha=? WHERE task=?",
+                       ("0" * 64, first["task"]))
+        self.event["time"] += 1
+        with self.assertRaisesRegex(ValueError, "checkpoint integrity failure"):
+            capture_failure(self.db, self.event)
+        with SmartDump(self.db).connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+        self.assertEqual(count, 1)
+
+    def test_rollback_checkpoint_preserved_on_executor_retry(self):
+        first = capture_failure(self.db, self.event)
+        dump = SmartDump(self.db)
+        rollback = dump.record(first["task"], "rollback-1", "rolled_back", 1)
+        self.event["time"] += 1
+        retried = capture_failure(self.db, self.event)
+        self.assertEqual(retried["attempt"], 2)
+        self.assertEqual(retried["previous_sha"], rollback["sha256"])
+        self.assertEqual([x["state"] for x in dump.history(first["task"])],
+                         ["detected", "rolled_back", "detected"])
+
     def test_excluded(self):
         self.event["type"] = "finance_token_profit_audit_task"
         self.assertIsNone(capture_failure(self.db,self.event))
