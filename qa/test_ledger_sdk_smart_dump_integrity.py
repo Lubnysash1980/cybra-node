@@ -84,6 +84,33 @@ class LedgerSDKSmartDumpIntegrityTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 verify_and_restore(seal(invalid))
 
+    def test_truncated_payload_is_rejected(self):
+        env = seal(self.snapshot)
+        env["payload"] = env["payload"][:-1]
+        with self.assertRaises(ValueError):
+            verify_and_restore(env)
+
+    def test_payload_type_is_rejected(self):
+        env = seal(self.snapshot)
+        env["payload"] = "not bytes"
+        with self.assertRaises(ValueError):
+            verify_and_restore(env)
+
+    def test_missing_snapshot_fields_are_rejected(self):
+        for snapshot in ({"balances": {}}, {"transactions": []}, {}):
+            with self.subTest(snapshot=snapshot), self.assertRaises(ValueError):
+                verify_and_restore(seal(snapshot))
+
+    def test_non_integer_and_empty_account_are_rejected(self):
+        for balances in ({"ledger_sdk": 1.5}, {"": 10}, {"ledger_sdk": "10"}):
+            with self.subTest(balances=balances), self.assertRaises(ValueError):
+                verify_and_restore(seal({"balances": balances, "transactions": []}))
+
+    def test_non_string_transaction_ids_are_rejected(self):
+        for txs in ([123], [""], [None]):
+            with self.subTest(txs=txs), self.assertRaises(ValueError):
+                verify_and_restore(seal({"balances": {}, "transactions": txs}))
+
     def test_missing_pool_state_is_rejected_by_integrity_contract(self):
         incomplete = {"balances": {"ledger_sdk": 60}, "transactions": []}
         restored = verify_and_restore(seal(incomplete))
