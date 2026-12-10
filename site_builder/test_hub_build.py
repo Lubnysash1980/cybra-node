@@ -27,9 +27,10 @@ class HubBuildTests(unittest.TestCase):
             self.assertIn("Release allowed: no", (out/"index.html").read_text())
     def test_revision_mismatch_blocks_release(self):
         with tempfile.TemporaryDirectory() as temp:
-            with self.assertRaises(ValueError):
-                build_with_hub(Path(temp)/"private", revision="b"*40, runs=runs(),
-                               sync="passed", integrity="passed")
+            out = Path(temp)/"private"
+            build_with_hub(out, revision="b"*40, runs=runs(),
+                           sync="passed", integrity="passed")
+            self.assertIn("Release allowed: no", (out/"index.html").read_text())
     def test_invalid_status_fails(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ValueError):
