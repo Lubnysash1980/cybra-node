@@ -29,3 +29,6 @@ jobs:
 
       - name: Map and permissions regression tests
         run: python3 -m unittest modules.smart_dump.test_map_guard -v
+
+      - name: Binary Fix recovery gate regression tests
+        run: python3 -m unittest modules.smart_dump.test_binary_fix_recovery -v
