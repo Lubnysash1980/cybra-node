@@ -121,18 +121,18 @@ class SecureTransferSpec:
 
 class SecureLedgerPoolContractSpecification(unittest.TestCase):
     def setUp(self):
-        self.p = SecureTransferSpec({"ledger_asd": 100, "pool_a": 0, "pool_b": 0})
+        self.p = SecureTransferSpec({"ledger_sdk": 100, "pool_a": 0, "pool_b": 0})
         self.kw = dict(tls_verified=True, peer_authenticated=True,
                        signature_valid=True, authorized=True,
                        destination_allowed=True, currency_match=True)
 
-    def test_asd_to_pool_conserves_funds(self):
-        self.assertTrue(self.p.send("ledger_asd", "pool_a", 40, "transfer-1", **self.kw))
-        self.assertEqual(self.p.balances, {"ledger_asd": 60, "pool_a": 40, "pool_b": 0})
+    def test_sdk_to_pool_conserves_funds(self):
+        self.assertTrue(self.p.send("ledger_sdk", "pool_a", 40, "transfer-1", **self.kw))
+        self.assertEqual(self.p.balances, {"ledger_sdk": 60, "pool_a": 40, "pool_b": 0})
         self.assertEqual(sum(self.p.balances.values()), 100)
 
     def test_pool_to_pool_conserves_funds(self):
-        self.p.send("ledger_asd", "pool_a", 60, "transfer-1", **self.kw)
+        self.p.send("ledger_sdk", "pool_a", 60, "transfer-1", **self.kw)
         self.p.send("pool_a", "pool_b", 25, "transfer-2", **self.kw)
         self.assertEqual(self.p.balances["pool_a"], 35)
         self.assertEqual(self.p.balances["pool_b"], 25)
@@ -144,26 +144,26 @@ class SecureLedgerPoolContractSpecification(unittest.TestCase):
             with self.subTest(field=field_name):
                 flags = dict(self.kw, **{field_name: False})
                 with self.assertRaises(PermissionError):
-                    self.p.send("ledger_asd", "pool_a", 10, field_name, **flags)
-        self.assertEqual(self.p.balances["ledger_asd"], 100)
+                    self.p.send("ledger_sdk", "pool_a", 10, field_name, **flags)
+        self.assertEqual(self.p.balances["ledger_sdk"], 100)
 
     def test_expired_request_rejected_without_mutation(self):
         with self.assertRaises(PermissionError):
-            self.p.send("ledger_asd", "pool_a", 10, "expired", expired=True, **self.kw)
+            self.p.send("ledger_sdk", "pool_a", 10, "expired", expired=True, **self.kw)
         self.assertEqual(self.p.balances["pool_a"], 0)
 
     def test_replay_and_payload_substitution(self):
-        self.p.send("ledger_asd", "pool_a", 10, "once", **self.kw)
-        self.assertFalse(self.p.send("ledger_asd", "pool_a", 10, "once", **self.kw))
+        self.p.send("ledger_sdk", "pool_a", 10, "once", **self.kw)
+        self.assertFalse(self.p.send("ledger_sdk", "pool_a", 10, "once", **self.kw))
         with self.assertRaises(ValueError):
-            self.p.send("ledger_asd", "pool_b", 10, "once", **self.kw)
+            self.p.send("ledger_sdk", "pool_b", 10, "once", **self.kw)
         self.assertEqual(sum(self.p.balances.values()), 100)
 
     def test_overdraft_and_invalid_amount_fail_closed(self):
         for amount in (0, -1, True, 101):
             with self.subTest(amount=amount), self.assertRaises(ValueError):
-                self.p.send("ledger_asd", "pool_a", amount, "invalid", **self.kw)
-        self.assertEqual(self.p.balances["ledger_asd"], 100)
+                self.p.send("ledger_sdk", "pool_a", amount, "invalid", **self.kw)
+        self.assertEqual(self.p.balances["ledger_sdk"], 100)
 
 if __name__ == "__main__":
     unittest.main()
