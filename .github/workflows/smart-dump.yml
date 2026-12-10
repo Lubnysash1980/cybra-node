@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m unittest discover -s modules/smart_dump -p 'test_*.py' -t . -v
+          python3 -m unittest modules.smart_dump.test_executor_bridge modules.smart_dump.test_map_guard modules.smart_dump.test_binary_fix_recovery modules.smart_dump.test_ledger_recovery_e2e modules.smart_dump.test_ledger_atomic_sandbox -v
           python3 -m compileall -q modules/smart_dump
           if ! git diff --exit-code -- .; then
             echo 'Binary Fix gate rejected: verification modified tracked files' >&2
