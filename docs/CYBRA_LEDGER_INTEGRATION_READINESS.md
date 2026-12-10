@@ -16,6 +16,14 @@ Status: **STAGING / NOT PRODUCTION READY**. This branch is a preparation package
 | PM2 / cron / Termux | Assessment-only restore, no unattended mutation | `bin/cybra_autorestore.sh` deliberately blocks apply until atomic rollback and runtime verification exist |
 | CYBRA site / Hub / board | Read-only integration status and module links; no live wallet actions | Site integration and UI acceptance not verified |
 
+## V1 acceptance policy (mapping-aligned)
+
+- **Minimum test inventory: 3,000 distinct executable tests** across the agreed CYBRA V1 scope, not a target or proof of readiness by itself. Count discovered tests from CI reports, deduplicate parameterized cases, and publish per-component totals. Current total is **not measured**, so the threshold is **not verified**.
+- **Interface version:** V1 must publish a versioned SDK/Pool/Smart Dump interface contract, supported operations, request/response schemas, errors, compatibility matrix and upgrade behavior. The version is a proposed acceptance label until an implementation and release are verified.
+- **Coverage gate:** each mapping requirement needs traceable positive, negative, security, recovery and integration tests where applicable; synthetic tests remain labeled synthetic.
+- **Release gate:** no V1 production-ready designation until the 3,000-test minimum is measured, mapped requirements pass real integration tests, final commit CI is green, and the operator approves merge/deployment.
+- **Scope boundary:** 3,000 tests must not be manufactured through duplicate assertions or trivial parameter changes. The test count alone cannot validate funds, cryptography or disaster recovery.
+
 ## Required gates before production integration
 
 1. Bind tests to real Ledger SDK and Pool modules, including ledger journal reconciliation, atomic debit/credit, concurrency and durable idempotency.
