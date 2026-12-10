@@ -97,5 +97,31 @@ class SyntheticDumpRoundtrip(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"destination exists"):
                 restore(source,target,sha((source/"manifest.json").read_bytes()))
 
+    def test_symlink_payload_rejected_without_creating_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_fixture(root)
+            expected = sha((source / "manifest.json").read_bytes())
+            payload = source / "ledger.json"
+            external = root / "external-ledger.json"
+            external.write_bytes(payload.read_bytes())
+            payload.unlink()
+            payload.symlink_to(external)
+            target = root / "restored"
+            with self.assertRaisesRegex(ValueError, "corruption"):
+                restore(source, target, expected)
+            self.assertFalse(target.exists())
+
+    def test_corrupt_board_rejected_without_partial_restore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_fixture(root)
+            expected = sha((source / "manifest.json").read_bytes())
+            (source / "board.json").write_bytes(b"tampered")
+            target = root / "restored"
+            with self.assertRaisesRegex(ValueError, "corruption"):
+                restore(source, target, expected)
+            self.assertFalse(target.exists())
+
 if __name__=="__main__":
     unittest.main()
