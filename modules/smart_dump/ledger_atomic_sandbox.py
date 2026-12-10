@@ -42,6 +42,10 @@ def restore_sandbox(snapshot, destination, trusted_sha256, regression_results, s
             raise ValueError("snapshot changed during verification")
         # Atomic no-clobber publication: hard-link is exclusive and same-filesystem.
         os.link(temp_path, destination)
+        # Verify the published inode before acknowledging the recovery.
+        if hashlib.sha256(destination.read_bytes()).hexdigest() != trusted_sha256:
+            destination.unlink(missing_ok=True)
+            raise ValueError("published snapshot integrity mismatch")
         return report
     finally:
         if temp_path is not None:
