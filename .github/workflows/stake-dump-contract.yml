@@ -28,3 +28,7 @@ jobs:
         run: python -m unittest discover -s qa -p 'test_stake_dump_failure_propagation.py' -v
       - name: Verify Ledger payment contract specification
         run: python -m unittest discover -s qa -p 'test_ledger_payment_contract_spec.py' -v
+      - name: Verify Ledger SDK Smart Dump integrity and tamper rejection
+        run: python -m unittest discover -s qa -p 'test_ledger_sdk_smart_dump_integrity.py' -v
+      - name: Verify Stake Dump repository interfaces
+        run: python -m unittest discover -s qa -p 'test_stake_dump_interface.py' -v
