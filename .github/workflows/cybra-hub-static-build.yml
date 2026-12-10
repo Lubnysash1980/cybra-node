@@ -1,0 +1,25 @@
+name: CYBRA Hub Static Build
+on:
+  push:
+    paths:
+      - 'site_builder/hub_build.py'
+      - 'site_builder/test_hub_build.py'
+      - '.github/workflows/cybra-hub-static-build.yml'
+  pull_request:
+    paths:
+      - 'site_builder/hub_build.py'
+      - 'site_builder/test_hub_build.py'
+      - '.github/workflows/cybra-hub-static-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: site_builder
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest site_builder.test_hub_build site_builder.test_hub_unified site_builder.test_builder site_builder.test_release -v
