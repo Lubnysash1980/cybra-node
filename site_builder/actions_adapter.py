@@ -7,7 +7,7 @@ from site_builder.release_status import summarize
 
 REQUIRED = {"Node.js CI", "CYBRA Site Builder", "CYBRA Release Status"}
 
-def from_actions(runs, expected_sha, integrity="unavailable", publish="unavailable"):
+def from_actions(runs, expected_sha, integrity="unavailable", publish="unavailable", sync="unavailable"):
     if not isinstance(runs, list) or not isinstance(expected_sha, str) or len(expected_sha) != 40:
         raise ValueError("invalid actions snapshot or revision")
     by_name = {}
@@ -26,5 +26,4 @@ def from_actions(runs, expected_sha, integrity="unavailable", publish="unavailab
         by_name[name] = ("passed" if run.get("status") == "completed"
                          and run.get("conclusion") == "success" else "failed")
     build = "passed" if all(by_name.get(name) == "passed" for name in REQUIRED) else "failed"
-    sync = "passed" if build == "passed" else "unavailable"
     return summarize(build, sync, integrity, publish)
