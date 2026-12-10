@@ -1,0 +1,27 @@
+name: CYBRA Ledger paired evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'site_builder/ledger_evidence.py'
+      - 'site_builder/test_ledger_evidence.py'
+      - '.github/workflows/cybra-ledger-paired-evidence.yml'
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run paired tests and real read-only script
+        env:
+          CYBRA_LEDGER_RPC_URL: ${{ secrets.CYBRA_LEDGER_RPC_URL }}
+          CYBRA_LEDGER_CHAIN_ID: ${{ vars.CYBRA_LEDGER_CHAIN_ID }}
+        run: python -m site_builder.ledger_evidence --revision "${{ github.sha }}" --output ledger-evidence-site
+      - name: Upload evidence and site
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cybra-ledger-evidence-site
+          path: ledger-evidence-site/
