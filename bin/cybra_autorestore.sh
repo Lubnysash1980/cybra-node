@@ -1,11 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # cybra_autorestore.sh — якщо поточний стан гірший за кращий дамп → restore.
 set -u
+# Cron/runtime safety: never mutate PM2 or state without explicit operator approval.
+# Automated invocations are assessment-only until atomic rollback is implemented.
 CYBRA="$HOME/CYBRA"; cd "$CYBRA" || exit 1
 LOG="$CYBRA/logs/autorestore.log"; mkdir -p "$(dirname "$LOG")"
 log(){ echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
 
 # ── 1. Поточний score ──
+mkdir -p "$CYBRA/.cache"
 pm2 jlist > "$CYBRA/.cache/pm2.json" 2>/dev/null || echo '[]' > "$CYBRA/.cache/pm2.json"
 CUR_TOT=$(jq 'length' "$CYBRA/.cache/pm2.json")
 CUR_ON=$(jq '[.[]|select(.pm2_env.status=="online")]|length' "$CYBRA/.cache/pm2.json")
@@ -52,6 +55,14 @@ if [ "$NEED" -eq 0 ]; then
 fi
 
 log "⚠ restore needed → $BEST"
+if [ "${CYBRA_RESTORE_APPLY:-0}" != "1" ]; then
+  log "DRY RUN: restore not applied; PM2 and state unchanged"
+  exit 0
+fi
+log "restore apply blocked: atomic rollback and runtime verification not implemented"
+exit 2
+
+# Legacy restore path below is intentionally unreachable until replaced.
 # Never stop PM2 or copy files from an unverified dump.
 if [ -n "${CYBRA_TRUSTED_DUMP_MANIFEST_SHA256:-}" ]; then
   if ! python3 "$CYBRA/bin/cybra_dump_integrity.py" verify "$BEST" "$CYBRA_TRUSTED_DUMP_MANIFEST_SHA256"; then
