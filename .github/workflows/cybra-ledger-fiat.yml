@@ -1,0 +1,23 @@
+name: CYBRA Ledger Fiat Validation
+on:
+  push:
+    paths:
+      - 'site_builder/ledger_fiat.py'
+      - 'site_builder/test_ledger_fiat.py'
+      - '.github/workflows/cybra-ledger-fiat.yml'
+  pull_request:
+    paths:
+      - 'site_builder/ledger_fiat.py'
+      - 'site_builder/test_ledger_fiat.py'
+      - '.github/workflows/cybra-ledger-fiat.yml'
+permissions:
+  contents: read
+jobs:
+  fiat-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest site_builder.test_ledger_fiat site_builder.test_integration_contract site_builder.test_menu_integration -v
