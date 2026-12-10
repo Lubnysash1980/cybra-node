@@ -28,3 +28,6 @@ jobs:
 
       - name: Stake Auto Dump repository interface contract
         run: python3 -m unittest qa.test_stake_dump_interface -v
+
+      - name: Binary dump integrity regression
+        run: python3 -m unittest qa.test_dump_integrity -v
