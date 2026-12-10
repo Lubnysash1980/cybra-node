@@ -81,7 +81,7 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix="cybra-cold-") as tmp:
         for scenario in (args.scenario,) if args.scenario else SCENARIOS:
-            results.append(_run(scenario, Path(tmp)))
+            results.append(_run(scenario, Path(tmp) / scenario))
     report = {"timestamp_utc": datetime.now(timezone.utc).isoformat(), "hardware_verified": False,
               "results": results, "status": "PASS" if all(x["status"] == "PASS" for x in results) else "FAIL"}
     if args.evidence:
