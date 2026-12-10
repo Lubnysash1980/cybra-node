@@ -24,7 +24,7 @@ change, replace, or add legal conditions to the MIT License.
 - `test_binary_fix_recovery.py`: integrity, failed tests, duplicate sync and
   non-mutation regression tests.
 - `.github/workflows/smart-dump.yml`: CI gate.
-- Mapping: `Lubnysash1980/cybra-node` issue #17; Smart Dump PR #18.
+- Mapping: `Lubnysash1980/cybra-node` issue #17; original Smart Dump PR #18; merged integration PR #30.
 
 The current verifier **does not** autonomously patch software, atomically
 replace live state, execute shell commands, handle credentials, move assets,
