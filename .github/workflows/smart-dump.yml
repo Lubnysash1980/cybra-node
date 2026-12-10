@@ -38,3 +38,20 @@ jobs:
 
       - name: Ledger atomic sandbox restore tests
         run: python3 -m unittest modules.smart_dump.test_ledger_atomic_sandbox -v
+
+      - name: Final Binary Fix fail-closed verification (no auto-apply)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest modules.smart_dump.test_executor_bridge modules.smart_dump.test_map_guard modules.smart_dump.test_binary_fix_recovery modules.smart_dump.test_ledger_recovery_e2e modules.smart_dump.test_ledger_atomic_sandbox -v
+          python3 -m compileall -q modules/smart_dump
+          if ! git diff --exit-code -- .; then
+            echo 'Binary Fix gate rejected: verification modified tracked files' >&2
+            exit 1
+          fi
+          if [ -n "$(git ls-files --others --exclude-standard)" ]; then
+            echo 'Binary Fix gate rejected: unexpected untracked files' >&2
+            git ls-files --others --exclude-standard
+            exit 1
+          fi
+          echo 'Binary Fix final gate: verified tests only; no live patch or deployment'
