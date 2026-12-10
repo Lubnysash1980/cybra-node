@@ -1,0 +1,67 @@
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from modules.smart_dump.ledger_atomic_sandbox import restore_sandbox
+
+
+class LedgerAtomicSandboxTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.source = root / "snapshot.json"
+        self.destination = root / "restored.json"
+        self.source.write_bytes(b'{"synthetic":true,"balance":0}')
+        self.sha = hashlib.sha256(self.source.read_bytes()).hexdigest()
+
+    def restore(self, **changes):
+        args = dict(snapshot=self.source, destination=self.destination,
+                    trusted_sha256=self.sha, regression_results=[True],
+                    sync_ids=["ledger", "cybra"])
+        args.update(changes)
+        return restore_sandbox(**args)
+
+    def test_atomic_publish_verified_snapshot(self):
+        report = self.restore()
+        self.assertEqual(report.status, "verified_sandbox_only")
+        self.assertEqual(self.destination.read_bytes(), self.source.read_bytes())
+
+    def test_corrupt_source_never_publishes(self):
+        self.source.write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError, "baseline integrity"):
+            self.restore()
+        self.assertFalse(self.destination.exists())
+
+    def test_failed_regression_never_publishes(self):
+        with self.assertRaisesRegex(ValueError, "not all green"):
+            self.restore(regression_results=[False])
+        self.assertFalse(self.destination.exists())
+
+    def test_duplicate_sync_never_publishes(self):
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.restore(sync_ids=["ledger", "ledger"])
+        self.assertFalse(self.destination.exists())
+
+    def test_existing_destination_never_overwritten(self):
+        self.destination.write_bytes(b"keep existing")
+        with self.assertRaisesRegex(ValueError, "destination already exists"):
+            self.restore()
+        self.assertEqual(self.destination.read_bytes(), b"keep existing")
+
+    def test_second_restore_is_blocked_without_mutation(self):
+        self.restore()
+        with self.assertRaisesRegex(ValueError, "destination already exists"):
+            self.restore()
+        self.assertEqual(self.destination.read_bytes(), self.source.read_bytes())
+
+    def test_missing_source_rejected(self):
+        self.source.unlink()
+        with self.assertRaisesRegex(ValueError, "snapshot must be"):
+            self.restore()
+        self.assertFalse(self.destination.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
