@@ -1,0 +1,85 @@
+name: CYBRA Pages Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'site_builder/**'
+      - '.github/workflows/cybra-pages-release.yml'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: cybra-pages
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run offline regression and integrity tests
+        run: python -m unittest discover -s site_builder -p 'test_*.py' -t . -v
+      - name: Build and verify both portal artifacts
+        env:
+          REVISION: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from site_builder.builder import build
+          from site_builder.hub_build import build_with_hub
+          from site_builder.release import verify
+          root=Path("public")
+          root.mkdir()
+          sha=os.environ["REVISION"]
+          # No live CI evidence is claimed during this offline build.
+          build_with_hub(root/"private",revision=sha,runs=[])
+          build(root/"board",revision=sha,portal="board")
+          for portal in ("private","board"):
+              manifest=verify(root/portal)
+              assert manifest["revision"]==sha
+          (root/"index.html").write_text(
+              '<!doctype html><html lang="uk"><meta charset="utf-8">'
+              '<title>CYBRA</title><h1>CYBRA</h1>'
+              '<nav><a href="private/">CYBRA Private / Hub / Ledger</a> '
+              '<a href="board/">CYBRA Board</a></nav></html>',
+              encoding="utf-8")
+          (root/".nojekyll").write_text("",encoding="utf-8")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cybra-pages-verified
+          path: public/
+          if-no-files-found: error
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cybra-pages-verified
+          path: public
+      - name: Verify artifacts again before upload
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          for portal in ("private","board"):
+              root=Path("public")/portal
+              m=json.loads((root/"manifest.json").read_text())
+              assert hashlib.sha256((root/"index.html").read_bytes()).hexdigest()==m["files"]["index.html"]
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4
