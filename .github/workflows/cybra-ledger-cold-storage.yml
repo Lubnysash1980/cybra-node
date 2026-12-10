@@ -1,0 +1,34 @@
+name: CYBRA Ledger cold storage paired tests
+on:
+  push:
+    paths:
+      - 'site_builder/ledger_cold_storage.py'
+      - 'site_builder/test_ledger_cold_storage.py'
+      - 'site_builder/run_ledger_cold_storage.py'
+      - '.github/workflows/cybra-ledger-cold-storage.yml'
+  pull_request:
+    paths:
+      - 'site_builder/ledger_cold_storage.py'
+      - 'site_builder/test_ledger_cold_storage.py'
+      - 'site_builder/run_ledger_cold_storage.py'
+      - '.github/workflows/cybra-ledger-cold-storage.yml'
+  workflow_dispatch:
+jobs:
+  cold-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run six unit tests
+        run: python -m unittest site_builder.test_ledger_cold_storage -v
+      - name: Run six paired runtime scripts
+        run: python -m site_builder.run_ledger_cold_storage --evidence cold-storage-evidence.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cold-storage-evidence
+          path: cold-storage-evidence.json
+          if-no-files-found: warn
