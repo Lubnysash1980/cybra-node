@@ -39,11 +39,14 @@ jobs:
       - name: Ledger atomic sandbox restore tests
         run: python3 -m unittest modules.smart_dump.test_ledger_atomic_sandbox -v
 
+      - name: Golden Smart Dump real CLI roundtrip and restore
+        run: python3 -m unittest modules.smart_dump.test_ledger_golden_dump_runtime -v
+
       - name: Final Binary Fix fail-closed verification (no auto-apply)
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m unittest modules.smart_dump.test_executor_bridge modules.smart_dump.test_map_guard modules.smart_dump.test_binary_fix_recovery modules.smart_dump.test_ledger_recovery_e2e modules.smart_dump.test_ledger_atomic_sandbox -v
+          python3 -m unittest modules.smart_dump.test_executor_bridge modules.smart_dump.test_map_guard modules.smart_dump.test_binary_fix_recovery modules.smart_dump.test_ledger_recovery_e2e modules.smart_dump.test_ledger_atomic_sandbox modules.smart_dump.test_ledger_golden_dump_runtime -v
           python3 -m compileall -q modules/smart_dump
           if ! git diff --exit-code -- .; then
             echo 'Binary Fix gate rejected: verification modified tracked files' >&2
