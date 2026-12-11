@@ -12,7 +12,34 @@ ROUTES = {"ledger": "Ledger", "hub": "CYBRA Hub", "ads": "Дошка оголо�
           "taxi": "CYBRA Taxi", "chat": "CYBRA Chat", "clip": "CYBRA Clip",
           "delivery": "Доставка", "contracts": "Контракти"}
 
-def build(output: Path, *, revision: str, portal: str = "private") -> dict:
+def ledger_panel(status_path: Path | None) -> str:
+    """Render a read-only snapshot; never claim a live API connection."""
+    state, count = "unavailable", 0
+    if status_path is not None:
+        try:
+            path = Path(status_path)
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("status unavailable")
+            status = json.loads(path.read_text(encoding="utf-8"))
+            if (status.get("module") == "ledger"
+                    and status.get("state") == "local_integrity_verified"
+                    and type(status.get("files_verified")) is int
+                    and status["files_verified"] >= 0
+                    and status.get("physical_media_verified") is False
+                    and status.get("production_api_verified") is False
+                    and status.get("operations_enabled") is False):
+                state, count = "local_integrity_verified", status["files_verified"]
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+    if state == "local_integrity_verified":
+        return ("Локальна цілісність Golden Smart Dump підтверджена. "
+                "Перевірено файлів: " + str(count) + ". "
+                "Фізичні SD/USB та production API не перевірені. Операції вимкнено.")
+    return "Ledger: статус сховища недоступний. Операції вимкнено."
+
+
+def build(output: Path, *, revision: str, portal: str = "private",
+          ledger_status: Path | None = None) -> dict:
     if portal not in ("private", "board"):
         raise ValueError("unsupported portal")
     if not revision or not all(c in "0123456789abcdef" for c in revision.lower()) or len(revision) < 7:
@@ -27,7 +54,7 @@ def build(output: Path, *, revision: str, portal: str = "private") -> dict:
         links = [(label, "#" + key) for key, label in ROUTES.items()]
         links.append(("Дошка (окремий сайт)", "../board/"))
         descriptions = {
-            "ledger": "Режим перегляду. Реальні операції вимкнено. Статус API: не підключено",
+            "ledger": html.escape(ledger_panel(ledger_status)),
             "hub": "Інтеграція GitHub — у розробці. Статус перевірок наведено нижче, якщо надані докази.",
             "ads": "Перейти до дошки CYBRA: <a href='../board/'>Дошка оголошень</a>.",
             "taxi": "Замовлення поїздок недоступне: API не підключено.",
@@ -66,5 +93,5 @@ if __name__ == "__main__":
     ap.add_argument("--output", required=True, type=Path)
     ap.add_argument("--revision", required=True)
     ap.add_argument("--portal", choices=["private", "board"], required=True)
-    args = ap.parse_args()
-    print(json.dumps(build(args.output, revision=args.revision, portal=args.portal), ensure_ascii=False))
+    ap.add_argument("--ledger-status", type=Path, help="read-only JSON status exported by Ledger runtime")\n    args = ap.parse_args()
+    print(json.dumps(build(args.output, revision=args.revision, portal=args.portal, ledger_status=args.ledger_status), ensure_ascii=False))
