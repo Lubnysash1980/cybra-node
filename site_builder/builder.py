@@ -35,7 +35,7 @@ def ledger_panel(status_path: Path | None) -> str:
         return ("Локальна цілісність Golden Smart Dump підтверджена. "
                 "Перевірено файлів: " + str(count) + ". "
                 "Фізичні SD/USB та production API не перевірені. Операції вимкнено.")
-    return "Ledger: статус сховища недоступний. Операції вимкнено."
+    return "Ledger: статус сховища недоступний. Статус API: не підключено. Операції вимкнено."
 
 
 def build(output: Path, *, revision: str, portal: str = "private",
