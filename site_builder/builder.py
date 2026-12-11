@@ -63,9 +63,22 @@ def build(output: Path, *, revision: str, portal: str = "private",
             "delivery": "Оформлення доставки недоступне: перевізники не підключені.",
             "contracts": "Підписання контрактів недоступне: сервіс не підключено.",
         }
+        ledger_features = (
+            ("Сховище на пристрої", "Локальне зберігання; керування через сайт ще не підключено."),
+            ("SD-карта", "Фізичний носій не перевірений; доступ через сайт вимкнено."),
+            ("USB / флешнакопичувач", "Фізичний носій не перевірений; доступ через сайт вимкнено."),
+            ("Ledger Pool", "Пул не підключений; залишки та операції недоступні."),
+            ("QR-оплата", "Платіжний провайдер не підключений; платежі вимкнено."),
+            ("Утримання коштів", "UAH / USD / EUR: escrow та банківські рахунки не підключені; кошти не приймаються."),
+            ("Golden Smart Dump", "Перевірка локальної цілісності доступна через статус вище."),
+        )
+        ledger_feature_html = '<div aria-label="Модулі Ledger"><h3>Функції Ledger</h3><ul>' + "".join(
+            '<li><strong>' + html.escape(name) + '</strong>: ' + html.escape(detail) + '</li>'
+            for name, detail in ledger_features
+        ) + '</ul></div>'
         sections = "".join(
             '<section id="' + key + '"><h2>' + html.escape(label) +
-            '</h2><p>' + descriptions[key] + '</p></section>'
+            '</h2><p>' + descriptions[key] + '</p>' + (ledger_feature_html if key == 'ledger' else '') + '</section>'
             for key, label in ROUTES.items()
         )
     else:
@@ -93,5 +106,6 @@ if __name__ == "__main__":
     ap.add_argument("--output", required=True, type=Path)
     ap.add_argument("--revision", required=True)
     ap.add_argument("--portal", choices=["private", "board"], required=True)
-    ap.add_argument("--ledger-status", type=Path, help="read-only JSON status exported by Ledger runtime")\n    args = ap.parse_args()
+    ap.add_argument("--ledger-status", type=Path, help="read-only JSON status exported by Ledger runtime")
+    args = ap.parse_args()
     print(json.dumps(build(args.output, revision=args.revision, portal=args.portal, ledger_status=args.ledger_status), ensure_ascii=False))
