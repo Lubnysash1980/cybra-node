@@ -11,8 +11,12 @@ Integration branch: `feat/ledger-mapping-ci-sync-20261214`
 | 3. Independent verification | `ledger/base/verify_ledger_db.py` | Read-only database verifier |
 | 4. Integrity + synchronization | `ledger/base/sync_ledger_mapping.py` | Runs test, real CLI, verifier, SQLite integrity and SHA-256 |
 | 5. CI for PR and main | `.github/workflows/ledger-mapping-sync.yml` | Invokes layer 4 on PR and push to main |
+| 6. Multiprocessing test | `ledger/base/test_ledger_multiprocessing.py` | Four-process SQLite stress, mandatory in the mapping gate |
+| 7. Multiprocessing verifier | `ledger/base/verify_ledger_multiprocessing.py` | Independent read-only integrity verification invoked by the stress test |
 
 Run from repository root: `python ledger/base/sync_ledger_mapping.py`.
+
+The numbered table is the executable path inventory. The gate must read this table, reject missing/duplicate/invalid rows or absent files, execute the mapped base tests, real CLI, independent verifier and multiprocessing test, and report the mapping SHA-256. This is a base implementation gate, not proof of all 50 acceptance scenarios.
 
 **Merge rule:** only merge after CI success on the PR head; after merge, verify the new `main` commit's CI run. PR success is not proof that the post-merge main run succeeded.
 
@@ -29,7 +33,7 @@ Run from repository root: `python ledger/base/sync_ledger_mapping.py`.
 ## Execution queue — ordered, no duplicate scripts
 1. **ACTIVE — multiprocessing:** `ledger/base/test_ledger_multiprocessing.py` through `.github/workflows/ledger-cross-platform.yml`; verify Linux/Windows/macOS runs, repair failures, then extend with funded simultaneous transfers and idempotency under contention.
 2. **NEXT — PR #55 CI gate:** `ledger/base/sync_ledger_mapping.py`, `ledger/base/integrate_ledger_platforms.py`, `.github/workflows/ledger-mapping-sync.yml`; merge only after successful PR checks; verify CI again on the actual main SHA.
-3. **STORAGE PR CI PASSED — PR #54:** existing `ledger/base/ledger_storage.py`, `test_ledger_storage.py`, `verify_ledger_storage.py`; corruption error contract repaired, local storage tests and PR storage workflow passed. Main merge and post-merge integration still pending.
+3. **STORAGE PR CI PASSED — PR #54:** existing `ledger/base/ledger_storage.py`, `test_ledger_storage.py`, `verify_ledger_storage.py`; corruption error contract repaired, local storage tests and PR storage workflow passed. Merged into main at `d21c74e25d0e8e8884edfbe71687fbe1b49b1b81`; [storage CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49342685604) and [Node CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49342685554) passed. Integration with PR #55 remains pending.
 4. **PENDING — native platforms:** Android/Termux and iOS device/build validation, with Windows checks in existing matrix. macOS CI is not an iOS test.
 5. **BLOCKED — Golden Smart Dump:** only after verified storage restore and integrity on main.
 
@@ -37,11 +41,11 @@ Every queue item must record its exact path, PR, commit SHA, workflow run and pa
 
 ## Automated integrity CI
 - Workflow: `.github/workflows/ledger-cross-platform.yml`
-- Actual trigger at audited revision `04b8ed7ef0fcfe335fb3add8131ace231d26423f`: manual `workflow_dispatch` only. PR, main-push and scheduled triggers are pending implementation and verification; do not count them as active.
+- Triggers implemented on PR #55 at `f1577e4467becac4fa1dd11491d06d06d265ac74`: manual, relevant PR/main changes, daily 02:17 UTC. Actual matrix results and activation on main remain pending.
 - Platform matrix: Linux, Windows, macOS; runs `ledger/base/integrate_ledger_platforms.py` and `ledger/base/test_ledger_multiprocessing.py`.
 - Integration entrypoint invokes `ledger/base/sync_ledger_mapping.py`, which runs unit tests, real CLI, independent verifier and SQLite integrity check.
 - A failed command fails its job; only mark main verified after checking all matrix jobs and their exact commit SHA.
-- No scheduled trigger is configured at the audited revision. Even after scheduling is implemented, desktop checks cannot prove Android or iOS runtime integrity.
+- Scheduling activates only after the workflow reaches the default branch. Desktop checks cannot prove Android or iOS runtime integrity.
 
 ## Canonical acceptance inventory and evidence (2026-12-14)
 
