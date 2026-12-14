@@ -1,0 +1,26 @@
+name: Ledger cross-platform integration
+on:
+  pull_request:
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-cross-platform.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-cross-platform.yml'
+jobs:
+  ledger-platform-integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source mapping, tests, real CLI, verifier, snapshot and integrity
+        run: python ledger/base/integrate_ledger_platforms.py
