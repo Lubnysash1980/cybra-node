@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        if: runner.os != 'Windows'
         with:
           sparse-checkout: |
             ledger/base
@@ -33,5 +34,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Extract only mapped Ledger sources on Windows
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import io, os, pathlib, tarfile, urllib.request
+          url = os.environ["GITHUB_API_URL"] + "/repos/" + os.environ["GITHUB_REPOSITORY"] + "/tarball/" + os.environ["GITHUB_SHA"]
+          request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+          with urllib.request.urlopen(request, timeout=120) as response:
+              with tarfile.open(fileobj=io.BytesIO(response.read()), mode="r:gz") as archive:
+                  for member in archive:
+                      parts = pathlib.PurePosixPath(member.name).parts[1:]
+                      if not parts:
+                          continue
+                      relative = "/".join(parts)
+                      if not (relative.startswith("ledger/base/") or relative in (".github/workflows/ledger-cross-platform.yml", ".github/workflows/ledger-mapping-sync.yml")):
+                          continue
+                      if any(p in ("..", ".") or ":" in p or "\\" in p for p in parts):
+                          raise RuntimeError("Unsafe source path")
+                      if member.isdir():
+                          continue
+                      if not member.isfile():
+                          raise RuntimeError("Unexpected source type")
+                      target = pathlib.Path(*parts)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.extractfile(member).read())
       - name: Verify mapping, tests, real CLI, multiprocessing, verifier, snapshot and integrity
         run: python ledger/base/integrate_ledger_platforms.py
