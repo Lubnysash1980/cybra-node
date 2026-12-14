@@ -1,4 +1,6 @@
 import importlib.util
+from contextlib import closing
+import concurrent.futures
 import sqlite3
 import tempfile
 import unittest
@@ -54,7 +56,63 @@ class LedgerBaseTests(unittest.TestCase):
     def test_clean_empty_database(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"empty.sqlite3"
-            with ledger.connect(p) as db:ledger.initialize(db)
+            with closing(ledger.connect(p)) as db:ledger.initialize(db)
             self.assertEqual(verifier.verify(p)["status"],"verified")
+
+class LedgerInitTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / "init.sqlite3"
+
+    def test_first_and_repeat_start_preserves_data(self):
+        with closing(ledger.connect(self.path)) as db:
+            ledger.initialize(db)
+            ledger.create_account(db, "alice", "UAH")
+            ledger.initialize(db)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT account_id,currency FROM accounts").fetchall(), [("alice","UAH")])
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
+    def test_partial_schema_rejected_without_modification(self):
+        with closing(ledger.connect(self.path)) as db:
+            db.execute("CREATE TABLE accounts (account_id TEXT)")
+            db.commit()
+            before = db.execute("SELECT name,sql FROM sqlite_master ORDER BY name").fetchall()
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                ledger.initialize(db)
+            self.assertEqual(db.execute("SELECT name,sql FROM sqlite_master ORDER BY name").fetchall(), before)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
+        self.assertEqual(verifier.verify(self.path)["status"], "failed")
+
+    def test_unsupported_version_rejected(self):
+        with closing(ledger.connect(self.path)) as db:
+            db.execute("PRAGMA user_version = 99")
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                ledger.initialize(db)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 99)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0], 0)
+
+    def test_legacy_complete_schema_migration(self):
+        with closing(ledger.connect(self.path)) as db:
+            db.executescript(ledger.SCHEMA)
+            ledger.create_account(db, "old", "EUR")
+            ledger.initialize(db)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT account_id FROM accounts").fetchone()[0], "old")
+
+    def test_concurrent_startup(self):
+        def start(_):
+            with closing(ledger.connect(self.path)) as db:
+                ledger.initialize(db)
+                return db.execute("PRAGMA user_version").fetchone()[0]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as workers:
+            self.assertEqual(list(workers.map(start, range(8))), [1]*8)
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
+    def test_missing_parent_rejected(self):
+        with self.assertRaisesRegex(ValueError, "parent directory"):
+            ledger.connect(self.path / "absent" / "ledger.sqlite3")
+        self.assertFalse(self.path.exists())
 
 if __name__=="__main__":unittest.main()

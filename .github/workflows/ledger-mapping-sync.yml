@@ -1,0 +1,28 @@
+name: Ledger mapping sync and integrity
+on:
+  pull_request:
+    paths:
+      - 'ledger/base/**'
+      - 'modules/module_500_neuro/**'
+      - 'modules/smart_dump/**'
+      - '.github/workflows/ledger-mapping-sync.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ledger/base/**'
+      - 'modules/module_500_neuro/**'
+      - 'modules/smart_dump/**'
+      - '.github/workflows/ledger-mapping-sync.yml'
+jobs:
+  ledger-mapping-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tests, real script, independent verification and integrity
+        run: python ledger/base/sync_ledger_mapping.py
+      - name: Original NEURO and Binary Fix isolated integration gate
+        run: python ledger/base/verify_autofix.py

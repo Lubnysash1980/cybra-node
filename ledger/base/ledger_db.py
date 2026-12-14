@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """CYBRA Ledger V1 local durable database. No network or payment execution."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import sqlite3
 import sys
+import time
 from pathlib import Path
 
 SCHEMA = """
@@ -34,14 +36,64 @@ def connect(path):
     if not p.parent.is_dir():
         raise ValueError("Database parent directory does not exist")
     db = sqlite3.connect(str(p), timeout=20)
-    db.execute("PRAGMA foreign_keys=ON")
-    db.execute("PRAGMA busy_timeout=20000")
-    db.execute("PRAGMA journal_mode=WAL")
-    return db
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=20000")
+        deadline = time.monotonic() + 20
+        # Concurrent first-open may return SQLITE_BUSY immediately when
+        # negotiating the persistent WAL journal mode.
+        while True:
+            try:
+                mode = db.execute("PRAGMA journal_mode").fetchone()[0]
+                if mode.lower() == "wal":
+                    break
+                if db.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() == "wal":
+                    break
+                raise sqlite3.OperationalError("WAL journal mode unavailable")
+            except sqlite3.OperationalError as exc:
+                code = getattr(exc, "sqlite_errorcode", 0) & 255
+                if code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
+        return db
+    except BaseException:
+        db.close()
+        raise
+
+SCHEMA_VERSION = 1
+SCHEMA_OBJECTS = {"accounts", "entries", "events", "entries_account", "entries_event"}
+
+def _schema_objects(db):
+    return {name: (kind, " ".join(sql.split()))
+            for name, kind, sql in db.execute(
+                "SELECT name,type,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL")}
 
 def initialize(db):
-    db.executescript(SCHEMA)
-    db.commit()
+    """Atomic, repeatable initialization; refuse incomplete or incompatible state."""
+    with closing(sqlite3.connect(":memory:")) as expected:
+        expected.executescript(SCHEMA)
+        contract = _schema_objects(expected)
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (0, SCHEMA_VERSION):
+            raise ValueError("Unsupported Ledger schema version")
+        actual = _schema_objects(db)
+        if not actual and version == 0:
+            for statement in SCHEMA.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+        elif set(actual) != SCHEMA_OBJECTS or actual != contract:
+            raise ValueError("Incomplete or incompatible Ledger schema; restore from verified backup")
+        if _schema_objects(db) != contract:
+            raise ValueError("Ledger schema verification failed")
+        if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute("PRAGMA foreign_key_check").fetchall():
+            raise ValueError("Ledger database integrity failed")
+        db.execute("PRAGMA user_version = 1")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
 
 def create_account(db, account_id, currency):
     if not account_id or not currency:
@@ -108,7 +160,7 @@ def main():
     bal=sub.add_parser("balance");bal.add_argument("account")
     sub.add_parser("audit")
     args=parser.parse_args()
-    with connect(args.database) as db:
+    with closing(connect(args.database)) as db:
         if args.command=="init":initialize(db);result={"status":"initialized"}
         elif args.command=="account":create_account(db,args.id,args.currency);result={"status":"created"}
         elif args.command=="transfer":result={"status":transfer(db,args.event,args.from_account,args.to_account,args.amount)}
