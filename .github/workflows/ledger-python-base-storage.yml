@@ -1,0 +1,34 @@
+name: Ledger Python Base and Storage
+on:
+  pull_request:
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-python-base-storage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-python-base-storage.yml'
+jobs:
+  ledger-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python regression tests for base and storage
+        run: python -m unittest discover -s ledger/base -p 'test_*.py' -v
+      - name: Independent base and storage smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          python ledger/base/ledger_db.py "$tmp/ledger.sqlite3" init
+          python ledger/base/verify_ledger_db.py "$tmp/ledger.sqlite3"
+          python ledger/base/ledger_storage.py snapshot "$tmp/ledger.sqlite3" "$tmp/snapshot.sqlite3"
+          python ledger/base/verify_ledger_storage.py "$tmp/snapshot.sqlite3"
+          python ledger/base/ledger_storage.py restore "$tmp/snapshot.sqlite3" "$tmp/restored.sqlite3"
+          python ledger/base/verify_ledger_db.py "$tmp/restored.sqlite3"
