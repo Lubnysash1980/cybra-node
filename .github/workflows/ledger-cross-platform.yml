@@ -28,11 +28,10 @@ jobs:
           sparse-checkout: |
             ledger/base
             .github/workflows/ledger-cross-platform.yml
+            .github/workflows/ledger-mapping-sync.yml
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify source mapping, tests, real CLI, verifier, snapshot and integrity
+      - name: Verify mapping, tests, real CLI, multiprocessing, verifier, snapshot and integrity
         run: python ledger/base/integrate_ledger_platforms.py
-      - name: Multiprocessing SQLite integrity stress
-        run: python ledger/base/test_ledger_multiprocessing.py
