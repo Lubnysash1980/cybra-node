@@ -25,3 +25,12 @@ Run from repository root: `python ledger/base/sync_ledger_mapping.py`.
 - CI execution: `.github/workflows/ledger-cross-platform.yml`, step `Multiprocessing SQLite integrity stress`
 - Current test: 4 processes; 16 concurrent account creations; 16 concurrent unfunded transfers must all be rejected; independent verifier and zero event/entry assertion.
 - Not yet covered: funded concurrent transfer contention and exactly-once successful settlement. Do not claim that full financial concurrency is proven.
+
+## Execution queue — ordered, no duplicate scripts
+1. **ACTIVE — multiprocessing:** `ledger/base/test_ledger_multiprocessing.py` through `.github/workflows/ledger-cross-platform.yml`; verify Linux/Windows/macOS runs, repair failures, then extend with funded simultaneous transfers and idempotency under contention.
+2. **NEXT — PR #55 CI gate:** `ledger/base/sync_ledger_mapping.py`, `ledger/base/integrate_ledger_platforms.py`, `.github/workflows/ledger-mapping-sync.yml`; merge only after successful PR checks; verify CI again on the actual main SHA.
+3. **NEXT — storage PR #54:** reconcile existing `ledger/base/ledger_storage.py`, `test_ledger_storage.py`, `verify_ledger_storage.py`; no duplicate storage scripts; test snapshot, restore, SHA-256 and corrupted backup rejection.
+4. **PENDING — native platforms:** Android/Termux and iOS device/build validation, with Windows checks in existing matrix. macOS CI is not an iOS test.
+5. **BLOCKED — Golden Smart Dump:** only after verified storage restore and integrity on main.
+
+Every queue item must record its exact path, PR, commit SHA, workflow run and pass/fail outcome before marked complete.
