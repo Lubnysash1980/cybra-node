@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""CYBRA Ledger V1 local durable database. No network or payment execution."""
+import argparse
+import hashlib
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS accounts (
+  account_id TEXT PRIMARY KEY NOT NULL CHECK(length(account_id)>0),
+  currency TEXT NOT NULL CHECK(length(currency)>0),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS entries (
+  entry_id TEXT PRIMARY KEY NOT NULL CHECK(length(entry_id)>0),
+  account_id TEXT NOT NULL REFERENCES accounts(account_id),
+  amount_minor INTEGER NOT NULL CHECK(amount_minor != 0),
+  event_id TEXT NOT NULL CHECK(length(event_id)>0),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS entries_account ON entries(account_id);
+CREATE INDEX IF NOT EXISTS entries_event ON entries(event_id);
+CREATE TABLE IF NOT EXISTS events (
+  event_id TEXT PRIMARY KEY,
+  digest TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+def connect(path):
+    p = Path(path)
+    if not p.parent.is_dir():
+        raise ValueError("Database parent directory does not exist")
+    db = sqlite3.connect(str(p), timeout=20)
+    db.execute("PRAGMA foreign_keys=ON")
+    db.execute("PRAGMA busy_timeout=20000")
+    db.execute("PRAGMA journal_mode=WAL")
+    return db
+
+def initialize(db):
+    db.executescript(SCHEMA)
+    db.commit()
+
+def create_account(db, account_id, currency):
+    if not account_id or not currency:
+        raise ValueError("Account and currency are required")
+    with db:
+        db.execute("INSERT INTO accounts(account_id,currency) VALUES (?,?)", (account_id,currency))
+
+def transfer(db, event_id, debit_id, credit_id, amount_minor):
+    if not event_id or not debit_id or not credit_id or debit_id == credit_id:
+        raise ValueError("Distinct accounts and event id required")
+    if type(amount_minor) is not int or amount_minor <= 0 or amount_minor > 9223372036854775807:
+        raise ValueError("Positive integer amount in minor units required")
+    payload = json.dumps([event_id,debit_id,credit_id,amount_minor],separators=(',',':'))
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        previous = db.execute("SELECT digest FROM events WHERE event_id=?", (event_id,)).fetchone()
+        if previous:
+            if previous[0] != digest:
+                raise ValueError("Conflicting event id")
+            db.rollback()
+            return "already_applied"
+        accounts = db.execute("SELECT account_id,currency FROM accounts WHERE account_id IN (?,?)",(debit_id,credit_id)).fetchall()
+        if len(accounts)!=2 or accounts[0][1]!=accounts[1][1]:
+            raise ValueError("Accounts missing or currencies differ")
+        current = db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE account_id=?",(debit_id,)).fetchone()[0]
+        if current < amount_minor:
+            raise ValueError("Insufficient balance")
+        db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)",(event_id,digest))
+        db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id) VALUES (?,?,?,?)",[
+            (event_id+':debit',debit_id,-amount_minor,event_id),
+            (event_id+':credit',credit_id,amount_minor,event_id)
+        ])
+        db.commit()
+        return "applied"
+    except BaseException:
+        db.rollback()
+        raise
+
+def balance(db, account_id):
+    return db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE account_id=?",(account_id,)).fetchone()[0]
+
+def audit(db):
+    invalid = db.execute("""
+    SELECT event_id FROM entries GROUP BY event_id
+    HAVING COUNT(*)!=2 OR SUM(amount_minor)!=0
+    OR SUM(CASE WHEN amount_minor>0 THEN 1 ELSE 0 END)!=1
+    """).fetchall()
+    orphan = db.execute("SELECT COUNT(*) FROM events WHERE event_id NOT IN (SELECT event_id FROM entries)").fetchone()[0]
+    foreign = db.execute("PRAGMA foreign_key_check").fetchall()
+    integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+    return {"status":"verified" if not invalid and not orphan and not foreign and integrity=="ok" else "failed",
+            "sqlite_integrity":integrity,"invalid_events":len(invalid),"orphan_events":orphan,"foreign_key_errors":len(foreign),
+            "accounts":db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],
+            "events":db.execute("SELECT COUNT(*) FROM events").fetchone()[0]}
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("database")
+    sub=parser.add_subparsers(dest="command",required=True)
+    sub.add_parser("init")
+    account=sub.add_parser("account");account.add_argument("id");account.add_argument("currency")
+    txn=sub.add_parser("transfer");txn.add_argument("event");txn.add_argument("from_account");txn.add_argument("to_account");txn.add_argument("amount",type=int)
+    bal=sub.add_parser("balance");bal.add_argument("account")
+    sub.add_parser("audit")
+    args=parser.parse_args()
+    with connect(args.database) as db:
+        if args.command=="init":initialize(db);result={"status":"initialized"}
+        elif args.command=="account":create_account(db,args.id,args.currency);result={"status":"created"}
+        elif args.command=="transfer":result={"status":transfer(db,args.event,args.from_account,args.to_account,args.amount)}
+        elif args.command=="balance":result={"account":args.account,"balance_minor":balance(db,args.account)}
+        else:result=audit(db)
+    print(json.dumps(result,sort_keys=True))
+
+if __name__=="__main__":
+    try:main()
+    except (sqlite3.Error,ValueError) as exc:
+        print(json.dumps({"status":"error","reason":str(exc)}),file=sys.stderr)
+        sys.exit(1)
