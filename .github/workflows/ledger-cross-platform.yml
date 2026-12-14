@@ -1,6 +1,19 @@
 name: Ledger cross-platform integration
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-cross-platform.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ledger/base/**'
+      - '.github/workflows/ledger-cross-platform.yml'
+  schedule:
+    - cron: '17 2 * * *'
+permissions:
+  contents: read
 jobs:
   ledger-platform-integration:
     strategy:
