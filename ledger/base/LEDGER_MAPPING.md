@@ -34,3 +34,11 @@ Run from repository root: `python ledger/base/sync_ledger_mapping.py`.
 5. **BLOCKED — Golden Smart Dump:** only after verified storage restore and integrity on main.
 
 Every queue item must record its exact path, PR, commit SHA, workflow run and pass/fail outcome before marked complete.
+
+## Automated integrity CI
+- Workflow: `.github/workflows/ledger-cross-platform.yml`
+- Triggers: PR changes, pushes to `main`, manual `workflow_dispatch`, and daily scheduled run at **02:17 UTC** on the repository default branch (GitHub Actions scheduling may be delayed).
+- Platform matrix: Linux, Windows, macOS; runs `ledger/base/integrate_ledger_platforms.py` and `ledger/base/test_ledger_multiprocessing.py`.
+- Integration entrypoint invokes `ledger/base/sync_ledger_mapping.py`, which runs unit tests, real CLI, independent verifier and SQLite integrity check.
+- A failed command fails its job; only mark main verified after checking all matrix jobs and their exact commit SHA.
+- Scheduled jobs do not run until this workflow is merged into the default branch. Scheduled checks cannot prove Android or iOS runtime integrity.
