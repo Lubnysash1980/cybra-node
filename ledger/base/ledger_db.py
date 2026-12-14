@@ -6,6 +6,7 @@ import hashlib
 import json
 import sqlite3
 import sys
+import time
 from pathlib import Path
 
 SCHEMA = """
@@ -35,10 +36,29 @@ def connect(path):
     if not p.parent.is_dir():
         raise ValueError("Database parent directory does not exist")
     db = sqlite3.connect(str(p), timeout=20)
-    db.execute("PRAGMA foreign_keys=ON")
-    db.execute("PRAGMA busy_timeout=20000")
-    db.execute("PRAGMA journal_mode=WAL")
-    return db
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=20000")
+        deadline = time.monotonic() + 20
+        # Concurrent first-open may return SQLITE_BUSY immediately when
+        # negotiating the persistent WAL journal mode.
+        while True:
+            try:
+                mode = db.execute("PRAGMA journal_mode").fetchone()[0]
+                if mode.lower() == "wal":
+                    break
+                if db.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() == "wal":
+                    break
+                raise sqlite3.OperationalError("WAL journal mode unavailable")
+            except sqlite3.OperationalError as exc:
+                code = getattr(exc, "sqlite_errorcode", 0) & 255
+                if code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 SCHEMA_VERSION = 1
 SCHEMA_OBJECTS = {"accounts", "entries", "events", "entries_account", "entries_event"}
