@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from contextlib import closing
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "ledger" / "base"
@@ -42,10 +43,10 @@ def main():
         assert_status(run(FILES["verifier"], db), "verified")
         # WAL-safe SQLite backup, then verify the isolated snapshot.
         backup = Path(tmp) / "snapshot.sqlite3"
-        with sqlite3.connect(db) as src, sqlite3.connect(backup) as dst:
+        with closing(sqlite3.connect(db)) as src, closing(sqlite3.connect(backup)) as dst:
             src.backup(dst)
         assert_status(run(FILES["verifier"], backup), "verified")
-        with sqlite3.connect(backup) as check:
+        with closing(sqlite3.connect(backup)) as check:
             if check.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("Snapshot integrity failed")
             if check.execute("PRAGMA foreign_key_check").fetchall():
