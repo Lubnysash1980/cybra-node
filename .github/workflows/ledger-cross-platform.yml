@@ -9,6 +9,9 @@ on:
     paths:
       - 'ledger/base/**'
       - '.github/workflows/ledger-cross-platform.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
 jobs:
   ledger-platform-integration:
     strategy:
