@@ -91,3 +91,20 @@ This path mapping is the active SQLite implementation queue, not a replacement f
 - Local independent Linux execution: 5/5 storage tests passed on copies with Git blob SHA matching all three repository files: snapshot/restore and SHA-256, corruption rejection, no overwrite, WAL committed records, invalid paths.
 - [Ledger Python Base and Storage CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49341733893): success on fix revision. [Node CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49341734094) was in progress at evidence capture. Neither PR merge nor main CI is established by this result.
 - Physical media, cross-platform checks, trusted Golden Smart Dump and production recovery remain unverified.
+
+
+## AutoFix reference case — PR #55 / Windows SQLite (2026-12-14)
+
+Case ID: AF-PR55-WIN32 (operational example, not a new acceptance scenario).
+Classification: human/assistant-directed repair with automated CI verification; reference workflow for future autonomous repair, NOT evidence of autonomous NEURO patching.
+
+1. Detect: head `78c948c8ebdc15118f5db0e35ddc73ec21fd1c50`, [failed cross-platform run](https://github.com/Lubnysash1980/cybra-node/actions/runs/49403183941/job/152058266551), Windows command `python ledger/base/integrate_ledger_platforms.py`; WinError 32 on temporary ledger.sqlite3 cleanup. Linux/macOS passed.
+2. Diagnose: SQLite connection context managers commit/rollback but do not close handles. Preserve failing revision and logs; no verified pre-repair binary snapshot or automatic rollback was demonstrated in this case.
+3. Repair: [b7dbfb5](https://github.com/Lubnysash1980/cybra-node/commit/b7dbfb503bdab01207c33fa8eee8e17722065c3a) explicitly closes source, destination and verification connections using contextlib.closing; existing tests unchanged.
+4. Verify exact repaired head: [cross-platform](https://github.com/Lubnysash1980/cybra-node/actions/runs/49403687682), [mapping and isolated AutoFix](https://github.com/Lubnysash1980/cybra-node/actions/runs/49403687883), [base/storage](https://github.com/Lubnysash1980/cybra-node/actions/runs/49403687655), [Node](https://github.com/Lubnysash1980/cybra-node/actions/runs/49403687569) — all four successful.
+5. Integrate: [PR #55](https://github.com/Lubnysash1980/cybra-node/pull/55) merged at `31e0c2a175abeb9115e694ea3a1d7baee3f0192c`. Main CI must be checked independently; PR evidence alone does not close acceptance.
+6. Reuse: `ledger/base/verify_autofix.py` invokes original NEURO classification and Binary Fix verification in an isolated fixture; `.github/workflows/ledger-mapping-sync.yml` executes it. For autonomous execution, require authorized real target scope, trusted pre-repair snapshot, actual NEURO patch/approval, original regression and independent verification, rollback on failure, same-head CI and Main verification. Continue independent mapped work during CI. Never claim autonomous repair or Golden Smart Dump from this example.
+
+Main CI evidence at documentation capture: Ledger cross-platform integration: queued (run 49404410356); Node.js CI: success (run 49404410357); Ledger Python Base and Storage: success (run 49404410347); Ledger mapping sync and integrity: success (run 49404410345).
+
+Companion mapping: [modules/smart_dump/BINARY_FIX_METHOD.md](https://github.com/Lubnysash1980/cybra-node/blob/main/modules/smart_dump/BINARY_FIX_METHOD.md).
