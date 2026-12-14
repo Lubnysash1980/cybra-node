@@ -39,6 +39,19 @@ The numbered table is the executable path inventory. The gate must read this tab
 - After required tests and independent verification pass on the same head, integrate into main; execute the main-specific verification and regression checks on the actual merge SHA. Diagnose failures and repeat before marking that item complete. No Golden Smart Dump or live readiness claim before all mandatory gates pass.
 - This is an execution policy, not proof of a running autonomous agent or all 50 acceptance scenarios being implemented.
 
+## Mandatory Fix Binary Smart Dump / NEURO error-repair gate
+
+For every failed mapped test, real script, independent verifier, multiprocessing check, integration or Main regression:
+
+1. Record the original mapping scenario ID, failing command, exact commit SHA, workflow/run/job, sanitized error and reproducible evidence in the existing mapping/error journal.
+2. Route the diagnosis and repair through the existing licensed **Fix Binary Smart Dump** module and its NEURO component. Locate and verify their actual source, license, version and callable interface before invocation; do not create a duplicate repair module or substitute a mock and report it as real execution.
+3. Preserve a verified pre-repair snapshot; diagnose the cause, apply the smallest corrective patch on an isolated branch, and verify the binary dump manifest, SHA-256 and restore integrity. Never copy wallet keys, credentials or financial data into diagnostic artifacts.
+4. Execute the original failing test, the real script, adjacent independent verification layers and multiprocessing checks again. Record before/after evidence and exact revision. If repair fails, preserve the failure, roll back the isolated patch safely and retry diagnosis; never weaken a test to force a pass.
+5. Integrate into Main only after all required checks on the same head are green. Verify the actual Main revision with its verification scripts. Continue independent mapped tasks while CI is running.
+6. A module invocation alone does not close a scenario. Missing/unavailable Fix Binary Smart Dump or NEURO integration must be recorded as a blocker, not a successful repair. Golden Smart Dump remains gated on full verified acceptance.
+
+Status: mandatory policy added per owner instruction; the licensed module's concrete NEURO interface and automatic invocation from the Ledger pipeline are not yet verified.
+
 ## Execution queue — ordered, no duplicate scripts
 1. **ACTIVE — multiprocessing:** `ledger/base/test_ledger_multiprocessing.py` through `.github/workflows/ledger-cross-platform.yml`; verify Linux/Windows/macOS runs, repair failures, then extend with funded simultaneous transfers and idempotency under contention.
 2. **NEXT — PR #55 CI gate:** `ledger/base/sync_ledger_mapping.py`, `ledger/base/integrate_ledger_platforms.py`, `.github/workflows/ledger-mapping-sync.yml`; merge only after successful PR checks; verify CI again on the actual main SHA.
