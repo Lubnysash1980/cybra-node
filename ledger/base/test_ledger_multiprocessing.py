@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Multiprocess SQLite Ledger stress: parallel account creation and failed unfunded transfers."""
+"""Multiprocess SQLite Ledger stress: parallel account creation, unfunded rejection and funded contention."""
 import json
 from contextlib import closing
 import multiprocessing as mp
@@ -39,7 +39,7 @@ def main():
         ctx = mp.get_context("spawn")
         with ctx.Pool(processes=4) as pool:
             created = pool.map(worker, [(database, "account", i) for i in range(16)])
-            rejected = pool.map(worker, [(database, "transfer", i) for i in range(16)])
+            rejected = pool.map(worker, [(database, "unfunded", i) for i in range(16)])
         if any(code != 0 for code, _, _ in created):
             raise RuntimeError("Concurrent account creation failed")
         if any(code == 0 for code, _, _ in rejected):
