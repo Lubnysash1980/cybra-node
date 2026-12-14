@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """SQLite backup/restore for CYBRA Ledger. Exclusive publication, no overwrite."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -53,9 +54,14 @@ def snapshot(source,destination):
 def restore(source,destination):
     src,dst=_validate(source,destination)
     # Independent SQLite consistency check before copying.
-    with sqlite3.connect(f"file:{src.as_posix()}?mode=ro",uri=True) as check:
-        if check.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
-            raise ValueError("Source SQLite integrity failed")
+    try:
+        with closing(sqlite3.connect(src.as_uri()+"?mode=ro",uri=True)) as check:
+            if check.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
+                raise ValueError("Source SQLite integrity failed")
+            if check.execute("PRAGMA foreign_key_check").fetchall():
+                raise ValueError("Source SQLite foreign key integrity failed")
+    except sqlite3.DatabaseError as exc:
+        raise ValueError("Source SQLite integrity failed") from exc
     fd,tmp=tempfile.mkstemp(prefix=".cybra-restore-",suffix=".sqlite3",dir=dst.parent)
     staging=Path(tmp)
     try:
