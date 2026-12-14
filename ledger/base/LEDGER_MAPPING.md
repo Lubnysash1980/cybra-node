@@ -29,7 +29,7 @@ Run from repository root: `python ledger/base/sync_ledger_mapping.py`.
 ## Execution queue — ordered, no duplicate scripts
 1. **ACTIVE — multiprocessing:** `ledger/base/test_ledger_multiprocessing.py` through `.github/workflows/ledger-cross-platform.yml`; verify Linux/Windows/macOS runs, repair failures, then extend with funded simultaneous transfers and idempotency under contention.
 2. **NEXT — PR #55 CI gate:** `ledger/base/sync_ledger_mapping.py`, `ledger/base/integrate_ledger_platforms.py`, `.github/workflows/ledger-mapping-sync.yml`; merge only after successful PR checks; verify CI again on the actual main SHA.
-3. **NEXT — storage PR #54:** reconcile existing `ledger/base/ledger_storage.py`, `test_ledger_storage.py`, `verify_ledger_storage.py`; no duplicate storage scripts; test snapshot, restore, SHA-256 and corrupted backup rejection.
+3. **STORAGE PR CI PASSED — PR #54:** existing `ledger/base/ledger_storage.py`, `test_ledger_storage.py`, `verify_ledger_storage.py`; corruption error contract repaired, local storage tests and PR storage workflow passed. Main merge and post-merge integration still pending.
 4. **PENDING — native platforms:** Android/Termux and iOS device/build validation, with Windows checks in existing matrix. macOS CI is not an iOS test.
 5. **BLOCKED — Golden Smart Dump:** only after verified storage restore and integrity on main.
 
@@ -52,3 +52,9 @@ This path mapping is the active SQLite implementation queue, not a replacement f
 - [PR #55](https://github.com/Lubnysash1980/cybra-node/pull/55), audited head `04b8ed7ef0fcfe335fb3add8131ace231d26423f`: [mapping CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334400314), [Node CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334406701). Cross-platform matrix and actual main CI not verified. These results apply only to that revision.
 - [PR #54](https://github.com/Lubnysash1980/cybra-node/pull/54), audited head `71c85970aafa80cd35d7318b37b5b25e2ad93252`: [base/storage CI failed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49276063958). Diagnose before merge; storage recovery and Golden Smart Dump remain blocked.
 - Completion: current full acceptance coverage is unmeasured. No 100% claim, automatic restore, live payments or physical device readiness is authorized by this audit.
+
+## Storage repair evidence — 2026-12-14
+- [PR #54](https://github.com/Lubnysash1980/cybra-node/pull/54), fix commit [5e24902f24c98d574fb21d40e9ef93105317eeb6](https://github.com/Lubnysash1980/cybra-node/commit/5e24902f24c98d574fb21d40e9ef93105317eeb6): real restore script normalizes SQLite corruption to ValueError, checks foreign keys and closes the validation connection. Existing negative test unchanged.
+- Local independent Linux execution: 5/5 storage tests passed on copies with Git blob SHA matching all three repository files: snapshot/restore and SHA-256, corruption rejection, no overwrite, WAL committed records, invalid paths.
+- [Ledger Python Base and Storage CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49341733893): success on fix revision. [Node CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49341734094) was in progress at evidence capture. Neither PR merge nor main CI is established by this result.
+- Physical media, cross-platform checks, trusted Golden Smart Dump and production recovery remain unverified.
