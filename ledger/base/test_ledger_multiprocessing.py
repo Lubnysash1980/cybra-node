@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REAL = ROOT / "ledger/base/ledger_db.py"
 VERIFY = ROOT / "ledger/base/verify_ledger_db.py"
+VERIFY_MP = ROOT / "ledger/base/verify_ledger_multiprocessing.py"
 
 def worker(task):
     database, operation, index = task
@@ -47,6 +48,9 @@ def main():
                                  check=True, capture_output=True, text=True)
         if json.loads(checked.stdout)["status"] != "verified":
             raise RuntimeError("Independent verifier failed")
+        independent = subprocess.run([sys.executable, str(VERIFY_MP), database, "--accounts", "18"], check=True, capture_output=True, text=True)
+        if json.loads(independent.stdout)["status"] != "verified":
+            raise RuntimeError("Multiprocessing independent integrity check failed")
         print(json.dumps({"status": "verified", "workers": 4,
                           "concurrent_accounts": 16, "rejected_unfunded_transfers": 16,
                           "entries": 0, "events": 0}))
