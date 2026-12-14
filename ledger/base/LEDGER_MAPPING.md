@@ -28,7 +28,16 @@ The numbered table is the executable path inventory. The gate must read this tab
 - Test script: `ledger/base/test_ledger_multiprocessing.py`
 - CI execution: `.github/workflows/ledger-cross-platform.yml`, step `Multiprocessing SQLite integrity stress`
 - Current test: 4 processes; 16 concurrent account creations; 16 concurrent unfunded transfers must all be rejected; independent verifier and zero event/entry assertion.
-- Not yet covered: funded concurrent transfer contention and exactly-once successful settlement. Do not claim that full financial concurrency is proven.
+- Funded local contention and exactly-once replay tests added at `86077378a89001354f36a3d13870677b8179e342`; [mapping CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49344043962) and [base/storage CI](https://github.com/Lubnysash1980/cybra-node/actions/runs/49344043998) passed on that revision. Cross-platform results and production settlement are not confirmed.
+
+## Mandatory execution policy — parallel work without idle waiting
+
+- Read the existing canonical 50-scenario inventory and this implementation mapping before choosing work. Preserve scenario IDs and do not replace functional requirements with storage-only checks.
+- For every scenario: add or repair the test, implement the real code beside it, run the independent verification script, record results and fix defects. Use multiprocessing for independent work and contention checks; never run conflicting writes to the same files or branch concurrently.
+- While a CI run is queued or running, switch to another independent unresolved mapping item (INIT, core functions, escrow, QR/NFC, custody integration, device checks, recovery). Do not wait idly or repeatedly ask the owner for the next mapped task.
+- Use separate branches or isolated workspaces for independent changes when necessary so the revision being tested remains identifiable. Record the exact commit, test run and verifier output; stale CI does not authorize a newer revision.
+- After required tests and independent verification pass on the same head, integrate into main; execute the main-specific verification and regression checks on the actual merge SHA. Diagnose failures and repeat before marking that item complete. No Golden Smart Dump or live readiness claim before all mandatory gates pass.
+- This is an execution policy, not proof of a running autonomous agent or all 50 acceptance scenarios being implemented.
 
 ## Execution queue — ordered, no duplicate scripts
 1. **ACTIVE — multiprocessing:** `ledger/base/test_ledger_multiprocessing.py` through `.github/workflows/ledger-cross-platform.yml`; verify Linux/Windows/macOS runs, repair failures, then extend with funded simultaneous transfers and idempotency under contention.
@@ -56,6 +65,12 @@ This path mapping is the active SQLite implementation queue, not a replacement f
 - [PR #55](https://github.com/Lubnysash1980/cybra-node/pull/55), audited head `04b8ed7ef0fcfe335fb3add8131ace231d26423f`: [mapping CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334400314), [Node CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334406701). Cross-platform matrix and actual main CI not verified. These results apply only to that revision.
 - [PR #54](https://github.com/Lubnysash1980/cybra-node/pull/54), audited head `71c85970aafa80cd35d7318b37b5b25e2ad93252`: [base/storage CI failed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49276063958). Diagnose before merge; storage recovery and Golden Smart Dump remain blocked.
 - Completion: current full acceptance coverage is unmeasured. No 100% claim, automatic restore, live payments or physical device readiness is authorized by this audit.
+
+## INIT implementation evidence — 2026-12-14
+
+- Existing real script `ledger/base/ledger_db.py`: atomic versioned initialization and refusal of partial/incompatible schemas, commit `b7757acad8360fa01469f616b70403201232ea2c`.
+- Adjacent tests `ledger/base/test_ledger_db.py`: first/repeat startup, concurrent startup, legacy schema, missing parent, partial state and unsupported version, commit `e3fab63f859cad110aa8521b0f711f0146921c30`.
+- Independent `ledger/base/verify_ledger_db.py`: schema version and index checks, commit `54797cd50a37a3afd269d25770da007b296e4a6f`. Latest combined CI and merge into main are not yet confirmed. Remaining INIT recovery and interruption scenarios are not closed.
 
 ## Storage repair evidence — 2026-12-14
 - [PR #54](https://github.com/Lubnysash1980/cybra-node/pull/54), fix commit [5e24902f24c98d574fb21d40e9ef93105317eeb6](https://github.com/Lubnysash1980/cybra-node/commit/5e24902f24c98d574fb21d40e9ef93105317eeb6): real restore script normalizes SQLite corruption to ValueError, checks foreign keys and closes the validation connection. Existing negative test unchanged.
