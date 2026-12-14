@@ -24,3 +24,5 @@ jobs:
           python-version: '3.12'
       - name: Verify source mapping, tests, real CLI, verifier, snapshot and integrity
         run: python ledger/base/integrate_ledger_platforms.py
+      - name: Multiprocessing SQLite integrity stress
+        run: python ledger/base/test_ledger_multiprocessing.py
