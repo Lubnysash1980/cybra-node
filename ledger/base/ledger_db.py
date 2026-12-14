@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CYBRA Ledger V1 local durable database. No network or payment execution."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import sqlite3
@@ -39,9 +40,40 @@ def connect(path):
     db.execute("PRAGMA journal_mode=WAL")
     return db
 
+SCHEMA_VERSION = 1
+SCHEMA_OBJECTS = {"accounts", "entries", "events", "entries_account", "entries_event"}
+
+def _schema_objects(db):
+    return {name: (kind, " ".join(sql.split()))
+            for name, kind, sql in db.execute(
+                "SELECT name,type,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL")}
+
 def initialize(db):
-    db.executescript(SCHEMA)
-    db.commit()
+    """Atomic, repeatable initialization; refuse incomplete or incompatible state."""
+    with closing(sqlite3.connect(":memory:")) as expected:
+        expected.executescript(SCHEMA)
+        contract = _schema_objects(expected)
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (0, SCHEMA_VERSION):
+            raise ValueError("Unsupported Ledger schema version")
+        actual = _schema_objects(db)
+        if not actual and version == 0:
+            for statement in SCHEMA.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+        elif set(actual) != SCHEMA_OBJECTS or actual != contract:
+            raise ValueError("Incomplete or incompatible Ledger schema; restore from verified backup")
+        if _schema_objects(db) != contract:
+            raise ValueError("Ledger schema verification failed")
+        if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute("PRAGMA foreign_key_check").fetchall():
+            raise ValueError("Ledger database integrity failed")
+        db.execute("PRAGMA user_version = 1")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
 
 def create_account(db, account_id, currency):
     if not account_id or not currency:
@@ -108,7 +140,7 @@ def main():
     bal=sub.add_parser("balance");bal.add_argument("account")
     sub.add_parser("audit")
     args=parser.parse_args()
-    with connect(args.database) as db:
+    with closing(connect(args.database)) as db:
         if args.command=="init":initialize(db);result={"status":"initialized"}
         elif args.command=="account":create_account(db,args.id,args.currency);result={"status":"created"}
         elif args.command=="transfer":result={"status":transfer(db,args.event,args.from_account,args.to_account,args.amount)}
