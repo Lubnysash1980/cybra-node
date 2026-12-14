@@ -37,8 +37,18 @@ Every queue item must record its exact path, PR, commit SHA, workflow run and pa
 
 ## Automated integrity CI
 - Workflow: `.github/workflows/ledger-cross-platform.yml`
-- Triggers: PR changes, pushes to `main`, manual `workflow_dispatch`, and daily scheduled run at **02:17 UTC** on the repository default branch (GitHub Actions scheduling may be delayed).
+- Actual trigger at audited revision `04b8ed7ef0fcfe335fb3add8131ace231d26423f`: manual `workflow_dispatch` only. PR, main-push and scheduled triggers are pending implementation and verification; do not count them as active.
 - Platform matrix: Linux, Windows, macOS; runs `ledger/base/integrate_ledger_platforms.py` and `ledger/base/test_ledger_multiprocessing.py`.
 - Integration entrypoint invokes `ledger/base/sync_ledger_mapping.py`, which runs unit tests, real CLI, independent verifier and SQLite integrity check.
 - A failed command fails its job; only mark main verified after checking all matrix jobs and their exact commit SHA.
-- Scheduled jobs do not run until this workflow is merged into the default branch. Scheduled checks cannot prove Android or iOS runtime integrity.
+- No scheduled trigger is configured at the audited revision. Even after scheduling is implemented, desktop checks cannot prove Android or iOS runtime integrity.
+
+## Canonical acceptance inventory and evidence (2026-12-14)
+
+This path mapping is the active SQLite implementation queue, not a replacement for the original 50 acceptance scenarios. Retain their stable IDs and link each scenario to real code, its test, independent verifier, SHA-256/evidence, environment and exact CI revision. Unbound or unverified scenarios remain incomplete.
+
+- Original acceptance specification: [issue #26](https://github.com/Lubnysash1980/cybra-node/issues/26); [50-scenario QA mapping](https://github.com/Lubnysash1980/cybra-node/blob/codex/ledger-coverage/qa/ledger_coverage.py). Categories: Mapping (8), INIT/Auto INIT (10), Ledger core (8), Escrow (8), Bank sandbox (6), QR (5), Smart Dump (5). Legacy bank sandbox checks are not real settlement or physical cold-storage evidence; see [cold-storage correction #52](https://github.com/Lubnysash1980/cybra-node/pull/52).
+- Integration requirements: [Ledger V1 mapping](https://github.com/Lubnysash1980/cybra-node/blob/codex/sync-reconcile-synthetic-20261210/qa/ledger_v1_mapping.json). Synthetic results are not production or device evidence.
+- [PR #55](https://github.com/Lubnysash1980/cybra-node/pull/55), audited head `04b8ed7ef0fcfe335fb3add8131ace231d26423f`: [mapping CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334400314), [Node CI passed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49334406701). Cross-platform matrix and actual main CI not verified. These results apply only to that revision.
+- [PR #54](https://github.com/Lubnysash1980/cybra-node/pull/54), audited head `71c85970aafa80cd35d7318b37b5b25e2ad93252`: [base/storage CI failed](https://github.com/Lubnysash1980/cybra-node/actions/runs/49276063958). Diagnose before merge; storage recovery and Golden Smart Dump remain blocked.
+- Completion: current full acceptance coverage is unmeasured. No 100% claim, automatic restore, live payments or physical device readiness is authorized by this audit.
