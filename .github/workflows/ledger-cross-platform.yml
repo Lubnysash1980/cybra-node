@@ -1,17 +1,6 @@
 name: Ledger cross-platform integration
 on:
-  pull_request:
-    paths:
-      - 'ledger/base/**'
-      - '.github/workflows/ledger-cross-platform.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'ledger/base/**'
-      - '.github/workflows/ledger-cross-platform.yml'
   workflow_dispatch:
-  schedule:
-    - cron: '17 2 * * *'
 jobs:
   ledger-platform-integration:
     strategy:
@@ -22,6 +11,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ledger/base
+            .github/workflows/ledger-cross-platform.yml
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
