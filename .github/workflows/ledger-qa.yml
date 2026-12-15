@@ -5,12 +5,14 @@ on:
     paths:
       - '.github/workflows/ledger-qa.yml'
       - 'qa/*ledger*.py'
+      - 'ledger/base/**'
       - 'modules/cybra_ledger/**'
       - 'modules/smart_dump/**'
   pull_request:
     paths:
       - '.github/workflows/ledger-qa.yml'
       - 'qa/*ledger*.py'
+      - 'ledger/base/**'
       - 'modules/cybra_ledger/**'
       - 'modules/smart_dump/**'
   workflow_dispatch:
