@@ -8,7 +8,7 @@ module.exports={
    cwd:root,
    script:path.join(root,'ops','cybra_hub_supervisor.py'),
    interpreter:process.env.CYBRA_PYTHON||'python3',
-   args:['loop','--env-file',path.join(root,'ops','hub-runtime.env')],
+   args:['loop','--env-file',path.join(root,'ops','hub-runtime.env'),'--runner','pm2'],
    env:{PYTHONDONTWRITEBYTECODE:'1'},
    autorestart:true,
    restart_delay:10000,
