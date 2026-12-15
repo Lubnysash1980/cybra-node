@@ -51,3 +51,28 @@ Classification: human/assistant-directed repair with automated CI verification; 
 Main CI evidence at documentation capture: Ledger cross-platform integration: queued (run 49404410356); Node.js CI: success (run 49404410357); Ledger Python Base and Storage: success (run 49404410347); Ledger mapping sync and integrity: success (run 49404410345).
 
 Companion mapping: [ledger/base/LEDGER_MAPPING.md](https://github.com/Lubnysash1980/cybra-node/blob/main/ledger/base/LEDGER_MAPPING.md).
+
+
+## Ledger 50-ID acceptance case — AF-PR58-IMPORT (2026-12-15)
+
+This is a **manual, verified source repair example** fed back into both the
+[Ledger mapping](../../ledger/base/LEDGER_MAPPING.md) and Fix method.
+It does not demonstrate automatic software patching by NEURO, automatic
+Binary Smart Dump restoration, production snapshots or wallet recovery.
+
+- Original command: `python -B qa/verify_ledger_inventory.py`.
+- Failed exact head: `e9d00639a79800ae498311f2af1909c46f2b69f1`;
+  [GitHub run 49472294753](https://github.com/Lubnysash1980/cybra-node/actions/runs/49472294753).
+- Observed failure: `ModuleNotFoundError: No module named 'qa'` from the
+  independent inventory checker; the standalone script inherited `qa/`
+  rather than the repository root on Python's import path.
+- Minimal patch: `da8091d1656e7e77c73ca23b25d1fffcf2346cb7` adds the
+  resolved repository root to `sys.path` before importing the canonical map.
+- Rerun evidence: [Ledger QA run 49472452377](https://github.com/Lubnysash1980/cybra-node/actions/runs/49472452377):
+  independent inventory checked 50 references; 88 tests passed and all
+  50/50 scenarios had passing mapped tests. Cross-platform/Main checks must
+  be verified separately on the exact final integration head.
+- Repair classification: human-directed, reviewed GitHub code change.
+  Existing licensed Binary Fix and NEURO interface verification remains the
+  proper prerequisite for autonomous repair. No pre-repair binary snapshot or
+  autonomous rollback was performed in this import-failure case.
