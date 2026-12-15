@@ -83,8 +83,12 @@ def private_dir(folder):
     folder.mkdir(mode=0o700,parents=True,exist_ok=True)
     if not folder.is_dir():
         raise ValueError("Hub runtime directory unavailable")
+    # Never chmod a preexisting broad directory such as /tmp or an
+    # unrelated owner directory. Its permissions must already be private.
     if os.name=="posix":
-        folder.chmod(0o700)
+        info=folder.stat()
+        if info.st_uid!=os.getuid() or info.st_mode&0o077:
+            raise ValueError("Hub runtime directory must be owner-owned with mode 0700")
     return folder
 
 
@@ -194,8 +198,12 @@ def _snapshot_status(config,cycle,runner):
           "tests_passed":previous_qa.get("tests_passed"),
           "mapping_passed":previous_qa.get("mapping_passed")}
     if qa_due:
-        report_dir=state_dir/"qa-results"
-        report_dir.mkdir(mode=0o700,exist_ok=True)
+        report_dir=private_dir(state_dir/"qa-results")
+        previous_report=report_dir/"results.json"
+        if previous_report.is_symlink():
+            raise ValueError("Hub QA result must not be symlinked")
+        if previous_report.exists():
+            previous_report.unlink()
         ran=run_command([sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
                         timeout=900,runner=runner)
         full={"status":ran["status"],"exit_code":ran["exit_code"],
