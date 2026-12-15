@@ -577,3 +577,67 @@ neither are a real authenticated customer export, live Board↔Ledger
 settlement, bank/fund movement, production Golden Dump, NFC or hardware
 cold storage. Ephemeral CI Ed25519 test signatures establish only
 correct behavior of this local fail-closed gate.
+
+
+## AF-LEDGER-TRUST-TRANSITION — verify policy rotation before activation (2026-12-15)
+
+The signer trust registry previously accepted independently pinned Ed25519
+keys and checked their current `active/retired/revoked` status, but a
+human policy replacement could accidentally reactivate revoked keys, discard
+revocation tombstones or lower the global replay floor. The new **explicit
+offline transition gate** `qa/ledger_trust_policy_transition.py`
+rejects these backward steps before any owner-controlled policy activation.
+It is an adjacent hardening suite; the **original canonical 50 IDs remain
+unchanged**.
+
+- Requires independently pinned SHA-256 of both **previous** and
+  **candidate** operator policies, using the real strict
+  `qa/ledger_source_trust.py:load_pinned_registry` contract. It does
+  not accept policy hashes from the Board's downloaded export.
+- Enforces monotonically nondecreasing `minimumIssuedAt` and per-key
+  `notBefore`, rejects increased/unset expiration for an existing
+  bounded key and forbids `revoked → active` and
+  `retired → active`.
+- Preserves every previous key ID and its Ed25519 DER-SPKI fingerprint;
+  revocation tombstones cannot be removed or overwritten with a new
+  public key under the old identifier. Brand-new keys must be `active`
+  and must not predate the previous replay floor. Nonrevoked candidate
+  keys must have matching real PEM files.
+- Creates a **new no-overwrite immutable transition receipt** using
+  the existing staged Smart Dump publication helper. It records both
+  policy SHA-256 values, changes in key status and the replay floor
+  without including any private signing material. An independent
+  `audit` recomputes the transition from the pinned source policies
+  and verifies a **separately recorded receipt SHA-256**.
+- Adjacent `qa/test_ledger_trust_policy_transition.py` includes
+  key rotation and retirement, revocation, key ID reuse, revocation
+  tombstone removal, signer identity and PEM substitution, replay floor
+  rollback, stale pins, receipt tamper and separate-process CLI tests.
+  Strict Ledger QA runs this suite without changing the 50 canonical
+  scenario IDs.
+
+Private operator procedure (outside Git and customer order data):
+
+`python -B qa/ledger_trust_policy_transition.py verify OLD_POLICY.json
+  INDEPENDENT_OLD_SHA256 NEW_POLICY.json INDEPENDENT_NEW_SHA256`
+
+`python -B qa/ledger_trust_policy_transition.py stage OLD_POLICY.json
+  INDEPENDENT_OLD_SHA256 NEW_POLICY.json INDEPENDENT_NEW_SHA256
+  --new-directory NEW_PRIVATE_TRANSITION_RECEIPT_DIRECTORY`
+
+`python -B qa/ledger_trust_policy_transition.py audit OLD_POLICY.json
+  INDEPENDENT_OLD_SHA256 NEW_POLICY.json INDEPENDENT_NEW_SHA256
+  --new-directory NEW_PRIVATE_TRANSITION_RECEIPT_DIRECTORY
+  --receipt-sha256 INDEPENDENT_RECEIPT_SHA256`
+
+**Operational truth:** The transition gate produces a **reviewable
+offline change proof**, NOT an automatic switch of the Ledger's trusted
+policy or a tamper-proof monotonic counter. After reviewing and pinning
+the new policy hash through an independent owner-controlled channel,
+the operator must activate it and retain the trusted current-policy
+head outside the untrusted device. A fully compromised device that can
+replace **both** its policy files and independent pins cannot be protected
+by local SHA hashes alone. Trusted hardware/external signed audit is a
+separate production need. Test-only keys do not prove deployed server
+key provisioning, real-money settlement, production Golden Dump or live
+CYBRA Board account identity.
