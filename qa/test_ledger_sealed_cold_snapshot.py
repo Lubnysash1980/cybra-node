@@ -1,0 +1,225 @@
+"""AES-256-GCM cold snapshot + independent signed Ledger recovery tests.
+
+Real generated Ed25519 signatures, private test order titles, and an actual
+SQLite-independent hash-chain Ledger journal. All files are temporary and
+all keys are ephemeral; these are NOT production Golden recovery tests.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from qa import test_board_ledger_live_pull as fixture
+from qa import ledger_sealed_cold_snapshot as cold
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+class LedgerSealedColdSnapshotTests(unittest.TestCase):
+    build=fixture.BoardLiveSignedPullTests.build
+    save=fixture.BoardLiveSignedPullTests.save
+    key_entry=fixture.BoardLiveSignedPullTests.key_entry
+    write_policy=fixture.BoardLiveSignedPullTests.write_policy
+    fetch=fixture.BoardLiveSignedPullTests.fetch
+    pull=fixture.BoardLiveSignedPullTests.pull
+
+    def setUp(self):
+        fixture.BoardLiveSignedPullTests.setUp(self)
+        self.pull()
+        self.key_file=self.root/"vault-private-key.bin"
+        self.archive=self.root/"sealed-backup.cybra"
+        self.restored=self.root/"offline-cold-restore"
+        result=cold.create_vault_key(self.key_file)
+        self.assertEqual(result["status"],"private_key_created")
+
+    def backup(self,**changes):
+        args=dict(snapshot=self.destination,new_archive=self.archive,
+                  key_file=self.key_file,registry_file=self.policy_file,
+                  registry_sha=self.policy_pin,account_sha=self.account_hash,
+                  snapshot_id="actual-https-flow")
+        args.update(changes)
+        return cold.seal_signed_snapshot(**args)
+
+    def restore(self,archive_hash,**changes):
+        args=dict(archive=self.archive,external_archive_sha=archive_hash,
+                  key_file=self.key_file,new_directory=self.restored,
+                  registry_file=self.policy_file,registry_sha=self.policy_pin,
+                  account_sha=self.account_hash,snapshot_id="actual-https-flow")
+        args.update(changes)
+        return cold.restore_signed_snapshot(**args)
+
+    def test_245_orders_encrypted_snapshot_and_full_signed_journal_restore(self):
+        evidence=self.backup()
+        self.assertEqual(evidence["status"],"encrypted_offline_candidate")
+        self.assertEqual(evidence["algorithm"],"AES-256-GCM")
+        self.assertEqual(len(evidence["encrypted_archive_sha256"]),64)
+        encrypted=self.archive.read_bytes()
+        self.assertTrue(encrypted.startswith(cold.MAGIC))
+        self.assertNotIn(b"PRIVATE AD NEVER JOURNAL",encrypted)
+        self.assertNotIn(self.token.encode(),encrypted)
+        self.assertNotIn(b"order-0244",encrypted)
+        recovered=self.restore(evidence["encrypted_archive_sha256"])
+        self.assertEqual(recovered["status"],"restored_and_independently_verified_offline")
+        self.assertEqual(recovered["orders"],245)
+        self.assertFalse(recovered["real_money_restored"])
+        for name in cold.FILES:
+            self.assertEqual((self.restored/name).read_bytes(),
+                             (self.destination/name).read_bytes())
+        if os.name=="posix":
+            for name in cold.FILES:
+                self.assertEqual((self.restored/name).stat().st_mode&0o777,0o600)
+        self.assertNotIn(self.token,json.dumps(recovered))
+
+    def test_aes_gcm_nonce_is_random_and_archive_cannot_be_precomputed(self):
+        first=self.backup()["encrypted_archive_sha256"]
+        second=self.root/"second-encrypted-backup.cybra"
+        new=self.backup(new_archive=second)["encrypted_archive_sha256"]
+        self.assertNotEqual(first,new)
+        self.assertNotEqual(self.archive.read_bytes(),second.read_bytes())
+
+    def test_wrong_vault_key_never_restores_plaintext(self):
+        receipt=self.backup()
+        other=self.root/"other-key.bin"
+        cold.create_vault_key(other)
+        with self.assertRaisesRegex(ValueError,"AEAD authentication"):
+            self.restore(receipt["encrypted_archive_sha256"],key_file=other)
+        self.assertFalse(self.restored.exists())
+
+    def test_modified_ciphertext_and_recomputed_archive_hash_still_rejected(self):
+        self.backup()
+        data=bytearray(self.archive.read_bytes())
+        data[-22]^=0x8f
+        self.archive.write_bytes(data)
+        digest=hashlib.sha256(data).hexdigest()
+        with self.assertRaisesRegex(ValueError,"AEAD authentication"):
+            self.restore(digest)
+        self.assertFalse(self.restored.exists())
+
+    def test_modified_archive_with_original_pinned_hash_fails_first(self):
+        receipt=self.backup()
+        self.archive.write_bytes(self.archive.read_bytes()+b"malicious trailing bytes")
+        with self.assertRaisesRegex(ValueError,"external pin"):
+            self.restore(receipt["encrypted_archive_sha256"])
+        self.assertFalse(self.restored.exists())
+
+    def test_existing_restored_directory_is_never_overwritten(self):
+        receipt=self.backup()
+        self.restored.mkdir()
+        sentinel=self.restored/"keep.txt"
+        sentinel.write_text("preserved")
+        with self.assertRaisesRegex(ValueError,"must be new"):
+            self.restore(receipt["encrypted_archive_sha256"])
+        self.assertEqual(sentinel.read_text(),"preserved")
+
+    def test_existing_encrypted_archive_not_overwritten(self):
+        self.archive.write_bytes(b"untouched")
+        with self.assertRaisesRegex(ValueError,"must be a new file"):
+            self.backup()
+        self.assertEqual(self.archive.read_bytes(),b"untouched")
+
+    def test_vault_file_permissions_fail_closed(self):
+        if os.name!="posix":
+            self.skipTest("POSIX file permissions")
+        self.key_file.chmod(0o644)
+        with self.assertRaisesRegex(ValueError,"0600"):
+            self.backup()
+        self.assertFalse(self.archive.exists())
+
+    def test_vault_file_symlink_and_hardlink_rejected(self):
+        symlink=self.root/"vault-link"
+        symlink.symlink_to(self.key_file)
+        with self.assertRaisesRegex(ValueError,"private regular file"):
+            self.backup(key_file=symlink)
+        other=self.root/"vault-hardlink"
+        os.link(self.key_file,other)
+        with self.assertRaisesRegex(ValueError,"hard links"):
+            self.backup()
+        self.assertFalse(self.archive.exists())
+
+    def test_original_signed_journal_corruption_cannot_be_sealed(self):
+        journal=self.destination/"ledger"/"ledger.jsonl"
+        journal.write_text(journal.read_text().replace("order-0244","order-9000"))
+        with self.assertRaises(ValueError):
+            self.backup()
+        self.assertFalse(self.archive.exists())
+
+    def test_external_revocation_after_sealing_blocks_trust_activation(self):
+        receipt=self.backup()
+        self.key_info["status"]="revoked"
+        self.write_policy()
+        # The archive is pinned to OLD policy; changing the external pin
+        # is not permitted to silently authorize a historic source.
+        with self.assertRaisesRegex(ValueError,"vault identity/trust differs"):
+            self.restore(receipt["encrypted_archive_sha256"])
+        self.assertFalse(self.restored.exists())
+
+    def test_snapshot_account_rebinding_rejected_after_decryption(self):
+        receipt=self.backup()
+        with self.assertRaisesRegex(ValueError,"vault identity/trust differs"):
+            self.restore(receipt["encrypted_archive_sha256"],account_sha="f"*64)
+        self.assertFalse(self.restored.exists())
+
+    def test_keygen_rejects_existing_key_and_permissive_parent(self):
+        with self.assertRaises(ValueError):
+            cold.create_vault_key(self.key_file)
+        if os.name=="posix":
+            world=self.root/"world"
+            world.mkdir(mode=0o777)
+            world.chmod(0o755)
+            with self.assertRaisesRegex(ValueError,"private"):
+                cold.create_vault_key(world/"unsafe-key")
+            self.assertFalse((world/"unsafe-key").exists())
+
+    def test_empty_order_source_can_be_sealed_and_restored_without_money(self):
+        self.orders=[]
+        self.build()
+        self.destination=self.root/"separate-empty-snapshot"
+        self.calls=[]
+        self.assertEqual(self.pull()["orders"],0)
+        receipt=self.backup()
+        restored=self.restore(receipt["encrypted_archive_sha256"])
+        self.assertEqual(restored["orders"],0)
+        self.assertEqual((self.restored/"ledger"/"ledger.jsonl").read_bytes(),b"")
+
+    def test_interrupted_publication_cleans_temporary_private_ciphertext(self):
+        with patch.object(cold.os,"link",side_effect=OSError("injected filesystem fault")):
+            with self.assertRaisesRegex(OSError,"injected filesystem fault"):
+                self.backup()
+        self.assertFalse(self.archive.exists())
+        self.assertFalse(list(self.root.glob(".cybra-vault-stage-*")))
+        self.assertEqual(self.backup()["status"],"encrypted_offline_candidate")
+
+    def test_cli_keygen_backup_restore_with_no_secrets_in_output(self):
+        new_dir=self.root/"extra-owner-private"
+        new_dir.mkdir(mode=0o700)
+        key=new_dir/"key"
+        cmd=[sys.executable,str(ROOT/"qa/ledger_sealed_cold_snapshot.py")]
+        created=subprocess.run(cmd+["keygen",str(key)],capture_output=True,text=True,timeout=25)
+        self.assertEqual(created.returncode,0,created.stderr)
+        self.assertEqual(key.stat().st_size,32)
+        backup=subprocess.run(cmd+["backup",
+          str(self.destination),str(self.archive),str(key),
+          str(self.policy_file),self.policy_pin,self.account_hash,"actual-https-flow"],
+          capture_output=True,text=True,timeout=35)
+        self.assertEqual(backup.returncode,0,backup.stderr)
+        meta=json.loads(backup.stdout)
+        self.assertEqual(meta["status"],"encrypted_offline_candidate")
+        restored=subprocess.run(cmd+["restore",
+          str(self.archive),str(self.restored),str(key),
+          str(self.policy_file),self.policy_pin,self.account_hash,
+          "actual-https-flow","--externally-pinned-archive-sha256",
+          meta["encrypted_archive_sha256"]],
+          capture_output=True,text=True,timeout=35)
+        self.assertEqual(restored.returncode,0,restored.stderr)
+        self.assertEqual(json.loads(restored.stdout)["orders"],245)
+        self.assertNotIn(self.token,backup.stdout+restored.stdout)
+
+
+if __name__=="__main__":
+    unittest.main()
