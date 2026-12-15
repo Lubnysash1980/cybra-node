@@ -83,7 +83,9 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
         # Existing Ledger storage implementation publishes a new candidate only.
         storage_report = ledger_storage.restore(source, restored)
         published = True
-        if storage_report["sha256"] != expected_sha256:
+        # Re-hash the actual restored bytes, not just the storage method's
+        # returned metadata: the candidate could change after publication.
+        if storage_report["sha256"] != expected_sha256 or _digest(restored) != expected_sha256:
             raise ValueError("restored candidate digest mismatches trusted pin")
         checked_storage = verify_ledger_storage.verify(restored)
         checked_base = verify_ledger_db.verify(restored)
