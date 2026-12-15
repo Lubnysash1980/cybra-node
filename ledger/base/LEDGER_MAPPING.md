@@ -234,3 +234,39 @@ Do not treat this staged rehearsal as an autonomous repair or live readiness.
   assistant-directed, **not autonomously applied by NEURO**. No real wallet,
   production snapshot or secrets were used. Latest exact-head CI is the
   acceptance gate; verify post-merge Main separately.
+
+
+## AF-LEDGER-EXT-RESTORE — integrity extension (2026-12-15)
+
+Mapping dependency under existing canonical IDs (unchanged, still 50):
+`ledger.dump.02` (backup/restore) and `ledger.dump.03` (corrupted dump),
+plus `ledger.escrow.01-.08`, `ledger.bank.01-.06`, `ledger.qr.01-.05`.
+
+- Real runtime: `ledger/base/ledger_recovery.py`; original licensed
+  `modules/smart_dump/binary_fix_recovery.py` and
+  `modules/module_500_neuro/evo_cycle.py` remain unmodified.
+- Independent data validators: `ledger/base/verify_ledger_db.py`,
+  `ledger/base/verify_ledger_storage.py`, and
+  `ledger/base/verify_ledger_contracts.py`.
+- Regression script: `ledger/base/test_ledger_recovery.py`, executed by
+  `qa/ledger_coverage.py` and `.github/workflows/ledger-mapping-sync.yml`.
+  It creates genuine temporary SQLite v1 + additive escrow/bank/QR tables,
+  confirms QR via an **offline mock** webhook, snapshots with
+  `ledger_storage.snapshot`, pins SHA-256, restores to a distinct destination,
+  and independently verifies all contract rows and an immutable byte match.
+- Negative tests create an **externally pinned, physically valid SQLite
+  snapshot with deliberately invalid semantic data**, including QR
+  confirmation without a bank mock, mismatched QR payment amount and partial
+  extension schema. These must fail **before** any candidate is published
+  or repair checkpoint is created. Existing base-only backups must still pass.
+- Required gate: source and restored candidate must both have a complete
+  valid extension schema (or both be base-only). A valid SHA-256 alone never
+  proves escrow/bank/QR consistency. Negative balances are forbidden by the
+  existing independent base verifier. No simulated bank confirmation credits
+  a real Ledger account. NEURO decides only candidate classification; Binary
+  Fix still only certifies an isolated identical candidate, not live patches.
+- No change to real-bank/payment authorization, device encryption/SD,
+  NFC, actual live asset funding, externally audited Golden Dump, Parliament
+  approval or autonomous production deployment is claimed.
+- After CI completes on the exact head and merge SHA, attach workflow/run
+  evidence in PR. CI success means local-sandbox integrity proof only.
