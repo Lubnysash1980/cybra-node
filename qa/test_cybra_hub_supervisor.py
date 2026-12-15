@@ -5,6 +5,7 @@ GitHub API, customer data, bank APIs, or real signing credentials.
 """
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -176,6 +177,37 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.assertIn("CYBRA Hub",names)
         self.assertEqual(result["production_golden_dump"],"unverified")
         self.assertEqual(result["github_actions_billing"],"not_used_for_local_cycles")
+
+
+    def test_public_runtime_directory_is_not_chmodded_or_accepted(self):
+        if os.name!="posix":
+            self.skipTest("POSIX permissions")
+        folder=Path(self.temp.name)/"public"
+        folder.mkdir()
+        folder.chmod(0o755)
+        with self.assertRaisesRegex(ValueError,"0700"):
+            hub.private_dir(folder)
+        self.assertEqual(folder.stat().st_mode&0o777,0o755)
+
+    def test_stale_full_qa_report_cannot_fake_success(self):
+        folder=hub.private_dir(self.state/"qa-results")
+        (folder/"results.json").write_text(json.dumps({
+            "totals":{"passed":240,"failed":0,"skipped":0},
+            "mapping":[{"status":"passed"}]*50
+        }))
+        def no_report(command,**kwargs):
+            self.assertFalse("PRIVATE_LEDGER_SECRET" in kwargs["env"])
+            return SimpleNamespace(returncode=0)
+        result=hub.one_cycle(self.config,no_report)
+        self.assertEqual(result["full_ledger_qa"]["status"],"failed")
+        self.assertEqual(result["modules"][1]["status"],"failed")
+
+    def test_actual_read_only_mapping_inventory_command_runs(self):
+        report=hub.run_command([
+            sys.executable,str(hub.ROOT/"qa/verify_ledger_inventory.py")
+        ])
+        self.assertEqual(report["status"],"passed")
+        self.assertEqual(report["exit_code"],0)
 
 
 if __name__=="__main__":
