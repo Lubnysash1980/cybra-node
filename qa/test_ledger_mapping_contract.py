@@ -43,5 +43,40 @@ class MappingContractTests(unittest.TestCase):
     def test_null_field(self): self.assertTrue(validate_mapping([dict(self.valid[0],tests=None)]))
     def test_numeric_field(self): self.assertTrue(validate_mapping([dict(self.valid[0],id=42)]))
 
+
+    def test_implementation_reference(self):
+        from qa.verify_ledger_inventory import validate_references
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "ledger.py").write_text("ok")
+            (root / "verify.py").write_text("ok")
+            good = {"id":"ledger.core.01","implementation":"ledger.py","dependencies":["verify.py"]}
+            self.assertEqual(validate_references(good, root), [])
+            self.assertTrue(any("implementation" in s for s in validate_references(dict(good, implementation="missing.py"), root)))
+
+    def test_dependency_reference(self):
+        from qa.verify_ledger_inventory import validate_references
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "ledger.py").write_text("ok")
+            row = {"id":"ledger.core.01","implementation":"ledger.py","dependencies":["missing.py"]}
+            self.assertTrue(any("dependency" in s for s in validate_references(row, root)))
+            self.assertTrue(validate_references(dict(row, dependencies=[]), root))
+            (root / "verify.py").write_text("ok")
+            self.assertEqual(validate_references(dict(row, dependencies=["verify.py"]), root), [])
+
+    def test_canonical_inventory_completeness(self):
+        from qa.ledger_coverage import MAPPING, COMPONENTS, DEPENDENCY_PATHS
+        from qa.verify_ledger_inventory import inventory_rows, validate_inventory
+        rows = inventory_rows(MAPPING, COMPONENTS, DEPENDENCY_PATHS)
+        self.assertEqual(len(rows), 50)
+        self.assertEqual(validate_inventory(rows), [])
+        self.assertTrue(validate_inventory(rows[:-1]))
+        self.assertTrue(validate_inventory(rows + [rows[0]]))
+
 if __name__ == "__main__":
     unittest.main()
