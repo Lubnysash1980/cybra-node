@@ -18,13 +18,16 @@ sandbox="$(mktemp -d)"
 trap 'rm -rf -- "$sandbox"' EXIT
 mkdir -p "$sandbox/home" "$sandbox/tmp"
 rc=0
+checks=0
+failed=0
 # Explicit allowlist; no bank API, live wallet, PM2 mutation or production restore.
 check() {
+  checks=$((checks + 1))
   printf '\n>>> %s\n' "$*" >>"$run/test.log"
   local result=0
-  env -i PATH="$PATH" HOME="$sandbox/home" TMPDIR="$sandbox/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 LC_ALL=C timeout 180 "$@" >>"$run/test.log" 2>&1 || result=$?
+  env -i PATH="$PATH" HOME="$sandbox/home" TMPDIR="$sandbox/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 LC_ALL=C timeout 180 "$@" 9>&- >>"$run/test.log" 2>&1 || result=$?
   printf 'exit=%s\n' "$result" >>"$run/test.log"
-  if (( result != 0 )); then rc=1; fi
+  if (( result != 0 )); then rc=1; failed=$((failed + 1)); fi
 }
 check bash -n bin/cybra_restore_component.sh
 check bash -n bin/cybra_autorestore.sh
@@ -37,7 +40,7 @@ done
 if [[ "$(git rev-parse HEAD)" != "$sha" || -n "$(git status --porcelain --untracked-files=normal)" ]]; then
   echo "Checkout changed during execution" >>"$run/test.log"; rc=1
 fi
-printf 'schema=1\nmodule=CYBRA-Ledger\ncommit=%s\nexit_code=%s\nscope=offline-synthetic-and-contract\nproduction_ready=false\ngolden_smart_dump=NOT_PROMOTED\n' "$sha" "$rc" >"$run/manifest"
-(cd "$run" && sha256sum manifest test.log > SHA256SUMS)
+printf 'schema=1\nmodule=CYBRA-Ledger\ncommit=%s\nexit_code=%s\nchecks=%s\nfailed_checks=%s\nscope=offline-synthetic-and-contract\nproduction_ready=false\ngolden_smart_dump=NOT_PROMOTED\n' "$sha" "$rc" "$checks" "$failed" >"$run/manifest"
+(cd "$run" && sha256sum manifest test.log > SHA256SUMS.tmp && mv -- SHA256SUMS.tmp SHA256SUMS)
 printf 'Ledger QA exit=%s evidence=%s\n' "$rc" "$run"
 exit "$rc"
