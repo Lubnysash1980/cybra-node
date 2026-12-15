@@ -13,7 +13,8 @@ import unittest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from qa.test_board_ledger_attested import SignedBoardSourceTests, ASOF
+from qa import test_board_ledger_attested as signed_fixture
+ASOF=signed_fixture.ASOF
 from qa.ledger_source_trust import (
     import_registry_source,load_pinned_registry,resolve_trusted_signed_source,
     verify_registry_source,
@@ -26,12 +27,12 @@ ROOT=Path(__file__).resolve().parents[1]
 class LedgerSourceTrustRegistryTests(unittest.TestCase):
     # Delegate the existing real signed-source fixture without inheriting its
     # unrelated test cases. setUp calls self.build(), which calls self.save().
-    build=SignedBoardSourceTests.build
-    save=SignedBoardSourceTests.save
+    build=signed_fixture.SignedBoardSourceTests.build
+    save=signed_fixture.SignedBoardSourceTests.save
 
     def setUp(self):
         # Reuse the actual 245-order Board source signer and journal fixture.
-        SignedBoardSourceTests.setUp(self)
+        signed_fixture.SignedBoardSourceTests.setUp(self)
         self.policy_file=self.root/"source-trust-policy.json"
         self.key_info=self.key_entry()
         self.write_policy()
