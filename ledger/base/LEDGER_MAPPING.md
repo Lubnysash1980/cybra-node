@@ -641,3 +641,120 @@ by local SHA hashes alone. Trusted hardware/external signed audit is a
 separate production need. Test-only keys do not prove deployed server
 key provisioning, real-money settlement, production Golden Dump or live
 CYBRA Board account identity.
+
+
+## AF-BOARD-LIVE-HTTP — authenticated read-only Board→Ledger source transport (2026-12-15)
+
+The 50 original canonical Ledger scenario IDs remain unchanged. This
+bridges the previous **manual download** of verified order bundles to an
+actual executable HTTPS client. There is no financial API in this path.
+Source counterpart in `Lubnysash1980/cybra-ads`:
+`src/ledger-agent-export.mjs`, private
+`GET /ledger/agent/export-attested.json`.
+The server maps a high-entropy bearer token to an owner-verified platform
+account using private Worker secret `LEDGER_AGENT_TOKENS_JSON`. It
+never trusts a caller-supplied `oai-authenticated-user-id` header.
+The server returns only account-scoped v3 SHA revision pages and the
+final Ed25519 attestation; missing/disabled secrets fail closed.
+
+**Real client:** `qa/board_ledger_live_pull.py`
+- Rejects HTTP URLs, URLs with credentials, query strings, non-443
+  ports and unexpected paths; requires HTTPS with default system
+  certificate verification. Follows **no redirects** carrying a bearer.
+- Takes the token from a user-owned regular local mode-0600 file, not
+  an environment dump or a CLI argument/URL.
+- Accepts up to 20 signed-revision pages (100 orders each) with a
+  fixed `asOf`, `snapshotSha256`, explicit continuation cursors,
+  maximum 2 MiB per HTTP response and one final signed receipt. On
+  HTTP 409/401/503, missing pages, invalid data or an interrupted
+  connection, it fails without publishing a partial journal.
+- Requires an independently SHA-pinned trusted Ed25519 policy and
+  known account fingerprint. After download, it verifies real
+  source signature and complete order-list semantics, appends the
+  nonfinancial order projection to a real hash-chained Ledger journal,
+  independently checks the output, and **atomically publishes** a
+  new private snapshot. The private signed bundle remains in the
+  snapshot directory for later audits; it includes private ad titles,
+  so keep the directory encrypted/restricted and outside Git.
+- Records a nonsecret transport manifest with hashes, origin and
+  count. It does **not** record the access token or write to wallet
+  balances, escrow, bank rails, NFC, USB/SD or an external cloud.
+
+Operator run (only after Board Worker secrets and account access are
+properly provisioned):
+
+`python -m pip install -r qa/requirements-signed-export.txt`
+
+`python -B qa/board_ledger_live_pull.py
+  https://TRUSTED_BOARD_WORKER_ORIGIN
+  /private/ledger-agent-token.txt /private/source-trust-policy.json
+  INDEPENDENT_POLICY_SHA256 KNOWN_ACCOUNT_SHA256
+  UNIQUE_SNAPSHOT_ID /private/NEW_LEDGER_SNAPSHOT`
+
+The snapshot contains `signed-board-export.json`, `transport.json`,
+and `ledger/ledger.jsonl` plus `ledger/manifest.json`. Existing
+`qa/ledger_source_trust.py audit` independently re-verifies the
+source against the **current** revocation policy and every journal row.
+
+**Adjacent CI:** `qa/test_board_ledger_live_pull.py` verifies a
+245-record signed token flow over an injected protocol transport,
+current trust/Ed25519 verification, private file permissions,
+rejected incorrect account, revoked key, mutated source, vanished
+final receipt, unsafe origin, redirect and lost-write rollback.
+Board counterpart tests exercise real Worker routing/SQL and signer.
+This is **not** evidence of a production Worker secret configuration,
+a real HTTPS customer pull or same-source cross-system reconciliation.
+The owner must perform an actual authenticated pull and independently
+compare the same account inventory before declaring
+`board_sync_status=live_verified`. Full production Golden Smart Dump,
+bank money movement, cold hardware storage and NEURO autonomous patches
+remain separate blocked release gates.
+
+
+## AF-BOARD-CROSS-CHANNEL — independent browser vs signed agent content check (2026-12-15)
+
+Real CLI: `qa/board_ledger_cross_channel_reconcile.py`, with adjacent
+tests `qa/test_board_ledger_cross_channel_reconcile.py` in the strict
+Ledger coverage runner. This compares two **separately captured exports**
+of the same owner account using different authentication paths:
+
+1. Authenticated read-only agent HTTPS pull
+   `qa/board_ledger_live_pull.py`, with a *genuine* signed Ed25519
+   final Board receipt verified against the independently pinned current
+   device trust registry, and a nonfinancial Ledger hash-chain journal.
+2. A private browser-downloaded full export from the account owner’s
+   `/ledger` UI (button **"Завантажити всю історію (з перевіркою SHA-256)"**).
+   Record the SHA-256 printed by the UI independently and pass that
+   exact hash as a CLI argument. Never use the machine snapshot's
+   signed-board-export.json as a substitute for the independent browser
+   file. Keep personal titles and the bearer token outside Git.
+
+Run:
+`python -B qa/board_ledger_cross_channel_reconcile.py
+  PRIVATE_SIGNED_AGENT_SNAPSHOT
+  SEPARATE_BROWSER_FULL_EXPORT.json BROWSER_SHA256
+  DEVICE_TRUST_POLICY.json TRUST_POLICY_SHA256
+  KNOWN_ACCOUNT_SHA256 SNAPSHOT_ID
+  --new-evidence-directory NEW_PRIVATE_EVIDENCE_DIR`
+
+The command independently rechecks the current Ed25519 source signature,
+full SHA-bound agent export and every Ledger journal row; then validates
+the browser SHA, its own complete 100-row pages and receipt and compares
+**all order IDs, global sort order, roles, timestamps, delivery status and
+private titles in memory**. A count mismatch, missing order, altered title,
+changed role/status, wrong account, invalid signature, stale policy,
+revoked key or modified journal produces an error rather than a green
+cross-channel match. An immutable receipt includes only SHA-256 fingerprints,
+count and sanitized status, *not* private titles or tokens. It never
+overwrites prior evidence.
+
+**Precise claim:** `cross_channel_content_matched` means the two local
+exports contain matching orders and the machine export is signed by a
+currently trusted key. Since both paths read the same underlying Board DB,
+it does **not** independently prove correctness of that database, that the
+browser file came from a legitimate browser session, or that a live account
+has been checked just because generated CI fixtures passed. Capture on
+a real authenticated account with provisioned owner-controlled key/token
+must still be run and reviewed. Likewise this is not bank settlement,
+Golden production Smart Dump recovery, custody, NFC or a grant to
+autonomous code modification.
