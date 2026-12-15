@@ -1,0 +1,39 @@
+name: Ledger QA
+
+on:
+  push:
+    paths:
+      - '.github/workflows/ledger-qa.yml'
+      - 'qa/*ledger*.py'
+      - 'modules/cybra_ledger/**'
+      - 'modules/smart_dump/**'
+  pull_request:
+    paths:
+      - '.github/workflows/ledger-qa.yml'
+      - 'qa/*ledger*.py'
+      - 'modules/cybra_ledger/**'
+      - 'modules/smart_dump/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Ledger and mapping coverage
+        run: python -B qa/ledger_coverage.py ledger-results
+      - name: Upload Ledger report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledger-results
+          path: ledger-results/
