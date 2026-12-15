@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Local CYBRA Actions: offline Ledger acceptance suite, not a production release.
+set -euo pipefail
+umask 077
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+state="${CYBRA_LEDGER_QA_STATE:-$HOME/.local/state/cybra-ledger-qa}"
+mkdir -p "$state"
+state="$(cd "$state" && pwd -P)"
+case "$state/" in "$(pwd -P)/"*) echo "Evidence must be outside Git" >&2; exit 2;; esac
+exec 9>"$state/qa.lock"
+flock -n 9 || { echo "Ledger QA busy" >&2; exit 75; }
+[[ -z "$(git status --porcelain --untracked-files=normal)" ]] || { echo "Clean checkout required" >&2; exit 2; }
+sha="$(git rev-parse HEAD)"
+run="$(mktemp -d "$state/run.XXXXXXXX")"
+sandbox="$(mktemp -d)"
+trap 'rm -rf -- "$sandbox"' EXIT
+mkdir -p "$sandbox/home" "$sandbox/tmp"
+rc=0
+# Explicit allowlist; no bank API, live wallet, PM2 mutation or production restore.
+check() {
+  printf '\n>>> %s\n' "$*" >>"$run/test.log"
+  local result=0
+  env -i PATH="$PATH" HOME="$sandbox/home" TMPDIR="$sandbox/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 LC_ALL=C timeout 180 "$@" >>"$run/test.log" 2>&1 || result=$?
+  printf 'exit=%s\n' "$result" >>"$run/test.log"
+  if (( result != 0 )); then rc=1; fi
+}
+check bash -n bin/cybra_restore_component.sh
+check bash -n bin/cybra_autorestore.sh
+check bash -n modules/stakeawtodump/bin/restore.sh
+check python3 qa/board_ledger_reconcile.py --self-test
+check python3 qa/synthetic_board_export.py --self-test
+for name in test_synthetic_dump_roundtrip test_stake_dump_interface test_dump_integrity test_stake_dump_restore_dispatch test_autorestore_runtime_guard test_stake_dump_failure_propagation test_ledger_payment_contract_spec test_ledger_sdk_smart_dump_integrity test_ledger_v1_mapping; do
+  check python3 -m unittest "qa.$name" -v
+done
+if [[ "$(git rev-parse HEAD)" != "$sha" || -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+  echo "Checkout changed during execution" >>"$run/test.log"; rc=1
+fi
+printf 'schema=1\nmodule=CYBRA-Ledger\ncommit=%s\nexit_code=%s\nscope=offline-synthetic-and-contract\nproduction_ready=false\ngolden_smart_dump=NOT_PROMOTED\n' "$sha" "$rc" >"$run/manifest"
+(cd "$run" && sha256sum manifest test.log > SHA256SUMS)
+printf 'Ledger QA exit=%s evidence=%s\n' "$rc" "$run"
+exit "$rc"
