@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 import sys
 
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 from ops.cybra_hub_supervisor import load_config,private_dir,read_json
 
 ALLOWED_STATES={"passed","failed","unverified","skipped","active"}
