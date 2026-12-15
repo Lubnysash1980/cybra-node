@@ -20,6 +20,7 @@ from modules.smart_dump.binary_fix_recovery import verify_recovery
 from modules.smart_dump.smart_dump import SmartDump
 
 import ledger_storage
+import verify_ledger_contracts
 import verify_ledger_db
 import verify_ledger_storage
 
@@ -30,6 +31,29 @@ def _same(a, b):
 
 def _digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+CONTRACT_TABLES = frozenset(("escrow_holds", "bank_mock_payments", "qr_intents"))
+
+
+def _verify_contract_snapshot(path):
+    """Independent contract checks for opt-in extensions; fail on partial schema.
+
+    Base-only v1 ledgers remain supported. A populated extended ledger must
+    pass the original independent sandbox contract verifier as well as base.
+    """
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro",
+                                 uri=True)) as db:
+        present = {row[0] for row in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")} & CONTRACT_TABLES
+    if not present:
+        return "base_only"
+    if present != CONTRACT_TABLES:
+        raise ValueError("incomplete Ledger contract extension in snapshot")
+    result = verify_ledger_contracts.verify(path)
+    if result.get("status") != "verified" or result.get("negative_balances") != 0:
+        raise ValueError("independent Escrow/Bank Sandbox/QR integrity failed")
+    return result["scope"]
 
 
 def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
@@ -65,6 +89,7 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
     original_base = verify_ledger_db.verify(source)
     if original_base["status"] != "verified":
         raise ValueError("snapshot failed independent Ledger validation")
+    source_contract_scope = _verify_contract_snapshot(source)
 
     classification = classify_recovery([{
         "_task_id": task_id, "status": "failed", "attempts": attempt - 1
@@ -89,9 +114,11 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
             raise ValueError("restored candidate digest mismatches trusted pin")
         checked_storage = verify_ledger_storage.verify(restored)
         checked_base = verify_ledger_db.verify(restored)
+        restored_contract_scope = _verify_contract_snapshot(restored)
         checks = [checked_storage.get("status") == "verified",
                   checked_storage.get("sha256") == expected_sha256,
-                  checked_base.get("status") == "verified"]
+                  checked_base.get("status") == "verified",
+                  restored_contract_scope == source_contract_scope]
         # Reuse the existing licensed Binary Fix gate, not a replacement or mock.
         binary = verify_recovery(source, restored, expected_sha256,
                                  checks, [f"restore-{attempt}", f"verify-{attempt}"])
@@ -104,6 +131,7 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
         return {"status": "staged_sandbox_only", "task": task_id,
                 "neuro": classification[0]["category"],
                 "binary_fix": binary.status, "sha256": expected_sha256,
+                "contract_scope": restored_contract_scope,
                 "independent_checks_passed": len(checks),
                 "independent_checks_total": len(checks),
                 "candidate": str(restored),
