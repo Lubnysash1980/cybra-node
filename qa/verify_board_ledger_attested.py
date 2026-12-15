@@ -117,16 +117,71 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
     }
 
 
+
+def verify_signed_journal(bundle_file,bundle_sha256,trusted_public_key,
+                          expected_key_id,snapshot_id,destination,
+                          expected_account_sha256=None):
+    """Prove that every signed Board order appears in the immutable Ledger."""
+    from qa.verify_board_ledger_verified import validate_order_journal
+    document,orders,proof=verified_source(
+        bundle_file,bundle_sha256,trusted_public_key,expected_key_id,
+        expected_account_sha256)
+    if not isinstance(snapshot_id,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",snapshot_id):
+        raise ValueError("invalid signed Ledger snapshot ID")
+    target=Path(destination)
+    if target.is_symlink() or not target.is_dir():
+        raise ValueError("signed Ledger destination unavailable")
+    manifest=_load_json(_read_regular(target/"manifest.json",8192))
+    fields={"format","source","scope","snapshot_id","snapshot_sha256",
+            "bundle_sha256","key_id","account_sha256","receipt_sha256",
+            "orders","ledger_sha256","ledger_head_sha256"}
+    _exact(manifest,fields,"signed Ledger manifest schema mismatch")
+    if (type(manifest["format"]) is not int or manifest["format"]!=4 or
+            manifest["source"]!=TRUSTED_SOURCE or
+            manifest["scope"]!="offline_ed25519_attested" or
+            manifest["snapshot_id"]!=snapshot_id or
+            manifest["snapshot_sha256"]!=proof["snapshot_sha256"] or
+            manifest["bundle_sha256"]!=bundle_sha256 or
+            manifest["key_id"]!=expected_key_id or
+            manifest["account_sha256"]!=proof["account_sha256"] or
+            manifest["receipt_sha256"]!=proof["source_receipt_sha256"] or
+            type(manifest["orders"]) is not int or
+            manifest["orders"]!=len(orders) or
+            not isinstance(manifest["ledger_sha256"],str) or
+            not HEX.fullmatch(manifest["ledger_sha256"]) or
+            not isinstance(manifest["ledger_head_sha256"],str) or
+            not HEX.fullmatch(manifest["ledger_head_sha256"])):
+        raise ValueError("signed Ledger manifest does not match trusted receipt")
+    validate_order_journal(target,orders,manifest["ledger_sha256"],
+                           manifest["ledger_head_sha256"])
+    return {"status":"signed_source_and_ledger_verified_offline",
+            "orders":len(orders),"key_id":expected_key_id,
+            "snapshot_sha256":proof["snapshot_sha256"],
+            "account_sha256":proof["account_sha256"],
+            "live_authenticated_transport":"unverified",
+            "server_private_key_provisioning":"unverified_in_ci",
+            "real_money_posting":False}
+
 def main():
     p=argparse.ArgumentParser(description="Verify Ed25519 CYBRA Board source receipt with a separately trusted PEM")
     for name in ("signed_bundle","recorded_bundle_sha256","trusted_public_key_pem","trusted_key_id"):
         p.add_argument(name)
     p.add_argument("--expected-account-sha256")
+    p.add_argument("--ledger-snapshot")
+    p.add_argument("--snapshot-id")
     a=p.parse_args()
     try:
-        _,_,report=verified_source(a.signed_bundle,a.recorded_bundle_sha256,
-                                   a.trusted_public_key_pem,a.trusted_key_id,
-                                   a.expected_account_sha256)
+        if a.ledger_snapshot:
+            if not a.snapshot_id:
+                raise ValueError("--snapshot-id is required with --ledger-snapshot")
+            report=verify_signed_journal(
+                a.signed_bundle,a.recorded_bundle_sha256,
+                a.trusted_public_key_pem,a.trusted_key_id,
+                a.snapshot_id,a.ledger_snapshot,a.expected_account_sha256)
+        else:
+            _,_,report=verified_source(a.signed_bundle,a.recorded_bundle_sha256,
+                                       a.trusted_public_key_pem,a.trusted_key_id,
+                                       a.expected_account_sha256)
         print(json.dumps(report,sort_keys=True))
     except (ValueError,OSError,TypeError,UnicodeError,json.JSONDecodeError) as exc:
         print(json.dumps({"status":"blocked","reason":str(exc)}),file=sys.stderr)
