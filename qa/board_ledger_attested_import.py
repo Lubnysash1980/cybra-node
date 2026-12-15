@@ -21,7 +21,8 @@ SID=re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 
 
 def import_attested(bundle_file,bundle_sha256,trusted_public_key,expected_key_id,
-                    snapshot_id,destination,expected_account_sha256=None):
+                    snapshot_id,destination,expected_account_sha256=None,
+                    expected_spki_sha256=None):
     if not isinstance(snapshot_id,str) or not SID.fullmatch(snapshot_id):
         raise ValueError("invalid new signed Ledger snapshot ID")
     source,target=Path(bundle_file),Path(destination)
@@ -31,7 +32,7 @@ def import_attested(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
         raise FileExistsError("immutable signed Ledger snapshot already exists")
     source_document,orders,proof=verified_source(
         source,bundle_sha256,trusted_public_key,expected_key_id,
-        expected_account_sha256)
+        expected_account_sha256,expected_spki_sha256)
     with _staged_destination(target) as stage:
         journal=stage/"ledger.jsonl"
         ledger=Ledger(journal)
@@ -59,7 +60,7 @@ def import_attested(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
             encoding="utf-8")
         verified=verify_signed_journal(
             source,bundle_sha256,trusted_public_key,expected_key_id,
-            snapshot_id,stage,expected_account_sha256)
+            snapshot_id,stage,expected_account_sha256,expected_spki_sha256)
         if verified["status"]!="signed_source_and_ledger_verified_offline":
             raise ValueError("Ed25519 source and Ledger validation did not pass")
     return {"status":"staged_signed_source_offline","orders":len(orders),
