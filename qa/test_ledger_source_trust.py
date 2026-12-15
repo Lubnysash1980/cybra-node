@@ -24,6 +24,11 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class LedgerSourceTrustRegistryTests(unittest.TestCase):
+    # Delegate the existing real signed-source fixture without inheriting its
+    # unrelated test cases. setUp calls self.build(), which calls self.save().
+    build=SignedBoardSourceTests.build
+    save=SignedBoardSourceTests.save
+
     def setUp(self):
         # Reuse the actual 245-order Board source signer and journal fixture.
         SignedBoardSourceTests.setUp(self)
