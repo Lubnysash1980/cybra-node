@@ -29,6 +29,9 @@ check() {
   printf 'exit=%s\n' "$result" >>"$run/test.log"
   if (( result != 0 )); then rc=1; failed=$((failed + 1)); fi
 }
+check bash -n qa/run-ledger-cron.sh
+check bash -n qa/run-ledger-loop.sh
+check bash -n modules/stakeawtodump/bin/dump.sh
 check bash -n bin/cybra_restore_component.sh
 check bash -n bin/cybra_autorestore.sh
 check bash -n modules/stakeawtodump/bin/restore.sh
@@ -42,5 +45,34 @@ if [[ "$(git rev-parse HEAD)" != "$sha" || -n "$(git status --porcelain --untrac
 fi
 printf 'schema=1\nmodule=CYBRA-Ledger\ncommit=%s\nexit_code=%s\nchecks=%s\nfailed_checks=%s\nscope=offline-synthetic-and-contract\nproduction_ready=false\ngolden_smart_dump=NOT_PROMOTED\n' "$sha" "$rc" "$checks" "$failed" >"$run/manifest"
 (cd "$run" && sha256sum manifest test.log > SHA256SUMS.tmp && mv -- SHA256SUMS.tmp SHA256SUMS)
+# Keep at most 50 completed, checksum-verified evidence directories.
+# Incomplete or damaged evidence is preserved for diagnosis.
+python3 - "$state" <<'PY'
+import hashlib
+import pathlib
+import shutil
+import sys
+
+state = pathlib.Path(sys.argv[1])
+completed = []
+for run in state.glob("run.*"):
+    if run.is_symlink() or not run.is_dir():
+        continue
+    marker = run / "SHA256SUMS"
+    try:
+        paths = [run / name for name in ("manifest", "test.log", "SHA256SUMS")]
+        if any(p.is_symlink() or not p.is_file() for p in paths):
+            continue
+        expected = "".join(
+            hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n"
+            for p in paths[:2]
+        )
+        if marker.read_text(encoding="ascii") == expected:
+            completed.append((marker.stat().st_mtime_ns, run))
+    except (OSError, UnicodeError):
+        continue
+for _, old in sorted(completed, reverse=True)[50:]:
+    shutil.rmtree(old)
+PY
 printf 'Ledger QA exit=%s evidence=%s\n' "$rc" "$run"
 exit "$rc"
