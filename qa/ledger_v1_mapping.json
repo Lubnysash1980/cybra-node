@@ -85,6 +85,22 @@
       "status": "uncovered",
       "test_files": [],
       "production_gate": "Read-only staging UI integration and access-control tests"
+    },
+    {
+      "id": "HUB-ACTIONS-010",
+      "component": "Hub Actions / AutoStake evidence bridge",
+      "status": "synthetic",
+      "test_files": [
+        "qa/test_hub_actions_status.py"
+      ],
+      "production_gate": "Run against current Android AutoStake evidence; verify matching pinned SHA and no interrupted activation; keep production and Golden Smart Dump blocked until independent end-to-end gates.",
+      "evidence": "8/8 isolated unittest cases passed; source and test Git blob hashes match locally tested files.",
+      "source": "qa/hub_actions_status.py",
+      "linked_actions": [
+        "ACT-008",
+        "ACT-009",
+        "HUB-011"
+      ]
     }
   ]
 }
