@@ -108,3 +108,63 @@ Classification: human/assistant-directed repair with automated CI verification; 
 Main CI evidence at documentation capture: Ledger cross-platform integration: queued (run 49404410356); Node.js CI: success (run 49404410357); Ledger Python Base and Storage: success (run 49404410347); Ledger mapping sync and integrity: success (run 49404410345).
 
 Companion mapping: [modules/smart_dump/BINARY_FIX_METHOD.md](https://github.com/Lubnysash1980/cybra-node/blob/main/modules/smart_dump/BINARY_FIX_METHOD.md).
+
+
+## Canonical 50-scenario SQLite acceptance implementation — PR #58 (2026-12-15)
+
+Original 50 ID and order are retained by `qa/ledger_coverage.py`. This extension
+does not redefine the seven existing base mapping layers above.
+
+| Canonical IDs | Real implementation | Adjacent mapped tests | Independent check |
+|---|---|---|---|
+| `ledger.mapping.01-.08` | `qa/verify_ledger_inventory.py` | `qa/test_ledger_mapping_contract.py` | `python qa/verify_ledger_inventory.py` |
+| `ledger.init.01-.10` | `ledger/base/ledger_db.py` | `ledger/base/test_ledger_db.py` | `ledger/base/verify_ledger_db.py` |
+| `ledger.core.01-.08` | `ledger/base/ledger_db.py`; `modules/cybra_ledger/journal.py` | `test_ledger_db.py`; `modules/cybra_ledger/test_*.py` | `ledger/base/verify_ledger_db.py` |
+| `ledger.escrow.01-.08` | `ledger/base/ledger_contracts.py` | `ledger/base/test_ledger_contracts.py` | `ledger/base/verify_ledger_contracts.py` |
+| `ledger.bank.01-.06` | `ledger/base/ledger_contracts.py` (offline mock only) | `ledger/base/test_ledger_contracts.py` | `ledger/base/verify_ledger_contracts.py` |
+| `ledger.qr.01-.05` | `ledger/base/ledger_contracts.py` | `ledger/base/test_ledger_contracts.py` | `ledger/base/verify_ledger_contracts.py` |
+| `ledger.dump.01-.05` | `modules/smart_dump/golden_fixture_dump.py` | `modules/smart_dump/test_golden_fixture_dump.py` | Verified fixture SHA-256/restore, **not production Golden** |
+
+Real local contract CLI: `ledger/base/ledger_contracts_cli.py`. Its
+`init`, `hold`, `release`, `refund`, `timeout`, `mock-payment`,
+`mock-webhook`, `qr-create`, `qr-scan`, `qr-link`, `reconcile`
+and `verify` subcommands execute actual local SQLite actions. The companion
+`ledger/base/test_ledger_contracts_cli.py` launches separate processes and
+checks SQLite state after command completion. The full gate is
+`python -B qa/ledger_coverage.py ledger-results` and the independent
+mapping gate is `python -B qa/verify_ledger_inventory.py`.
+Workflow: `.github/workflows/ledger-qa.yml` on PR and push.
+
+The extension is opt-in and additive to SQLite v1, with exact schema checking
+in `ledger/base/ledger_db.py` so previously created base databases remain
+valid. Escrow holds and payouts are atomic conserved Ledger event/entry pairs.
+Mock payments never issue, debit, deposit or settle money; confirmation changes
+only sandbox records and linked QR status. Rejected sandbox webhooks free an
+unconfirmed QR intent for retry. No wallet key or bank credential is used.
+
+**Important fixture limitation:** tests create a balanced synthetic allocation
+using a negative `reserve` account; the independent base verifier deliberately
+flags that as invalid for production. The independent contracts verifier reports
+`scope=sandbox_contracts_only` and `negative_balances`. Contract integrity
+success must never be represented as production Ledger or bank settlement
+approval. Real bank adapters, verified real funding, mobile media, key custody,
+autonomous NEURO repair, full Binary Fix snapshot/rollback and production
+Golden Smart Dump remain separate release blockers.
+
+**Evidence and repair journal (same canonical mapping, no extra IDs):**
+- On PR #58 head `cce9bfc7d3a136308c1f9220e536cf737e964394`,
+  Ledger QA [run 49472100094](https://github.com/Lubnysash1980/cybra-node/actions/runs/49472100094)
+  reported **82 tests passed / 50 of 50 mapped scenarios passed**.
+  This is synthetic/SQLite QA coverage, not acceptance of live operations.
+- AF-PR58-IMPORT, affected `ledger.mapping.02-.05`: isolated independent
+  inventory command `python -B qa/verify_ledger_inventory.py`, head
+  `e9d00639a79800ae498311f2af1909c46f2b69f1`,
+  [failed run 49472294753](https://github.com/Lubnysash1980/cybra-node/actions/runs/49472294753):
+  `ModuleNotFoundError: No module named 'qa'` because executing a file by
+  pathname puts `qa/` before the repository root on `sys.path`.
+  Corrective patch `da8091d1656e7e77c73ca23b25d1fffcf2346cb7`
+  inserts the resolved repository root. This was a manually applied,
+  source-level repair supported by CI logs, **not an autonomous Binary Fix
+  or NEURO patch**. Retest original command and full QA on patched SHA.
+- Further exact-head PR and Main CI results must be recorded before marking
+  the integration complete. No stale run can authorize merge.
