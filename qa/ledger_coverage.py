@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SUITES = {
+    "SQLite base": ("ledger/base", "test_ledger_db.py"),
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
@@ -30,11 +31,16 @@ MAPPING = {
         "Mapping ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_id",
         "INIT reference required": "test_ledger_mapping_contract.MappingContractTests.test_missing_init",
     },
-    "INIT / Auto INIT": dict.fromkeys((
-        "First startup", "Repeat startup", "Partial state", "Dependency order",
-        "Missing config", "Rollback", "Restart recovery", "Concurrent startup",
-        "Interrupted startup", "Version compatibility",
-    )),
+    "INIT / Auto INIT": {
+        "First startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
+        "Repeat startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
+        "Partial state": "test_ledger_db.LedgerInitTests.test_partial_schema_rejected_without_modification",
+        "Dependency order": None, "Missing config": None, "Rollback": None,
+        "Restart recovery": None,
+        "Concurrent startup": "test_ledger_db.LedgerInitTests.test_concurrent_startup",
+        "Interrupted startup": None,
+        "Version compatibility": "test_ledger_db.LedgerInitTests.test_unsupported_version_rejected",
+    },
     "Ledger core": {
         "Balances": None,
         "Sum invariant": None,
@@ -70,7 +76,7 @@ MAPPING = {
 COMPONENTS = {
     "Mapping": ("mapping", "qa/test_ledger_mapping_contract.py",
                 "The fixture validator has no canonical Ledger inventory to cross-check."),
-    "INIT / Auto INIT": ("init", None, "Ledger startup entry point and configuration contract needed."),
+    "INIT / Auto INIT": ("init", "ledger/base/ledger_db.py", "Ledger startup entry point and configuration contract needed."),
     "Ledger core": ("core", "modules/cybra_ledger/journal.py",
                     "The local journal has no balance or transfer API."),
     "Escrow": ("escrow", None, "Ledger-linked escrow state machine needed."),
@@ -91,6 +97,7 @@ LEDGER_AUTOFIX_BLOCKER = (
 
 DEPENDENCY_PATHS = {
     "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py"),
+    "INIT / Auto INIT": ("ledger/base/verify_ledger_db.py",),
 }
 
 
