@@ -32,6 +32,8 @@ def import_verified(bundle_file,trusted_bundle_sha256,snapshot_id,destination):
     with _staged_destination(target) as stage:
         journal=stage/"ledger.jsonl"
         ledger=Ledger(journal)
+        if not projection:
+            journal.touch(mode=0o600)
         for item in projection:
             ledger.append("board_order_projection",item)
         verified=ledger.verify()
