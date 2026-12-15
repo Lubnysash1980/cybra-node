@@ -48,7 +48,7 @@ check bash -n bin/cybra_autorestore.sh
 check bash -n modules/stakeawtodump/bin/restore.sh
 check python3 qa/board_ledger_reconcile.py --self-test
 check python3 qa/synthetic_board_export.py --self-test
-for name in test_synthetic_dump_roundtrip test_stake_dump_interface test_dump_integrity test_stake_dump_restore_dispatch test_autorestore_runtime_guard test_stake_dump_failure_propagation test_ledger_payment_contract_spec test_ledger_sdk_smart_dump_integrity test_ledger_v1_mapping; do
+for name in test_synthetic_dump_roundtrip test_stake_dump_interface test_dump_integrity test_stake_dump_restore_dispatch test_autorestore_runtime_guard test_stake_dump_failure_propagation test_ledger_payment_contract_spec test_ledger_sdk_smart_dump_integrity test_ledger_v1_mapping test_hub_actions_status; do
   check python3 -m unittest "qa.$name" -v
 done
 if [[ "$(git rev-parse HEAD)" != "$sha" || -n "$(git status --porcelain --untracked-files=normal)" ]]; then
