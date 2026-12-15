@@ -151,14 +151,10 @@ def import_registry_source(bundle_file,bundle_sha256,registry_file,
     output=import_attested(bundle_file,bundle_sha256,pem,key_id,
                            snapshot_id,destination,account_sha256,
                            entry["spkiSha256"])
-    # Recheck the revocation policy and source signature after publication.
-    # If the operator changes the trust policy, refuse success rather than
-    # claiming a valid current authorization.
-    resolve_trusted_signed_source(bundle_file,bundle_sha256,
-                                  registry_file,registry_sha256,account_sha256)
-    verify_signed_journal(bundle_file,bundle_sha256,pem,key_id,
-                          snapshot_id,destination,account_sha256,
-                          entry["spkiSha256"])
+    # Existing import_attested performs independent source+Ledger audit
+    # INSIDE its private staging directory before atomic publication.
+    # For subsequent audits, resolve the current (possibly revoked) policy
+    # anew with operation=audit. No fallible checks after publication.
     output["trust_registry_sha256"]=registry_sha256
     output["trust_key_status"]=entry["status"]
     output["status"]="staged_pinned_trust_registry_offline"
