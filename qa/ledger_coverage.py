@@ -26,6 +26,7 @@ SUITES = {
     "Read-only signed HTTPS Board agent": ("qa", "test_board_ledger_live_pull.py"),
     "Board-Ledger two-channel reconciliation": ("qa", "test_board_ledger_cross_channel_reconcile.py"),
     "CYBRA Hub local PM2 nohup runtime": ("qa", "test_cybra_hub_supervisor.py"),
+    "CYBRA Hub read-only local panel": ("qa", "test_cybra_hub_local_panel.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
