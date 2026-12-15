@@ -60,6 +60,39 @@ def connect(path):
         db.close()
         raise
 
+# Optional additive v1 service tables: base v1 databases remain valid.
+# Only these exact definitions are permitted by the base schema integrity gate.
+CONTRACT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS escrow_holds (
+  hold_id TEXT PRIMARY KEY NOT NULL,
+  payer_id TEXT NOT NULL REFERENCES accounts(account_id),
+  beneficiary_id TEXT NOT NULL REFERENCES accounts(account_id),
+  escrow_account TEXT NOT NULL UNIQUE REFERENCES accounts(account_id),
+  amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+  currency TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('held','released','refunded'))
+);
+CREATE TABLE IF NOT EXISTS bank_mock_payments (
+  payment_id TEXT PRIMARY KEY NOT NULL,
+  direction TEXT NOT NULL CHECK(direction IN ('inbound','outbound')),
+  account_id TEXT NOT NULL REFERENCES accounts(account_id),
+  amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending','confirmed','rejected')),
+  webhook_id TEXT UNIQUE
+);
+CREATE TABLE IF NOT EXISTS qr_intents (
+  intent_id TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL REFERENCES accounts(account_id),
+  amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+  currency TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending','confirmed')),
+  payment_id TEXT UNIQUE REFERENCES bank_mock_payments(payment_id)
+);
+"""
+
 SCHEMA_VERSION = 1
 SCHEMA_OBJECTS = {"accounts", "entries", "events", "entries_account", "entries_event"}
 
@@ -73,6 +106,8 @@ def initialize(db):
     with closing(sqlite3.connect(":memory:")) as expected:
         expected.executescript(SCHEMA)
         contract = _schema_objects(expected)
+        expected.executescript(CONTRACT_SCHEMA)
+        extended_contract = _schema_objects(expected)
     db.execute("BEGIN IMMEDIATE")
     try:
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -83,9 +118,9 @@ def initialize(db):
             for statement in SCHEMA.split(";"):
                 if statement.strip():
                     db.execute(statement)
-        elif set(actual) != SCHEMA_OBJECTS or actual != contract:
+        elif actual != contract and actual != extended_contract:
             raise ValueError("Incomplete or incompatible Ledger schema; restore from verified backup")
-        if _schema_objects(db) != contract:
+        if _schema_objects(db) not in (contract, extended_contract):
             raise ValueError("Ledger schema verification failed")
         if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute("PRAGMA foreign_key_check").fetchall():
             raise ValueError("Ledger database integrity failed")
