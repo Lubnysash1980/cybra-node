@@ -204,7 +204,6 @@ def pull_signed_ledger(origin,token_file,registry_file,registry_sha,
         report=import_registry_source(source,source_pin,registry_file,registry_sha,
                                       known_account_sha,snapshot_id,journal_dir)
         # Re-open source and published Ledger from independent verifier.
-        from qa.ledger_source_trust import resolve_trusted_signed_source
         pem,kid,entry,_=resolve_trusted_signed_source(
             source,source_pin,registry_file,registry_sha,known_account_sha)
         independent=verify_signed_journal(
