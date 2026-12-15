@@ -190,6 +190,7 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.assertEqual(folder.stat().st_mode&0o777,0o755)
 
     def test_stale_full_qa_report_cannot_fake_success(self):
+        hub.private_dir(self.state)
         folder=hub.private_dir(self.state/"qa-results")
         (folder/"results.json").write_text(json.dumps({
             "totals":{"passed":240,"failed":0,"skipped":0},
