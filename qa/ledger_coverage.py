@@ -25,6 +25,7 @@ SUITES = {
     "Ed25519 trust policy transition": ("qa", "test_ledger_trust_policy_transition.py"),
     "Read-only signed HTTPS Board agent": ("qa", "test_board_ledger_live_pull.py"),
     "Board-Ledger two-channel reconciliation": ("qa", "test_board_ledger_cross_channel_reconcile.py"),
+    "Ledger signed encrypted cold snapshot": ("qa", "test_ledger_sealed_cold_snapshot.py"),
     "CYBRA Hub local PM2 nohup runtime": ("qa", "test_cybra_hub_supervisor.py"),
     "CYBRA Hub read-only local panel": ("qa", "test_cybra_hub_local_panel.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
@@ -294,6 +295,17 @@ def main(output):
         "signer_authenticated":"ephemeral_test_keys_only",
         "source":"qa/board_ledger_cross_channel_reconcile.py",
     }
+    cold_restore = report["tests"].get(
+        "test_ledger_sealed_cold_snapshot.LedgerSealedColdSnapshotTests.test_245_orders_encrypted_snapshot_and_full_signed_journal_restore", {})
+    report["ledger_encrypted_cold_storage"]={
+        "status":"verified_ephemeral_aes_key_ci" if cold_restore.get("status")=="passed" else "unverified",
+        "encrypted_signed_order_copy":"AES-256-GCM",
+        "owner_held_key_installed_on_real_media":"unverified",
+        "usb_sd_restore_verified":"unverified",
+        "production_golden_smart_dump":"unverified",
+        "bank_balances_custodied":False,
+        "source":"qa/ledger_sealed_cold_snapshot.py",
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
@@ -308,6 +320,7 @@ def main(output):
         row["board_trust_transition_status"] = report["ed25519_trust_transition"]["status"]
         row["board_https_agent_status"] = report["board_https_agent"]["status"]
         row["board_two_channel_status"] = report["board_two_channel_reconciliation"]["status"]
+        row["cold_encrypted_snapshot_status"] = report["ledger_encrypted_cold_storage"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
