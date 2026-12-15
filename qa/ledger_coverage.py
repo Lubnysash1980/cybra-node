@@ -24,6 +24,7 @@ SUITES = {
     "Board Ed25519 pinned trust registry": ("qa", "test_ledger_source_trust.py"),
     "Ed25519 trust policy transition": ("qa", "test_ledger_trust_policy_transition.py"),
     "Read-only signed HTTPS Board agent": ("qa", "test_board_ledger_live_pull.py"),
+    "Board-Ledger two-channel reconciliation": ("qa", "test_board_ledger_cross_channel_reconcile.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -282,6 +283,15 @@ def main(output):
         "financial_posting": False,
         "source": "qa/board_ledger_live_pull.py",
     }
+    cross_channel = report["tests"].get(
+        "test_board_ledger_cross_channel_reconcile.LedgerCrossChannelReconcileTests.test_real_245_row_content_match_against_independently_verified_signed_journal", {})
+    report["board_two_channel_reconciliation"]={
+        "status":"verified_fixture_two_channel" if cross_channel.get("status")=="passed" else "unverified",
+        "live_independent_browser_capture":"unverified",
+        "production_account_source_match":"unverified",
+        "signer_authenticated":"ephemeral_test_keys_only",
+        "source":"qa/board_ledger_cross_channel_reconcile.py",
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
@@ -295,6 +305,7 @@ def main(output):
         row["board_trust_registry_status"] = report["board_ed25519_trust_registry"]["status"]
         row["board_trust_transition_status"] = report["ed25519_trust_transition"]["status"]
         row["board_https_agent_status"] = report["board_https_agent"]["status"]
+        row["board_two_channel_status"] = report["board_two_channel_reconciliation"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
