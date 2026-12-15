@@ -4,6 +4,7 @@
 Only bank external settlement is intentionally a no-money sandbox fixture.
 """
 from contextlib import closing
+import concurrent.futures
 import sqlite3
 import tempfile
 import unittest
@@ -239,6 +240,36 @@ class LedgerContractTests(unittest.TestCase):
         outcome = independent.verify(self.path)
         self.assertEqual(outcome["status"], "failed")
         self.assertTrue(any("escrow" in e for e in outcome["errors"]))
+
+
+    def test_rejected_qr_payment_can_retry(self):
+        service.qr_create(self.db, "qr1", "payer", 80, "UAH")
+        service.mock_payment(self.db, "p1", "inbound", "payer", 80, "UAH")
+        self.assertEqual(service.qr_link_payment(self.db, "qr1", "p1"), "linked")
+        self.assertEqual(service.bank_webhook(self.db, "p1", "reject1", "rejected"), "rejected")
+        self.assertEqual(service.qr_scan(self.db, "qr1")["status"], "pending")
+        self.assertIsNone(self.db.execute(
+            "SELECT payment_id FROM qr_intents WHERE intent_id='qr1'").fetchone()[0])
+        service.mock_payment(self.db, "p2", "inbound", "payer", 80, "UAH")
+        self.assertEqual(service.qr_link_payment(self.db, "qr1", "p2"), "linked")
+        self.assertEqual(service.bank_webhook(self.db, "p2", "confirm2", "confirmed"), "confirmed")
+        self.assertEqual(service.qr_scan(self.db, "qr1")["status"], "confirmed")
+        self.check()
+
+    def test_concurrent_holds_allow_one_debit_only(self):
+        def reserve_once(label):
+            with closing(ledger_db.connect(self.path)) as db:
+                try:
+                    return service.hold(db, label, "payer", "beneficiary", 700, 200, now=100)
+                except ValueError as err:
+                    return str(err)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(reserve_once, ("first", "second")))
+        self.assertEqual(results.count("held"), 1)
+        self.assertEqual(sum("insufficient" in item for item in results), 1)
+        self.assertEqual(ledger_db.balance(self.db, "payer"), 300)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM escrow_holds").fetchone()[0], 1)
+        self.check()
 
     def test_reinitialize_base_with_additive_contracts(self):
         ledger_db.initialize(self.db)
