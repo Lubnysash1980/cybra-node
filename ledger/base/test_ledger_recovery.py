@@ -120,7 +120,8 @@ class RecoveryRuntimeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "digest mismatches"):
                 self.rehearse()
         self.assertFalse(self.candidate.exists())
-        self.assertEqual(self.snapshot.read_bytes(), self.original.read_bytes())
+        self.assertEqual(hashlib.sha256(self.snapshot.read_bytes()).hexdigest(), self.pin)
+        self.assertEqual(verify_ledger_db.verify(self.original)["status"], "verified")
         self.assertEqual([r["state"] for r in SmartDump(self.checkpoints).history("LEDGER-RECOVERY")],
                          ["detected", "reproduced", "rolled_back"])
 
