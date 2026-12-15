@@ -5,6 +5,7 @@ Only verifies sandbox contract semantics; does NOT approve a fixture reserve
 with a negative balance or attest to any real bank/wallet settlement.
 """
 import argparse
+from contextlib import closing
 import json
 import sqlite3
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 
 def verify(path):
     uri = Path(path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as db:
+    with closing(sqlite3.connect(uri, uri=True)) as db:
         tables = {r[0] for r in db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"accounts", "entries", "events", "escrow_holds",
