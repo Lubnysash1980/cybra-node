@@ -166,7 +166,7 @@ class BoardLiveSignedPullTests(unittest.TestCase):
             "https://cybra-board.example:8443",
             "https://cybra-board.example/#fragment",
         ):
-            with self.assertRaises(ValueError,origin):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
                 self.pull(origin=origin)
         self.assertEqual(self.calls,[])
 
