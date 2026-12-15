@@ -76,3 +76,50 @@ Binary Smart Dump restoration, production snapshots or wallet recovery.
   Existing licensed Binary Fix and NEURO interface verification remains the
   proper prerequisite for autonomous repair. No pre-repair binary snapshot or
   autonomous rollback was performed in this import-failure case.
+
+
+## Ledger real SQLite recovery rehearsal (PR #59)
+
+The original MIT-licensed `binary_fix_recovery.py:verify_recovery` and
+`module_500_neuro/evo_cycle.py:classify_recovery` are reused from
+`ledger/base/ledger_recovery.py`, with real `ledger_storage.restore`,
+independent base/storage SQLite verifiers and the original `SmartDump`
+checkpoint journal. This is an **isolated new-file restore from an externally
+pinned SHA-256**, not software patching or automatic live rollback.
+
+`ledger/base/test_ledger_recovery.py` injects corrupted snapshots, invalid
+pins, existing targets, NEURO retry exhaustion, post-restore tampering,
+as well as real subprocess CLI and verified recovery. Both Ledger QA and
+the mapping CI execute this test and must pass on the same head SHA.
+
+An original `SmartDump` `candidate_verified` event establishes only
+that the *isolated candidate* matches the pinned source and independent
+checks pass. The method does not emit an approval, modify source code or
+release funds. Autonomous patch application, physical cold storage,
+production Golden Dump, Parliament approval and real-money transactions
+remain outside this isolated safety gate.
+
+
+### AF-PR59-STAGED-SHA — caught by injected corruption regression
+
+- Original mapped recovery integrity: `ledger.dump.02` (restore) and
+  `ledger.dump.03` (corrupted dump rejection), with additional regression
+  `ledger/base/test_ledger_recovery.py::test_binary_gate_rejection_rolls_back_isolated_candidate`.
+- Failure command: `python -m unittest discover -s ledger/base -p
+  'test_ledger_recovery.py' -v`. Exact failed head
+  `a6c4b27a21da08d019a2ee86d70c435e7266a1a3`, ledger mapping
+  [run 49473502548](https://github.com/Lubnysash1980/cybra-node/actions/runs/49473502548),
+  Ledger QA [run 49473502637](https://github.com/Lubnysash1980/cybra-node/actions/runs/49473502637).
+- Fault: after a restored file was created, the fault-injection test altered its
+  bytes; the code trusted the SHA-256 reported by the storage function and
+  allowed `sqlite3.DatabaseError: file is not a database` to arise before
+  Binary Fix's intended candidate check. The candidate was still rolled back,
+  but error handling and post-publication hash verification were insufficient.
+- Source repair: `5f6caea3536bce7a59a748753bd223c3841ab65c` now independently
+  hashes the **actual candidate file** before any SQLite parser and fails
+  closed if changed, deleting only that isolated new candidate. No regression
+  test was weakened.
+- NEURO classification and licensed Binary Fix are reused; the patch was
+  assistant-directed, **not autonomously applied by NEURO**. No real wallet,
+  production snapshot or secrets were used. Latest exact-head CI is the
+  acceptance gate; verify post-merge Main separately.
