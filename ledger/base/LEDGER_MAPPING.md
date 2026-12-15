@@ -709,3 +709,52 @@ compare the same account inventory before declaring
 `board_sync_status=live_verified`. Full production Golden Smart Dump,
 bank money movement, cold hardware storage and NEURO autonomous patches
 remain separate blocked release gates.
+
+
+## AF-BOARD-CROSS-CHANNEL — independent browser vs signed agent content check (2026-12-15)
+
+Real CLI: `qa/board_ledger_cross_channel_reconcile.py`, with adjacent
+tests `qa/test_board_ledger_cross_channel_reconcile.py` in the strict
+Ledger coverage runner. This compares two **separately captured exports**
+of the same owner account using different authentication paths:
+
+1. Authenticated read-only agent HTTPS pull
+   `qa/board_ledger_live_pull.py`, with a *genuine* signed Ed25519
+   final Board receipt verified against the independently pinned current
+   device trust registry, and a nonfinancial Ledger hash-chain journal.
+2. A private browser-downloaded full export from the account owner’s
+   `/ledger` UI (button **"Завантажити всю історію (з перевіркою SHA-256)"**).
+   Record the SHA-256 printed by the UI independently and pass that
+   exact hash as a CLI argument. Never use the machine snapshot's
+   signed-board-export.json as a substitute for the independent browser
+   file. Keep personal titles and the bearer token outside Git.
+
+Run:
+`python -B qa/board_ledger_cross_channel_reconcile.py
+  PRIVATE_SIGNED_AGENT_SNAPSHOT
+  SEPARATE_BROWSER_FULL_EXPORT.json BROWSER_SHA256
+  DEVICE_TRUST_POLICY.json TRUST_POLICY_SHA256
+  KNOWN_ACCOUNT_SHA256 SNAPSHOT_ID
+  --new-evidence-directory NEW_PRIVATE_EVIDENCE_DIR`
+
+The command independently rechecks the current Ed25519 source signature,
+full SHA-bound agent export and every Ledger journal row; then validates
+the browser SHA, its own complete 100-row pages and receipt and compares
+**all order IDs, global sort order, roles, timestamps, delivery status and
+private titles in memory**. A count mismatch, missing order, altered title,
+changed role/status, wrong account, invalid signature, stale policy,
+revoked key or modified journal produces an error rather than a green
+cross-channel match. An immutable receipt includes only SHA-256 fingerprints,
+count and sanitized status, *not* private titles or tokens. It never
+overwrites prior evidence.
+
+**Precise claim:** `cross_channel_content_matched` means the two local
+exports contain matching orders and the machine export is signed by a
+currently trusted key. Since both paths read the same underlying Board DB,
+it does **not** independently prove correctness of that database, that the
+browser file came from a legitimate browser session, or that a live account
+has been checked just because generated CI fixtures passed. Capture on
+a real authenticated account with provisioned owner-controlled key/token
+must still be run and reviewed. Likewise this is not bank settlement,
+Golden production Smart Dump recovery, custody, NFC or a grant to
+autonomous code modification.
