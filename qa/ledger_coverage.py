@@ -17,6 +17,7 @@ SUITES = {
     "Ledger contracts CLI": ("ledger/base", "test_ledger_contracts_cli.py"),
     "Ledger recovery": ("ledger/base", "test_ledger_recovery.py"),
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
+    "Board authenticated export offline": ("qa", "test_board_ledger_import.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -209,12 +210,22 @@ def main(output):
             })
     roundtrip = report["tests"].get("test_board_ledger_roundtrip.BoardLedgerRoundtrip.test_all_mapping_ids_roundtrip", {})
     report["board_roundtrip"] = roundtrip.get("status", "missing")
+    board_adapter = report["tests"].get(
+        "test_board_ledger_import.AuthenticatedBoardOfflineImportTests.test_real_board_envelope_and_privacy_preserving_roundtrip", {})
+    report["board_export_adapter"] = {
+        "status": "verified_offline" if board_adapter.get("status") == "passed" else "unverified",
+        "board_repo": "Lubnysash1980/cybra-ads",
+        "format": "/ledger/export.json (authenticated user-scoped, max 100 orders)",
+        "real_server_account_sync": "unverified",
+        "limit": "Rejects hasMore=true; no private export is ever submitted to CI",
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
         row["test_result"] = row["status"]
         row["fixture_roundtrip_status"] = report["board_roundtrip"]
         row["board_sync_status"] = "unverified"
+        row["board_offline_adapter_status"] = report["board_export_adapter"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
