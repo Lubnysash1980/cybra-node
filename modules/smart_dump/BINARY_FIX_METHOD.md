@@ -76,3 +76,25 @@ Binary Smart Dump restoration, production snapshots or wallet recovery.
   Existing licensed Binary Fix and NEURO interface verification remains the
   proper prerequisite for autonomous repair. No pre-repair binary snapshot or
   autonomous rollback was performed in this import-failure case.
+
+
+## Ledger real SQLite recovery rehearsal (PR #59)
+
+The original MIT-licensed `binary_fix_recovery.py:verify_recovery` and
+`module_500_neuro/evo_cycle.py:classify_recovery` are reused from
+`ledger/base/ledger_recovery.py`, with real `ledger_storage.restore`,
+independent base/storage SQLite verifiers and the original `SmartDump`
+checkpoint journal. This is an **isolated new-file restore from an externally
+pinned SHA-256**, not software patching or automatic live rollback.
+
+`ledger/base/test_ledger_recovery.py` injects corrupted snapshots, invalid
+pins, existing targets, NEURO retry exhaustion, post-restore tampering,
+as well as real subprocess CLI and verified recovery. Both Ledger QA and
+the mapping CI execute this test and must pass on the same head SHA.
+
+An original `SmartDump` `candidate_verified` event establishes only
+that the *isolated candidate* matches the pinned source and independent
+checks pass. The method does not emit an approval, modify source code or
+release funds. Autonomous patch application, physical cold storage,
+production Golden Dump, Parliament approval and real-money transactions
+remain outside this isolated safety gate.
