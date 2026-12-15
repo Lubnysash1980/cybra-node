@@ -35,10 +35,10 @@ MAPPING = {
         "First startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
         "Repeat startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
         "Partial state": "test_ledger_db.LedgerInitTests.test_partial_schema_rejected_without_modification",
-        "Dependency order": None, "Missing config": None, "Rollback": None,
-        "Restart recovery": None,
+        "Dependency order": "test_ledger_db.LedgerInitTests.test_dependency_order", "Missing config": "test_ledger_db.LedgerInitTests.test_missing_config", "Rollback": "test_ledger_db.LedgerInitTests.test_init_rollback",
+        "Restart recovery": "test_ledger_db.LedgerInitTests.test_restart_recovery",
         "Concurrent startup": "test_ledger_db.LedgerInitTests.test_concurrent_startup",
-        "Interrupted startup": None,
+        "Interrupted startup": "test_ledger_db.LedgerInitTests.test_interrupted_startup",
         "Version compatibility": "test_ledger_db.LedgerInitTests.test_unsupported_version_rejected",
     },
     "Ledger core": {
@@ -221,6 +221,7 @@ def main(output):
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(summary)
+    print(summary)
     return 0 if successful and coverage["passed"] == len(report["mapping"]) else 1
 
 
