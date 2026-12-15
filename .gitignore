@@ -45,3 +45,7 @@ dump.rdb
 !dumps/nohup_*/
 !dumps/web_*/
 !dumps/golden_*/
+
+# CYBRA Hub local-only runtime configuration (never commit secrets)
+ops/hub-runtime.env
+ops/hub-runtime.env.local
