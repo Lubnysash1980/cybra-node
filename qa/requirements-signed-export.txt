@@ -1,0 +1,4 @@
+# Required only for the independently signed CYBRA Board -> Ledger export.
+# cryptography provides audited Ed25519 validation; never implement signatures
+# with a home-made crypto primitive. Private signing keys remain on the Board.
+cryptography>=44,<48
