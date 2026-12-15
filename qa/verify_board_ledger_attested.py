@@ -22,7 +22,7 @@ from qa.verify_board_ledger_verified import (
 
 try:
     from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    from cryptography.hazmat.primitives.serialization import (load_pem_public_key, Encoding, PublicFormat)
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 except ImportError as exc:
     raise RuntimeError("Install qa/requirements-signed-export.txt to verify Ed25519") from exc
@@ -40,7 +40,7 @@ DOMAIN="CYBRA_LEDGER_SOURCE_ATTESTATION_V1"
 
 
 def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id,
-                    expected_account_sha256=None):
+                    expected_account_sha256=None,expected_spki_sha256=None):
     if not isinstance(bundle_sha256,str) or not HEX.fullmatch(bundle_sha256):
         raise ValueError("separately recorded downloaded bundle SHA-256 required")
     if not isinstance(expected_key_id,str) or not KEY_ID.fullmatch(expected_key_id):
@@ -49,6 +49,10 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
             not isinstance(expected_account_sha256,str) or
             not HEX.fullmatch(expected_account_sha256)):
         raise ValueError("invalid expected account fingerprint")
+    if expected_spki_sha256 is not None and (
+            not isinstance(expected_spki_sha256,str) or
+            not HEX.fullmatch(expected_spki_sha256)):
+        raise ValueError("invalid trusted public key fingerprint")
     raw=_read_regular(bundle_file,16*1024*1024)
     if digest(raw)!=bundle_sha256:
         raise ValueError("signed Board bundle SHA-256 mismatch")
@@ -92,6 +96,9 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
     key=load_pem_public_key(pem)
     if not isinstance(key,Ed25519PublicKey):
         raise ValueError("expected an Ed25519 public key")
+    spki_sha256=hashlib.sha256(key.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)).hexdigest()
+    if expected_spki_sha256 is not None and spki_sha256!=expected_spki_sha256:
+        raise ValueError("trusted public key fingerprint mismatch")
     sig=base64.urlsafe_b64decode(att["signatureBase64Url"]+"==")
     if len(sig)!=64:
         raise ValueError("wrong Ed25519 signature length")
@@ -109,6 +116,7 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
         "account_sha256":claims["accountSha256"],
         "snapshot_sha256":receipt["snapshotSha256"],
         "source_receipt_sha256":hashlib.sha256(att["payload"].encode()).hexdigest(),
+        "public_key_spki_sha256":spki_sha256,
         "bundle_sha256":bundle_sha256,
         "orders":len(orders),
         "server_key_provisioning":"not_attested_by_local_test",
@@ -120,12 +128,12 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
 
 def verify_signed_journal(bundle_file,bundle_sha256,trusted_public_key,
                           expected_key_id,snapshot_id,destination,
-                          expected_account_sha256=None):
+                          expected_account_sha256=None,expected_spki_sha256=None):
     """Prove that every signed Board order appears in the immutable Ledger."""
     from qa.verify_board_ledger_verified import validate_order_journal
     document,orders,proof=verified_source(
         bundle_file,bundle_sha256,trusted_public_key,expected_key_id,
-        expected_account_sha256)
+        expected_account_sha256,expected_spki_sha256)
     if not isinstance(snapshot_id,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",snapshot_id):
         raise ValueError("invalid signed Ledger snapshot ID")
     target=Path(destination)
