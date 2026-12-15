@@ -126,6 +126,37 @@ def project_verified_bundle(bundle):
     return bundle,projections
 
 
+def validate_order_journal(output,projection,ledger_sha256,ledger_head_sha256):
+    """Independent audit of a real hash-chained Ledger order projection."""
+    journal=_read_regular(output/"ledger.jsonl",100*1024*1024)
+    if digest(journal)!=ledger_sha256:
+        raise ValueError("Ledger journal SHA-256 mismatch")
+    lines=journal.decode("utf-8").splitlines()
+    if len(lines)!=len(projection):
+        raise ValueError("Ledger record count differs from Board")
+    previous="0"*64
+    for i,(line,row) in enumerate(zip(lines,projection),1):
+        record=_load_json(line)
+        _exact(record,{"id","timestamp","kind","data","previous","hash"},
+               "invalid Ledger journal schema")
+        if (type(record["id"]) is not int or record["id"]!=i or
+                not isinstance(record["timestamp"],str) or not record["timestamp"]
+                or record["kind"]!="board_order_projection"
+                or record["previous"]!=previous
+                or type(record["data"]) is not dict
+                or set(record["data"])!={"order_id","created_at","role","delivery_status"}
+                or record["data"]!=row):
+            raise ValueError("Ledger Board order ID, sequence or content mismatch")
+        payload={k:v for k,v in record.items() if k!="hash"}
+        expected=digest(json.dumps(payload,sort_keys=True,ensure_ascii=False,
+                                   separators=(",",":")).encode("utf-8"))
+        if record["hash"]!=expected:
+            raise ValueError("Ledger order hash-chain verification failed")
+        previous=expected
+    if previous!=ledger_head_sha256:
+        raise ValueError("Ledger journal head does not match output manifest")
+
+
 def verify(bundle_file, trusted_bundle_sha, snapshot_id, destination):
     if not isinstance(snapshot_id,str) or not SID.fullmatch(snapshot_id):
         raise ValueError("invalid immutable snapshot ID")
@@ -150,33 +181,8 @@ def verify(bundle_file, trusted_bundle_sha, snapshot_id, destination):
             or not isinstance(manifest["ledger_head_sha256"],str) or
             not HEX.fullmatch(manifest["ledger_head_sha256"])):
         raise ValueError("Ledger export manifest differs from Board revision")
-    journal=_read_regular(output/"ledger.jsonl",100*1024*1024)
-    if digest(journal)!=manifest["ledger_sha256"]:
-        raise ValueError("Ledger journal SHA-256 mismatch")
-    lines=journal.decode("utf-8").splitlines()
-    if len(lines)!=len(projection):
-        raise ValueError("Ledger record count differs from Board")
-    previous="0"*64
-    for i,(line,row) in enumerate(zip(lines,projection),1):
-        record=_load_json(line)
-        _exact(record,{"id","timestamp","kind","data","previous","hash"},
-               "invalid Ledger journal schema")
-        if (type(record["id"]) is not int or record["id"]!=i or
-                not isinstance(record["timestamp"],str) or not record["timestamp"]
-                or record["kind"]!="board_order_projection"
-                or record["previous"]!=previous
-                or type(record["data"]) is not dict
-                or set(record["data"])!={"order_id","created_at","role","delivery_status"}
-                or record["data"]!=row):
-            raise ValueError("Ledger Board order ID, sequence or content mismatch")
-        payload={k:v for k,v in record.items() if k!="hash"}
-        expected=digest(json.dumps(payload,sort_keys=True,ensure_ascii=False,
-                                   separators=(",",":")).encode("utf-8"))
-        if record["hash"]!=expected:
-            raise ValueError("Ledger order hash-chain verification failed")
-        previous=expected
-    if previous!=manifest["ledger_head_sha256"]:
-        raise ValueError("Ledger journal head does not match output manifest")
+    validate_order_journal(output,projection,manifest["ledger_sha256"],
+                           manifest["ledger_head_sha256"])
     return {"status":"verified_offline","orders":len(projection),
             "pages":len(bundle["pages"]),"snapshot_sha256":bundle["snapshotSha256"],
             "source":"board_v3_downloaded_bundle","server_signature":"unverified",
