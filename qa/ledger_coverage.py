@@ -21,6 +21,7 @@ SUITES = {
     "Board complete paged export offline": ("qa", "test_board_ledger_pages.py"),
     "Board revision-locked full export offline": ("qa", "test_board_ledger_verified.py"),
     "Board Ed25519 attested export offline": ("qa", "test_board_ledger_attested.py"),
+    "Board Ed25519 pinned trust registry": ("qa", "test_ledger_source_trust.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -249,6 +250,16 @@ def main(output):
         "live_authenticated_export_verified": "unverified",
         "source": "cybra-ads /ledger/export-attested.json",
     }
+    trusted_registry = report["tests"].get(
+        "test_ledger_source_trust.LedgerSourceTrustRegistryTests.test_active_key_import_and_independent_audit_245_orders", {})
+    report["board_ed25519_trust_registry"] = {
+        "status": "verified_ephemeral_ci_policy" if trusted_registry.get("status") == "passed" else "unverified",
+        "trusted_production_policy_installed": "unverified",
+        "revoked_key_rejection": "tested_offline",
+        "fingerprint_pinning": "tested_offline",
+        "live_account_sync": "unverified",
+        "source": "qa/ledger_source_trust.py",
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
@@ -259,6 +270,7 @@ def main(output):
         row["board_paged_adapter_status"] = report["board_paged_adapter"]["status"]
         row["board_revision_checked_status"] = report["board_revision_checked_bundle"]["status"]
         row["board_signed_source_status"] = report["board_ed25519_attestation"]["status"]
+        row["board_trust_registry_status"] = report["board_ed25519_trust_registry"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
