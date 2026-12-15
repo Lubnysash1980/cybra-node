@@ -103,9 +103,13 @@ COMPONENTS = {
 # Issue #27 requires a real Ledger synchronization and repair pipeline.
 # Journal corruption rejection and fixture restoration do not exercise it.
 LEDGER_AUTOFIX_BLOCKER = (
-    "Ledger sync and AutoFix need a Ledger-specific runtime entry point for "
-    "defect diagnosis, patch application, rerun and rollback. The included "
-    "journal and Smart Dump tests verify local integrity and recovery."
+    "Existing NEURO classification and MIT-licensed Binary Fix verification "
+    "are integrated with pinned, isolated SQLite Ledger recovery via "
+    "ledger/base/ledger_recovery.py, tested by test_ledger_recovery.py. "
+    "The restored candidate is independently checked for Ledger, Escrow, "
+    "Bank Sandbox and QR integrity. Autonomous source patch creation, "
+    "Parliament approval, live application/rollback and production Golden "
+    "Smart Dump are NOT implemented or certified by the local gate."
 )
 
 
@@ -116,7 +120,8 @@ DEPENDENCY_PATHS = {
     "Escrow": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
     "Bank sandbox": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
     "QR": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
-    "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py"),
+    "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py",
+                   "ledger/base/ledger_recovery.py", "ledger/base/verify_ledger_contracts.py"),
 }
 
 
