@@ -13,13 +13,13 @@ usage(){ echo "Usage: bash ops/hub-ctl.sh {once|pm2-start|pm2-stop|nohup-start|n
 case "$1" in
   pm2-start)
     command -v pm2 >/dev/null || { echo "PM2 is not installed" >&2; exit 2; }
-    [ ! -f "$STATE/nohup.pid" ] || { echo "First stop the nohup instance" >&2; exit 2; }
+    [ ! -f "$STATE/nohup.pid" ] && [ ! -f "$STATE/nohup-panel.pid" ] || { echo "First stop the nohup instance" >&2; exit 2; }
     [ -f "$ENV_FILE" ] || { echo "Create ops/hub-runtime.env from the example (chmod 600)" >&2; exit 2; }
-    pm2 start "$ROOT/ops/ecosystem.hub.config.cjs" --only cybra-hub-ledger
+    pm2 start "$ROOT/ops/ecosystem.hub.config.cjs" --only cybra-hub-ledger,cybra-hub-panel
     ;;
   pm2-stop)
     command -v pm2 >/dev/null || exit 2
-    pm2 stop cybra-hub-ledger
+    pm2 stop cybra-hub-ledger cybra-hub-panel
     ;;
   nohup-start)
     [ -f "$ENV_FILE" ] || { echo "Create ops/hub-runtime.env from the example (chmod 600)" >&2; exit 2; }
@@ -37,19 +37,25 @@ case "$1" in
     # are maintained by the supervisor (last 50 hash-linked events).
     nohup "$PYTHON" "$ROOT/ops/cybra_hub_supervisor.py" loop --env-file "$ENV_FILE" --runner nohup >/dev/null 2>&1 &
     echo "$!" > "$STATE/nohup.pid"
-    echo "CYBRA Hub nohup supervisor started; PID in $STATE/nohup.pid"
+    nohup "$PYTHON" "$ROOT/ops/cybra_hub_local_panel.py" --env-file "$ENV_FILE" >/dev/null 2>&1 &
+    echo "$!" > "$STATE/nohup-panel.pid"
+    echo "CYBRA Hub nohup supervisor and loopback panel launched; inspect status locally."
     ;;
   nohup-stop)
-    [ -f "$STATE/nohup.pid" ] || { echo "No nohup pid file" >&2; exit 2; }
-    pid="$(cat "$STATE/nohup.pid")"
-    if [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
-      command_line="$(ps -p "$pid" -o args= 2>/dev/null || true)"
-      case "$command_line" in
-        *cybra_hub_supervisor.py*) kill "$pid";;
-        *) echo "Refusing to kill unrelated process" >&2; exit 2;;
-      esac
-    fi
-    rm -f "$STATE/nohup.pid"
+    for pair in "nohup.pid:cybra_hub_supervisor.py" "nohup-panel.pid:cybra_hub_local_panel.py"; do
+      file="${pair%%:*}"
+      expected="${pair#*:}"
+      [ -f "$STATE/$file" ] || continue
+      pid="$(cat "$STATE/$file")"
+      if [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
+        command_line="$(ps -p "$pid" -o args= 2>/dev/null || true)"
+        case "$command_line" in
+          *"$expected"*) kill "$pid";;
+          *) echo "Refusing to kill unrelated process" >&2; exit 2;;
+        esac
+      fi
+      rm -f "$STATE/$file"
+    done
     ;;
   once|status|verify)
     [ -f "$ENV_FILE" ] || { echo "Create private ops/hub-runtime.env" >&2; exit 2; }
