@@ -21,11 +21,15 @@ def digest(path):
             h.update(block)
     return h.hexdigest()
 
+def _walk_error(error):
+    # os.walk silently skips unreadable directories unless onerror is set.
+    raise error
+
 def inventory(root):
     if root.is_symlink() or not root.is_dir():
         raise ValueError("invalid dump directory")
     files = {}
-    for base, dirs, names in os.walk(root, followlinks=False):
+    for base, dirs, names in os.walk(root, followlinks=False, onerror=_walk_error):
         for name in dirs + names:
             path = Path(base) / name
             if path.is_symlink():
