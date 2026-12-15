@@ -271,9 +271,12 @@ def main():
     p=argparse.ArgumentParser(description="CYBRA Hub self-hosted read-only Ledger and Stack Dump supervisor")
     p.add_argument("action",choices=("once","loop","status","verify"))
     p.add_argument("--env-file")
+    p.add_argument("--runner",choices=("manual","pm2","nohup"))
     args=p.parse_args()
     try:
         config=load_config(args.env_file)
+        if args.runner is not None:
+            config["runner"]=args.runner
         folder=private_dir(config["state_dir"])
         if args.action=="status":
             current=read_json(folder/"status.json",{})
