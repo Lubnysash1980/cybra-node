@@ -325,3 +325,50 @@ renaming), SHA pin, duplicate IDs, server ordering, privacy stripping, strict
 nontruncation, no-overwrite, crash-before-publish cleanup, independent
 detectability of altered data even when an attacker recomputes a manifest,
 and separate-process CLI. No live customer files are in Git or CI.
+
+
+## AF-LEDGER-PAGES — actual Board export >100 orders (2026-12-15)
+
+Source dependency: `Lubnysash1980/cybra-ads`, PR #39,
+`src/ledger-live.mjs` (v2 `GET /ledger/export-page.json`), with original
+authoritative identity and ordering in the Board Worker. This extends existing
+`ledger.core.04-.08` and `ledger.dump.02-.05` with complete *local*
+page chains; **do not renumber the original 50 canonical scenario IDs**.
+
+Real code `qa/board_ledger_paged_import.py`: validate an externally
+pinned SHA-256 manifest of separate, locally downloaded, authenticated
+100-row page files; enforce role=all, exact schema, asOf timestamp, strict
+`before`/continuation cursors, deterministic global ordering, uniqueness,
+page hashes and no silent truncation. Only then append order projections to
+an actual hash-chained CYBRA Ledger journal and atomically stage a *new*
+immutable copy. Private ad titles are intentionally discarded. New outputs
+are never overwritten. No financial entries, bank payments or tokens.
+
+Adjacent regression `qa/test_board_ledger_pages.py`: 245-entry roundtrip,
+CLI run, 2+ page hash chain, missing/intermediate/extra page, manifest and
+page tampering, forged cursor, changing asOf, duplicate IDs, cross-page order,
+crash-before-publish cleanup, privacy, and legacy v1 compatibility.
+Independent read-only verifier `qa/verify_board_ledger_pages.py` reopens
+every source page and the resulting Ledger JSONL; cross-checks exact IDs and
+order, manifest hashes and recomputed journal hash chain. Both execute
+through `qa/ledger_coverage.py` in existing Ledger QA CI.
+
+Local operator command (private files outside Git):
+`python -B qa/board_ledger_paged_import.py PAGE_FOLDER PAGE_MANIFEST
+  TRUSTED_MANIFEST_SHA256 snapshot-1 NEW_SNAPSHOT_FOLDER`
+then
+`python -B qa/verify_board_ledger_pages.py PAGE_FOLDER PAGE_MANIFEST
+  TRUSTED_MANIFEST_SHA256 snapshot-1 NEW_SNAPSHOT_FOLDER`.
+Manifest schema and `page-0000.json` naming are described in
+`cybra-ads/docs/ledger-integration-mapping-2026-12-09.md`.
+Do not commit or upload real customer snapshots, credentials, or private URLs.
+
+**Unclosed production gates:** v2 page asOf is an upper timestamp bound,
+not an atomic database snapshot; concurrent edits, deletions or backdated
+inserts can still make sequential exports inconsistent. A verified page hash
+manifest proves integrity of *local files only*, not live source
+authentication. A second independent full export/reconciliation from a
+trusted authorized server source and signed provenance are still required
+for production. The CI fixture does not exercise real customer data,
+live Board↔Ledger transport, real banks, NFC, cold storage, NEURO autonomous
+patching or production Golden Smart Dump.
