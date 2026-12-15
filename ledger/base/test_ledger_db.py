@@ -2,6 +2,8 @@ import importlib.util
 from contextlib import closing
 import concurrent.futures
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -115,4 +117,51 @@ class LedgerInitTests(unittest.TestCase):
             ledger.connect(self.path / "absent" / "ledger.sqlite3")
         self.assertFalse(self.path.exists())
 
+    def test_dependency_order(self):
+        statements = []
+        with closing(ledger.connect(self.path)) as db:
+            db.set_trace_callback(statements.append)
+            ledger.initialize(db)
+        ddl = [s.strip() for s in statements if s.strip().startswith("CREATE")]
+        self.assertLess(next(i for i,s in enumerate(ddl) if s.startswith("CREATE TABLE IF NOT EXISTS accounts")), next(i for i,s in enumerate(ddl) if s.startswith("CREATE TABLE IF NOT EXISTS entries")))
+        self.assertLess(next(i for i,s in enumerate(ddl) if s.startswith("CREATE TABLE IF NOT EXISTS entries")), next(i for i,s in enumerate(ddl) if s.startswith("CREATE INDEX")))
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
+    def test_missing_config(self):
+        result = subprocess.run([sys.executable, str(HERE/"ledger_db.py")], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("database", result.stderr)
+        self.assertFalse(self.path.exists())
+
+    def test_init_rollback(self):
+        with closing(ledger.connect(self.path)) as db:
+            db.set_authorizer(lambda action,*args: sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_CREATE_INDEX and args[0] == "entries_account" else sqlite3.SQLITE_OK)
+            with self.assertRaises(sqlite3.DatabaseError):
+                ledger.initialize(db)
+            db.set_authorizer(None)
+            self.assertEqual(db.execute("SELECT name FROM sqlite_master").fetchall(), [])
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
+            ledger.initialize(db)
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
+    def test_restart_recovery(self):
+        command = [sys.executable, str(HERE/"ledger_db.py"), str(self.path)]
+        subprocess.run(command+["init"], check=True, capture_output=True)
+        subprocess.run(command+["account","alice","UAH"], check=True, capture_output=True)
+        subprocess.run(command+["init"], check=True, capture_output=True)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT account_id,currency FROM accounts").fetchall(), [("alice","UAH")])
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
+    def test_interrupted_startup(self):
+        code = "import os,sys; sys.path.insert(0,sys.argv[1]); import ledger_db as l; db=l.connect(sys.argv[2]); db.set_trace_callback(lambda s: os._exit(73) if s.strip().startswith('CREATE INDEX') else None); l.initialize(db)"
+        result = subprocess.run([sys.executable,"-c",code,str(HERE),str(self.path)], capture_output=True)
+        self.assertEqual(result.returncode, 73)
+        with closing(ledger.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT name FROM sqlite_master").fetchall(), [])
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
+            ledger.initialize(db)
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
 if __name__=="__main__":unittest.main()
+
