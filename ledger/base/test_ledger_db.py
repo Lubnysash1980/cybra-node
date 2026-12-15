@@ -61,6 +61,42 @@ class LedgerBaseTests(unittest.TestCase):
             with closing(ledger.connect(p)) as db:ledger.initialize(db)
             self.assertEqual(verifier.verify(p)["status"],"verified")
 
+    def test_balances(self):
+        self.assertEqual(ledger.balance(self.db,"alice"),1000)
+        self.assertEqual(ledger.balance(self.db,"bob"),0)
+        self.assertEqual(ledger.transfer(self.db,"bal-1","alice","bob",375),"applied")
+        self.assertEqual((ledger.balance(self.db,"alice"),ledger.balance(self.db,"bob")),(625,375))
+        # Known unfunded synthetic reserve is forbidden by independent verifier.
+        self.assertEqual(verifier.verify(self.path)["negative_balances"],1)
+
+    def test_sum_invariant(self):
+        before = self.db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries").fetchone()[0]
+        self.assertEqual(before,0)
+        ledger.transfer(self.db,"sum-1","alice","bob",300)
+        after = self.db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries").fetchone()[0]
+        self.assertEqual(after,0)
+        self.assertEqual(self.db.execute("SELECT SUM(amount_minor) FROM entries WHERE event_id='sum-1'").fetchone()[0],0)
+        self.assertEqual(ledger.audit(self.db)["status"],"verified")
+        self.assertEqual(verifier.verify(self.path)["negative_balances"],1)
+
+    def test_atomic_transfer(self):
+        # Fault injection after debit but before credit must roll back event and BOTH legs.
+        self.db.execute("""
+          CREATE TRIGGER fail_credit BEFORE INSERT ON entries
+          WHEN NEW.entry_id='atomic-1:credit'
+          BEGIN SELECT RAISE(ABORT,'injected credit failure'); END
+        """)
+        start = (ledger.balance(self.db,"alice"),ledger.balance(self.db,"bob"))
+        with self.assertRaisesRegex(sqlite3.DatabaseError,"injected credit failure"):
+            ledger.transfer(self.db,"atomic-1","alice","bob",200)
+        self.assertEqual((ledger.balance(self.db,"alice"),ledger.balance(self.db,"bob")),start)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM events WHERE event_id='atomic-1'").fetchone()[0],0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM entries WHERE event_id='atomic-1'").fetchone()[0],0)
+        self.db.execute("DROP TRIGGER fail_credit")
+        self.assertEqual(ledger.transfer(self.db,"atomic-1","alice","bob",200),"applied")
+        self.assertEqual(ledger.transfer(self.db,"atomic-1","alice","bob",200),"already_applied")
+        self.assertEqual(ledger.audit(self.db)["status"],"verified")
+
 class LedgerInitTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
