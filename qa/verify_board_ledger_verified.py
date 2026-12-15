@@ -46,6 +46,11 @@ def source_projection(path, trusted_bundle_sha):
     if digest(raw)!=trusted_bundle_sha:
         raise ValueError("downloaded Board bundle SHA-256 mismatch")
     bundle=_load_json(raw)
+    return project_verified_bundle(bundle)
+
+
+def project_verified_bundle(bundle):
+    """Reuse exact v3 order/cursor/receipt validation for signed-source wrapper."""
     _exact(bundle,BUNDLE_FIELDS,"invalid verified export bundle envelope")
     if (type(bundle["schema"]) is not int or bundle["schema"]!=3
             or bundle["source"]!="cybra-ads/ledger/export-verified.json"
