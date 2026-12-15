@@ -18,6 +18,7 @@ SUITES = {
     "Ledger recovery": ("ledger/base", "test_ledger_recovery.py"),
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Board authenticated export offline": ("qa", "test_board_ledger_import.py"),
+    "Board complete paged export offline": ("qa", "test_board_ledger_pages.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -215,9 +216,17 @@ def main(output):
     report["board_export_adapter"] = {
         "status": "verified_offline" if board_adapter.get("status") == "passed" else "unverified",
         "board_repo": "Lubnysash1980/cybra-ads",
-        "format": "/ledger/export.json (authenticated user-scoped, max 100 orders)",
+        "format": "/ledger/export.json v1 (max 100); /ledger/export-page.json v2 (keyset pages)",
         "real_server_account_sync": "unverified",
-        "limit": "Rejects hasMore=true; no private export is ever submitted to CI",
+        "limit": "v1 rejects hasMore=true; v2 requires complete cursor chain with pinned page manifest; no private export in CI",
+    }
+    paged_adapter = report["tests"].get(
+        "test_board_ledger_pages.BoardPagedLedgerTests.test_import_all_245_orders_and_independent_roundtrip", {})
+    report["board_paged_adapter"] = {
+        "status": "verified_offline" if paged_adapter.get("status") == "passed" else "unverified",
+        "real_live_board_connection": "unverified",
+        "cross_request_snapshot_consistency": "unverified",
+        "source": "cybra-ads/src/ledger-live.mjs /ledger/export-page.json schema=2",
     }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
@@ -226,6 +235,7 @@ def main(output):
         row["fixture_roundtrip_status"] = report["board_roundtrip"]
         row["board_sync_status"] = "unverified"
         row["board_offline_adapter_status"] = report["board_export_adapter"]["status"]
+        row["board_paged_adapter_status"] = report["board_paged_adapter"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
