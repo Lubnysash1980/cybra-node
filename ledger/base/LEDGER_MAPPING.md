@@ -270,3 +270,58 @@ plus `ledger.escrow.01-.08`, `ledger.bank.01-.06`, `ledger.qr.01-.05`.
   approval or autonomous production deployment is claimed.
 - After CI completes on the exact head and merge SHA, attach workflow/run
   evidence in PR. CI success means local-sandbox integrity proof only.
+
+
+## AF-BOARD-LEDGER-EXPORT — actual Board JSON contract and offline reconciliation (2026-12-15)
+
+**Status distinction:** This extends the existing mapped dependency
+`ledger.core.04-.08` (append-only journal), `ledger.dump.02-.05`
+(restore/integrity), and Ledger Board roundtrip, without renumbering or
+claiming an additional canonical scenario. The existing **50 original IDs**
+remain unchanged. It is an executable transport boundary from a **downloaded
+account-scoped export** to a **new immutable Ledger order journal**, not live
+payment execution, live account sync or a production Golden Smart Dump.
+
+| Mapping layer | Actual code | Test / verification |
+|---|---|---|
+| Real Board source | `Lubnysash1980/cybra-ads/src/ledger-live.mjs`, route `/ledger/export.json` | `cybra-ads/tests/ledger-live-board.test.mjs` (separate repository) |
+| Real parser/writer | `qa/board_ledger_import.py` | `qa/test_board_ledger_import.py` |
+| Independent verifier | `qa/verify_board_ledger_import.py` | subprocess invocation and corrupt/missing/out-of-order tests |
+| Ledger journal | `modules/cybra_ledger/journal.py` (actual append, hash-chain verification) | independent canonical hash-chain, per-order ID/sequence/field checks |
+| Atomic no-overwrite staging | `modules/smart_dump/golden_fixture_dump.py:_staged_destination` | interruption test rejects incomplete output |
+| CI | `.github/workflows/ledger-qa.yml` | exact-head CI must be green and checked again on merge SHA |
+
+**The actual Board export is NOT the old 2026-12-10 synthetic four-field
+`order_id/listing_id/created_at/delivery_status` array.** A logged-in
+account downloads `{schema:1,role:"all",limit:100,hasMore:false,orders:[...]}`
+where rows are `{id,title,createdAt,role,deliveryStatus}`; route includes
+only buyer/seller orders visible to that authenticated user, ordered by
+`createdAt DESC, id DESC`. This adapter rejects role filters, unknown schema,
+duplicate IDs, extra fields and out-of-order records; **it refuses
+`hasMore:true`**, because the live Board currently limits exports to 100
+rows and may omit older orders. The `title` is intentionally stripped
+from the Ledger journal to avoid propagating personal ad content.
+
+**Local-only operator procedure** (private account data stays OFF Git and CI):
+1. Download a genuine `/ledger/export.json?role=all` after authenticating
+   in CYBRA Board. Save to a private local path, for example `board.json`.
+2. Obtain the trusted SHA-256 through an independently controlled provenance
+   channel, not by accepting an attacker-provided hash from the export itself.
+   Both the original source and PIN must be protected against substitution.
+3. Run `python -B qa/board_ledger_import.py board.json TRUSTED_SHA256
+   snapshot-1 /private/path/new-ledger-snapshot` on a POSIX host.
+4. Run `python -B qa/verify_board_ledger_import.py board.json
+   /private/path/new-ledger-snapshot TRUSTED_SHA256 snapshot-1`.
+   Successful result has `status=verified`, `board_sync_status=unverified_live`.
+   No account transfers, financial entries or custody operations occur.
+5. For Golden Smart Dump and production: require server-side export
+   provenance/signed snapshot, full history pagination, a second independently
+   exported view of the same source snapshot, real Board↔Ledger authentication,
+   trusted device/storage, and independent replay checks. Neither passing
+   fixtures nor this offline run can authorize real bank settlement.
+
+**Automated regression** verifies exact actual Board schema (not synthetic
+renaming), SHA pin, duplicate IDs, server ordering, privacy stripping, strict
+nontruncation, no-overwrite, crash-before-publish cleanup, independent
+detectability of altered data even when an attacker recomputes a manifest,
+and separate-process CLI. No live customer files are in Git or CI.
