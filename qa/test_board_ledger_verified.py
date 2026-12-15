@@ -105,7 +105,14 @@ class BoardVerifiedBundleTests(unittest.TestCase):
             for i in range(1999,-1,-1)
         ]
         self.write_bundle()
-        self.assertEqual(self.run_import()["orders"],2000)
+        # Validate the 2000-record parser boundary without 2000 fsyncs.
+        self.assertEqual(len(independent.source_projection(self.bundle,self.pin)[1]),2000)
+        self.orders.insert(0,{"id":"extra","title":"Private title",
+                              "createdAt":ASOF-100,"role":"buyer",
+                              "deliveryStatus":"requested"})
+        self.write_bundle()
+        with self.assertRaisesRegex(ValueError,"too many"):
+            independent.source_projection(self.bundle,self.pin)
 
     def test_external_sha_pin_blocks_mutated_download_before_staging(self):
         self.bundle.write_bytes(self.bundle.read_bytes()+b" ")
