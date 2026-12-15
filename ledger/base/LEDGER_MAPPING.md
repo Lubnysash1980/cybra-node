@@ -372,3 +372,59 @@ trusted authorized server source and signed provenance are still required
 for production. The CI fixture does not exercise real customer data,
 live Board↔Ledger transport, real banks, NFC, cold storage, NEURO autonomous
 patching or production Golden Smart Dump.
+
+
+## AF-LEDGER-V3-REVISION — revision-locked Board full export verification (2026-12-15)
+
+Source integration: `Lubnysash1980/cybra-ads`, PR #41,
+`src/ledger-verified-export.mjs` and the authenticated
+`/ledger/export-verified.json` version 3 endpoint. The existing
+**50 canonical Ledger IDs stay unchanged**. The feature strengthens the
+Ledger core journal and Smart Dump order-ID/sequence/integrity dependencies;
+it is NOT a new live-money scenario.
+
+Real production-flow boundary:
+- The Board serves 100-row pages, up to 2000 orders, each bound to one
+  SHA-256 of the *entire* account-scoped source projection, recomputed
+  with ONE SQLite SELECT at each HTTP request. Any changed order, title,
+  delivery status or affected row set returns HTTP 409; a final source
+  receipt must repeat the same revision.
+- The logged-in Board UI downloads a **single private JSON bundle**
+  (pages and final revision receipt) and displays its file SHA-256.
+  This is not a server signature and contains private ad titles; never
+  upload it to GitHub, a public issue or unencrypted cloud storage.
+- Adjacent real Ledger writer `qa/board_ledger_verified_import.py`
+  accepts the downloaded bundle plus a separately recorded SHA-256,
+  validates it **before** output publication, removes private titles
+  from the Ledger projection and appends original order IDs and positions
+  into a new, hash-chained, immutable journal.
+- Independent read-only verifier
+  `qa/verify_board_ledger_verified.py` recomputes the JavaScript
+  `JSON.stringify({role,asOf,orders})` SHA-256, checks every
+  page/receipt/count, global ordering, duplicate prevention, Ledger
+  ID/sequence/content and the ledger hash chain; it is not a duplicate
+  import code path.
+- Adjacent tests `qa/test_board_ledger_verified.py` prove 245-order
+  end-to-end import, empty account, upper count bound, forged receipt,
+  corrupted revision, bad cursor, duplicates, interrupted write and
+  separate-process independent verification. These tests run through
+  `qa/ledger_coverage.py` and the existing strict Ledger QA workflow.
+
+Private operator command (locally, on POSIX, outside Git):
+`python -B qa/board_ledger_verified_import.py PRIVATE_BUNDLE.json
+  RECORDED_SHA256 snapshot-v3 NEW_IMMUTABLE_LEDGER_FOLDER`
+then independently:
+`python -B qa/verify_board_ledger_verified.py PRIVATE_BUNDLE.json
+  RECORDED_SHA256 snapshot-v3 NEW_IMMUTABLE_LEDGER_FOLDER`.
+The SHA-256 visible in the Board page protects downloaded file integrity
+but cannot independently attest to server identity. The internal
+`snapshotSha256` likewise proves revision equality only; an authorized
+source signature, trusted provenance and an independent second live
+account export are separate release gates.
+
+**Never mark live sync, Golden production restore, real bank funding,
+NFC, hardware cold storage or autonomous NEURO patching as verified
+from a fixture test.** Revision checks only compare observations during
+the run; a later DB mutation is not ruled out. Invalid or oversized
+inputs fail closed, outputs never overwrite previous snapshots, and no
+financial balances are moved.
