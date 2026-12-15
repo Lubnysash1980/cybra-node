@@ -35,7 +35,7 @@ case "$1" in
     fi
     # No unbounded plaintext logs or captured secrets. Status/stack dump
     # are maintained by the supervisor (last 50 hash-linked events).
-    nohup "$PYTHON" "$ROOT/ops/cybra_hub_supervisor.py" loop --env-file "$ENV_FILE" >/dev/null 2>&1 &
+    nohup "$PYTHON" "$ROOT/ops/cybra_hub_supervisor.py" loop --env-file "$ENV_FILE" --runner nohup >/dev/null 2>&1 &
     echo "$!" > "$STATE/nohup.pid"
     echo "CYBRA Hub nohup supervisor started; PID in $STATE/nohup.pid"
     ;;
