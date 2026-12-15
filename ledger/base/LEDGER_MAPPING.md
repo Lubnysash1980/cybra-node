@@ -168,3 +168,44 @@ Golden Smart Dump remain separate release blockers.
   or NEURO patch**. Retest original command and full QA on patched SHA.
 - Further exact-head PR and Main CI results must be recorded before marking
   the integration complete. No stale run can authorize merge.
+
+
+## Ledger recovery integration — PR #59 (2026-12-15)
+
+Existing canonical acceptance inventory remains exactly **50 stable IDs**. Main
+after PR #58 was verified on commit `e22e10c64e5b0e1d7de36cba315185a2cf2462d5`
+with 88/88 Ledger QA tests and 50/50 mapped tests;
+[post-merge run](https://github.com/Lubnysash1980/cybra-node/actions/runs/49472880880).
+This covers the local/sandbox specification, **not** bank settlement,
+hardware wallets, NFC, Android/iOS, live site sync, or production Golden Dump.
+
+The existing licensed Fix/NEURO modules are now called from a concrete
+isolated SQLite rehearsal in `ledger/base/ledger_recovery.py`; it reuses
+`modules/module_500_neuro/evo_cycle.py:classify_recovery`,
+`modules/smart_dump/binary_fix_recovery.py:verify_recovery`,
+`modules/smart_dump/smart_dump.py:SmartDump`,
+`ledger/base/ledger_storage.py:restore`, and independent verifiers
+`ledger/base/verify_ledger_db.py` and
+`ledger/base/verify_ledger_storage.py` without duplicate repair modules.
+
+Dependency order: **pre-existing externally pinned trusted snapshot SHA-256 →
+independent snapshot integrity → NEURO candidate classification →
+Smart Dump detected/reproduced checkpoint → existing no-overwrite SQLite
+restore to NEW isolated destination → independent Ledger and SQLite verifier →
+original Binary Fix trusted-byte and regression gate → candidate_verified
+checkpoint → staged checkpoint**. The damaged source is never overwritten.
+Any post-restore failure removes the isolated candidate and records
+`rolled_back`. No automatic code patch, NEURO approval, live deployment or
+production recovery is performed.
+
+Run: `python ledger/base/ledger_recovery.py SNAPSHOT PINNED_SHA256
+DAMAGED_COPY NEW_DESTINATION CHECKPOINT_DB`. Arguments must be files in an
+isolated workspace; do **not** pass a production destination or private
+credentials. Adjacent tests: `ledger/base/test_ledger_recovery.py`; CI:
+`qa/ledger_coverage.py` and `.github/workflows/ledger-mapping-sync.yml`.
+Evidence for the exact PR and Main SHA must be recorded after the checks pass.
+
+Known release blockers remain: verified external funding and custody,
+real bank adapter (not mock), supported native device runtimes, secure
+real-data Golden Dump and authorized Parliament/NEURO patch approval.
+Do not treat this staged rehearsal as an autonomous repair or live readiness.
