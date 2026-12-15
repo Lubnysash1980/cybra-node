@@ -218,6 +218,10 @@ def bank_webhook(db, payment_id, webhook_id, outcome):
         if outcome == "confirmed":
             db.execute("UPDATE qr_intents SET status='confirmed' WHERE payment_id=?",
                        (payment_id,))
+        else:
+            # Rejected mock attempts may be replaced; never lock the QR intent.
+            db.execute("UPDATE qr_intents SET payment_id=NULL "
+                       "WHERE payment_id=? AND status='pending'", (payment_id,))
         return outcome
     return _run(db, action)
 
