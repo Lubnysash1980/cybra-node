@@ -24,6 +24,7 @@ CYBRA_HUB_INTERVAL_SECONDS=600
 CYBRA_HUB_FULL_QA_EVERY=6
 CYBRA_HUB_STATE_DIR=runtime/hub
 CYBRA_HUB_RUNNER=manual
+CYBRA_HUB_PANEL_PORT=8765
 ```
 
 **Exactly one production scheduler, choose either mode:**
@@ -39,6 +40,11 @@ CYBRA_HUB_RUNNER=manual
 
 Do not start PM2 and nohup concurrently. Both Python modes acquire
 a nonblocking exclusive filesystem lock to prevent duplicate runs.
+The commands additionally launch a **second** process, the read-only local
+CYBRA Hub panel (`ops/cybra_hub_local_panel.py`). Open
+`http://127.0.0.1:8765/` in a browser **on the same device** to inspect
+sanitized status. It refreshes every 30 seconds. JSON is at
+`http://127.0.0.1:8765/api/status`. No login secrets are served.
 For Oracle, arrange OS-level service startup only **after** a verified
 manual rehearsal. PM2 startup and `pm2 save`, Termux:Boot or systemd
 are separately owner-controlled environment setup tasks, not actions
@@ -97,3 +103,26 @@ redundant 10-minute **private GitHub Actions schedules** can be
 considered for migration to reduce billed runner usage. They are
 **not disabled by this PR**; the owner must explicitly approve the
 scheduling migration and verify equivalent monitoring first.
+
+
+## Local Hub dashboard trust boundary
+
+The dashboard binds **only** to IPv4 loopback `127.0.0.1`,
+never `0.0.0.0`, and rejects unknown Host headers to reduce
+DNS-rebinding exposure. It exposes two **GET-only** paths `/` and
+`/api/status`, no file browsing, no write API, no CORS and no
+customer exports. It escapes every module label and never displays
+raw environment variables, private keys or hidden JSON fields.
+The served status is locally generated operational information, NOT
+a cryptographically authenticated production attestation.
+
+To open a dashboard on an Oracle/remote host from your phone, first
+establish a separate authenticated encrypted tunnel (e.g. an SSH
+local port forward). Do NOT open the raw dashboard port through a
+public firewall or proxy. On Termux, the device browser can open its
+own `http://127.0.0.1:8765/` directly if the process is running.
+
+The existing CYBRA Board `/hub` page also supports importing the
+sanitized `runtime/hub/status.json` via a local file picker; it
+does not scrape `127.0.0.1` from a remote browser. This prevents
+untrusted page content from automatically probing local services.
