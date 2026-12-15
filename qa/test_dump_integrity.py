@@ -21,6 +21,19 @@ class DumpIntegrityTests(unittest.TestCase):
         state.mkdir()
         (state / "manifest.json").write_text('{"test":true}')
 
+    def test_unreadable_directory_blocks_manifest_and_verification(self):
+        from unittest.mock import patch
+        def broken_walk(*args, **kwargs):
+            kwargs["onerror"](PermissionError("unreadable directory"))
+        guard.create(self.root)
+        with patch.object(guard.os, "walk", side_effect=broken_walk):
+            with self.assertRaises(PermissionError):
+                guard.verify(self.root)
+            (self.root / guard.MANIFEST).unlink()
+            with self.assertRaises(PermissionError):
+                guard.create(self.root)
+        self.assertFalse((self.root / guard.MANIFEST).exists())
+
     def test_valid_dump(self):
         guard.create(self.root)
         self.assertEqual(guard.verify(self.root)["algorithm"], "sha256")
