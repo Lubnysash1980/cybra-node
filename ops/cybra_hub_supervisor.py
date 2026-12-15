@@ -22,7 +22,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 ALLOWED={"CYBRA_HUB_INTERVAL_SECONDS","CYBRA_HUB_FULL_QA_EVERY",
-         "CYBRA_HUB_STATE_DIR","CYBRA_HUB_RUNNER"}
+         "CYBRA_HUB_STATE_DIR","CYBRA_HUB_RUNNER","CYBRA_HUB_PANEL_PORT"}
 STATES={"passed","failed","unverified","skipped","active"}
 RUNNERS={"manual","pm2","nohup"}
 MAX_EVENTS=50
@@ -66,6 +66,9 @@ def load_config(env_file=None):
     runner=data.get("CYBRA_HUB_RUNNER","manual")
     if runner not in RUNNERS:
         raise ValueError("Hub runner must be manual, pm2 or nohup")
+    panel_port=int(data.get("CYBRA_HUB_PANEL_PORT","8765"))
+    if not 1024<=panel_port<=65535:
+        raise ValueError("Hub panel port must be in 1024..65535")
     folder=data.get("CYBRA_HUB_STATE_DIR","runtime/hub")
     state_dir=Path(folder)
     if not state_dir.is_absolute():
@@ -73,7 +76,7 @@ def load_config(env_file=None):
     if any(part==".." for part in Path(folder).parts):
         raise ValueError("Hub runtime directory traversal rejected")
     return {"interval":interval,"full_qa_every":every,
-            "runner":runner,"state_dir":state_dir}
+            "runner":runner,"state_dir":state_dir,"panel_port":panel_port}
 
 
 def private_dir(folder):
