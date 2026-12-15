@@ -167,7 +167,7 @@ class RecoveryRuntimeTests(unittest.TestCase):
         self.assertEqual(report["contract_scope"], "sandbox_contracts_only")
         self.assertEqual(report["independent_checks_passed"], 4)
         self.assertEqual(verify_ledger_contracts.verify(self.candidate), baseline)
-        with closing(ledger_db.connect(self.candidate)) as db:
+        with closing(sqlite3.connect(self.candidate.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             self.assertEqual(ledger_db.audit(db)["status"], "verified")  # mock events are not entries
         with closing(sqlite3.connect(self.candidate)) as db:
             self.assertEqual(db.execute("SELECT status FROM qr_intents WHERE intent_id='qr1'").fetchone()[0],
