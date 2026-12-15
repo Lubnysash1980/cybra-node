@@ -5,9 +5,11 @@ This is the authoritative 50-ID shape check; missing test coverage is checked
 separately by qa/ledger_coverage.py. No network access or state mutation.
 """
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 EXPECTED_COUNTS = {"mapping": 8, "init": 10, "core": 8, "escrow": 8,
                    "bank": 6, "qr": 5, "dump": 5}
 
