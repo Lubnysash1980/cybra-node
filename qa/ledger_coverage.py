@@ -19,6 +19,7 @@ SUITES = {
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Board authenticated export offline": ("qa", "test_board_ledger_import.py"),
     "Board complete paged export offline": ("qa", "test_board_ledger_pages.py"),
+    "Board revision-locked full export offline": ("qa", "test_board_ledger_verified.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -228,6 +229,16 @@ def main(output):
         "cross_request_snapshot_consistency": "unverified",
         "source": "cybra-ads/src/ledger-live.mjs /ledger/export-page.json schema=2",
     }
+    verified_v3 = report["tests"].get(
+        "test_board_ledger_verified.BoardVerifiedBundleTests.test_complete_245_order_revision_import_and_independent_check", {})
+    report["board_revision_checked_bundle"] = {
+        "status": "verified_offline" if verified_v3.get("status") == "passed" else "unverified",
+        "source": "cybra-ads /ledger/export-verified.json schema=3",
+        "account_live_sync": "unverified",
+        "server_signature": "unverified",
+        "source_consistency": "SHA-256 rechecked per request and at finalize, bounded 2000 records",
+        "max_records": 2000,
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
@@ -236,6 +247,7 @@ def main(output):
         row["board_sync_status"] = "unverified"
         row["board_offline_adapter_status"] = report["board_export_adapter"]["status"]
         row["board_paged_adapter_status"] = report["board_paged_adapter"]["status"]
+        row["board_revision_checked_status"] = report["board_revision_checked_bundle"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
