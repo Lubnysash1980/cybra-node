@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 SUITES = {
     "SQLite base": ("ledger/base", "test_ledger_db.py"),
     "Ledger contracts": ("ledger/base", "test_ledger_contracts.py"),
+    "Ledger contracts CLI": ("ledger/base", "test_ledger_contracts_cli.py"),
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
