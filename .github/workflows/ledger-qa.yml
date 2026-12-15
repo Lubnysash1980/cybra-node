@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install independent Ed25519 signature verification dependency
+        run: python -m pip install -r qa/requirements-signed-export.txt
       - name: Verify canonical inventory and implementation references
         run: python -B qa/verify_ledger_inventory.py
       - name: Validate Ledger and mapping coverage

@@ -428,3 +428,66 @@ from a fixture test.** Revision checks only compare observations during
 the run; a later DB mutation is not ruled out. Invalid or oversized
 inputs fail closed, outputs never overwrite previous snapshots, and no
 financial balances are moved.
+
+
+## AF-BOARD-ED25519 — verify source authenticity before importing Ledger (2026-12-15)
+
+The existing canonical 50 IDs remain unchanged. Earlier v3 revision
+checks prove internal data integrity across pages but not whether the
+download genuinely came from the authorized CYBRA Board server.
+The optional **Ed25519 signed final receipt** closes the *local public-key
+verification* gap, not the production key-provisioning/identity gap.
+
+Source PR: `Lubnysash1980/cybra-ads` PR #43. New account-scoped,
+authenticated `GET /ledger/export-attested.json` signs an exact
+domain-separated claim after v3 revision recheck using a PKCS#8 private
+key stored solely in Worker secret
+`LEDGER_EXPORT_SIGNING_KEY_PKCS8_B64`, identified by
+`LEDGER_EXPORT_SIGNING_KEY_ID`. Claims bind the SHA-256 of all orders,
+role, asOf, count, issuance time, key identifier and account fingerprint
+(`SHA256("CYBRA:LedgerAccount:v1:"+accountId)`). A missing or malformed
+secret makes signed export fail **503**, NOT silently downgrade to
+unsigned. Source changes still return 409. The unconfigured key is a
+live release blocker; private key materials never enter CI/GitHub.
+
+| Existing mapping dependency | Real code | Evidence |
+|---|---|---|
+| Source receipt after full Board revision check | `cybra-ads/src/ledger-source-attestation.mjs` | `cybra-ads/tests/ledger-source-attestation.test.mjs` with newly generated ephemeral Ed25519 keys |
+| Key generation/permissions (local, off-Git) | `cybra-ads/scripts/generate-ledger-signing-key.mjs` | `cybra-ads/tests/ledger-signing-key-management.test.mjs` |
+| Independent public-key verification | `qa/verify_board_ledger_attested.py` | `qa/test_board_ledger_attested.py` (tampering, wrong key, account, key ID, forgery, unsigned downgrade) |
+| Real immutable signed order projection | `qa/board_ledger_attested_import.py`, `modules/cybra_ledger/journal.py` | `qa/test_board_ledger_attested.py` and independent verification of every journal row |
+| CI | `qa/ledger_coverage.py`, `.github/workflows/ledger-qa.yml` | `qa/requirements-signed-export.txt` supplies audited `cryptography` Ed25519 verifier |
+
+Private offline commands (do not upload downloaded JSON or keys to Git):
+
+`python -m pip install -r qa/requirements-signed-export.txt`
+
+`python -B qa/verify_board_ledger_attested.py SIGNED_PRIVATE_BUNDLE.json
+  RECORDED_BUNDLE_SHA256 TRUSTED_PUBLIC_KEY.pem TRUSTED_KEY_ID
+  --expected-account-sha256 ACCOUNT_SHA256`
+
+`python -B qa/board_ledger_attested_import.py SIGNED_PRIVATE_BUNDLE.json
+  RECORDED_BUNDLE_SHA256 TRUSTED_PUBLIC_KEY.pem TRUSTED_KEY_ID
+  NEW_SNAPSHOT_ID NEW_SNAPSHOT_FOLDER
+  --expected-account-sha256 ACCOUNT_SHA256`
+
+`python -B qa/verify_board_ledger_attested.py SIGNED_PRIVATE_BUNDLE.json
+  RECORDED_BUNDLE_SHA256 TRUSTED_PUBLIC_KEY.pem TRUSTED_KEY_ID
+  --expected-account-sha256 ACCOUNT_SHA256
+  --ledger-snapshot NEW_SNAPSHOT_FOLDER --snapshot-id NEW_SNAPSHOT_ID`
+
+The **public PEM must be installed and independently fingerprint-checked
+by the operator beforehand**. Never use a PEM or key-ID supplied by the
+same downloaded bundle as a trust anchor. The optional account fingerprint
+must be calculated from the known account identity through an independent
+trusted source; without this pin, only a cryptographic key/source claim
+is checked, not an externally authenticated account owner. All test
+keypairs are ephemeral and NOT production source keys.
+
+**Remaining release blockers:** prove correct production server private-key
+provisioning and public-key pinning/rotation; supply authenticated customer
+export evidence; independently cross-check the live account source; resolve
+GitHub Pages/Cloudflare deployment settings; complete real-money bank and
+wallet custody operations, NFC, Android/iOS and production Golden Smart Dump.
+No autonomous NEURO/Parliament patching is asserted. Successful cryptographic
+unit tests are not live deployment attestation.
