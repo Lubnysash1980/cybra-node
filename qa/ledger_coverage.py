@@ -22,6 +22,7 @@ SUITES = {
     "Board revision-locked full export offline": ("qa", "test_board_ledger_verified.py"),
     "Board Ed25519 attested export offline": ("qa", "test_board_ledger_attested.py"),
     "Board Ed25519 pinned trust registry": ("qa", "test_ledger_source_trust.py"),
+    "Ed25519 trust policy transition": ("qa", "test_ledger_trust_policy_transition.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
@@ -260,6 +261,16 @@ def main(output):
         "live_account_sync": "unverified",
         "source": "qa/ledger_source_trust.py",
     }
+    trust_transition = report["tests"].get(
+        "test_ledger_trust_policy_transition.LedgerTrustPolicyTransitionTests.test_stage_immutable_transition_and_verify_receipt", {})
+    report["ed25519_trust_transition"] = {
+        "status": "verified_offline" if trust_transition.get("status") == "passed" else "unverified",
+        "owner_review": "required_before_activation",
+        "independent_prev_and_next_policy_pins": "required",
+        "production_trust_state_activated": "unverified",
+        "rollback_resistance": "verified_for_explicit_transition_only",
+        "source": "qa/ledger_trust_policy_transition.py",
+    }
     for row in report["mapping"]:
         row["board_fixture_id"] = row["id"]
         row["run_url"] = run_url
@@ -271,6 +282,7 @@ def main(output):
         row["board_revision_checked_status"] = report["board_revision_checked_bundle"]["status"]
         row["board_signed_source_status"] = report["board_ed25519_attestation"]["status"]
         row["board_trust_registry_status"] = report["board_ed25519_trust_registry"]["status"]
+        row["board_trust_transition_status"] = report["ed25519_trust_transition"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
     output.mkdir(parents=True, exist_ok=True)
