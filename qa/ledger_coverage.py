@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SUITES = {
     "SQLite base": ("ledger/base", "test_ledger_db.py"),
+    "Ledger contracts": ("ledger/base", "test_ledger_contracts.py"),
     "Board Ledger roundtrip": ("qa", "test_board_ledger_roundtrip.py"),
     "Mapping contract": ("qa", "test_ledger_mapping_contract.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
@@ -23,10 +24,10 @@ SUITES = {
 MAPPING = {
     "Mapping": {
         "Component ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_component",
-        "Implementation reference": None,
-        "Dependency reference": None,
+        "Implementation reference": "test_ledger_mapping_contract.MappingContractTests.test_implementation_reference",
+        "Dependency reference": "test_ledger_mapping_contract.MappingContractTests.test_dependency_reference",
         "Test ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_tests",
-        "Canonical inventory completeness": None,
+        "Canonical inventory completeness": "test_ledger_mapping_contract.MappingContractTests.test_canonical_inventory_completeness",
         "Duplicate mapping IDs": "test_ledger_mapping_contract.MappingContractTests.test_duplicate",
         "Mapping ID required": "test_ledger_mapping_contract.MappingContractTests.test_missing_id",
         "INIT reference required": "test_ledger_mapping_contract.MappingContractTests.test_missing_init",
@@ -42,27 +43,40 @@ MAPPING = {
         "Version compatibility": "test_ledger_db.LedgerInitTests.test_unsupported_version_rejected",
     },
     "Ledger core": {
-        "Balances": None,
-        "Sum invariant": None,
-        "Atomic transfer": None,
+        "Balances": "test_ledger_db.LedgerBaseTests.test_balances",
+        "Sum invariant": "test_ledger_db.LedgerBaseTests.test_sum_invariant",
+        "Atomic transfer": "test_ledger_db.LedgerBaseTests.test_atomic_transfer",
         "Append-only journal": "test_journal.LedgerTests.test_append_and_verify",
         "Duplicate journal sequence": "test_journal_regressions.JournalRegressionTests.test_duplicate_sequence_rejected_without_mutating_journal",
         "Concurrent journal writes": "test_journal_regressions.JournalRegressionTests.test_concurrent_writers_preserve_every_record",
         "Storage error and retry": "test_journal_regressions.JournalRegressionTests.test_storage_error_propagates_and_later_append_succeeds",
         "Reopen journal": "test_journal_regressions.JournalRegressionTests.test_reopen_preserves_chain_and_resumes_sequence",
     },
-    "Escrow": dict.fromkeys((
-        "Hold", "Release", "Refund", "Timeout", "Unauthorized release",
-        "Repeat operation", "Double debit", "Mid-operation failure",
-    )),
-    "Bank sandbox": dict.fromkeys((
-        "Inbound mock payment", "Outbound mock payment", "Pending payment",
-        "Confirmed or rejected payment", "Webhook replay", "Reconciliation",
-    )),
-    "QR": dict.fromkeys((
-        "Payload", "Account details", "Amount and currency", "Repeat scan",
-        "Confirmation by sandbox webhook",
-    )),
+    "Escrow": {
+        "Hold": "test_ledger_contracts.LedgerContractTests.test_hold",
+        "Release": "test_ledger_contracts.LedgerContractTests.test_release",
+        "Refund": "test_ledger_contracts.LedgerContractTests.test_refund",
+        "Timeout": "test_ledger_contracts.LedgerContractTests.test_timeout",
+        "Unauthorized release": "test_ledger_contracts.LedgerContractTests.test_unauthorized_release",
+        "Repeat operation": "test_ledger_contracts.LedgerContractTests.test_repeat_operation",
+        "Double debit": "test_ledger_contracts.LedgerContractTests.test_double_debit",
+        "Mid-operation failure": "test_ledger_contracts.LedgerContractTests.test_mid_operation_failure",
+    },
+    "Bank sandbox": {
+        "Inbound mock payment": "test_ledger_contracts.LedgerContractTests.test_inbound_mock_payment",
+        "Outbound mock payment": "test_ledger_contracts.LedgerContractTests.test_outbound_mock_payment",
+        "Pending payment": "test_ledger_contracts.LedgerContractTests.test_pending_payment",
+        "Confirmed or rejected payment": "test_ledger_contracts.LedgerContractTests.test_confirmed_rejected_payment",
+        "Webhook replay": "test_ledger_contracts.LedgerContractTests.test_webhook_replay",
+        "Reconciliation": "test_ledger_contracts.LedgerContractTests.test_reconciliation",
+    },
+    "QR": {
+        "Payload": "test_ledger_contracts.LedgerContractTests.test_qr_payload",
+        "Account details": "test_ledger_contracts.LedgerContractTests.test_qr_account_details",
+        "Amount and currency": "test_ledger_contracts.LedgerContractTests.test_qr_amount_currency",
+        "Repeat scan": "test_ledger_contracts.LedgerContractTests.test_repeat_scan",
+        "Confirmation by sandbox webhook": "test_ledger_contracts.LedgerContractTests.test_qr_confirmation_by_sandbox_webhook",
+    },
     "Smart Dump": {
         "Checksum": "test_golden_fixture_dump.GoldenIntegrityTests.test_valid_manifest_and_hashes",
         "Backup and restore": "test_golden_fixture_dump.GoldenIntegrityTests.test_restore_both_histories_and_sqlite_integrity",
@@ -74,14 +88,12 @@ MAPPING = {
 
 
 COMPONENTS = {
-    "Mapping": ("mapping", "qa/test_ledger_mapping_contract.py",
-                "The fixture validator has no canonical Ledger inventory to cross-check."),
-    "INIT / Auto INIT": ("init", "ledger/base/ledger_db.py", "Ledger startup entry point and configuration contract needed."),
-    "Ledger core": ("core", "modules/cybra_ledger/journal.py",
-                    "The local journal has no balance or transfer API."),
-    "Escrow": ("escrow", None, "Ledger-linked escrow state machine needed."),
-    "Bank sandbox": ("bank", None, "Sandbox payment and webhook contract needed."),
-    "QR": ("qr", None, "Ledger-linked QR payload and sandbox confirmation contract needed."),
+    "Mapping": ("mapping", "qa/verify_ledger_inventory.py", None),
+    "INIT / Auto INIT": ("init", "ledger/base/ledger_db.py", None),
+    "Ledger core": ("core", "ledger/base/ledger_db.py", None),
+    "Escrow": ("escrow", "ledger/base/ledger_contracts.py", None),
+    "Bank sandbox": ("bank", "ledger/base/ledger_contracts.py", None),
+    "QR": ("qr", "ledger/base/ledger_contracts.py", None),
     "Smart Dump": ("dump", "modules/smart_dump/golden_fixture_dump.py", None),
 }
 
@@ -96,8 +108,13 @@ LEDGER_AUTOFIX_BLOCKER = (
 
 
 DEPENDENCY_PATHS = {
-    "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py"),
+    "Mapping": ("qa/ledger_coverage.py", "qa/test_ledger_mapping_contract.py"),
     "INIT / Auto INIT": ("ledger/base/verify_ledger_db.py",),
+    "Ledger core": ("modules/cybra_ledger/journal.py", "ledger/base/verify_ledger_db.py"),
+    "Escrow": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
+    "Bank sandbox": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
+    "QR": ("ledger/base/ledger_db.py", "ledger/base/verify_ledger_contracts.py"),
+    "Smart Dump": ("modules/cybra_ledger/journal.py", "modules/smart_dump/smart_dump.py"),
 }
 
 
