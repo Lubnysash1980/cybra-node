@@ -11,7 +11,9 @@ import unittest
 from unittest.mock import patch
 
 import ledger_db
+import ledger_contracts
 import ledger_storage
+import verify_ledger_contracts
 import ledger_recovery
 import verify_ledger_db
 from modules.smart_dump.smart_dump import SmartDump
@@ -53,7 +55,8 @@ class RecoveryRuntimeTests(unittest.TestCase):
         self.assertEqual(report["status"], "staged_sandbox_only")
         self.assertEqual(report["neuro"], "neuro_repair_candidate")
         self.assertEqual(report["binary_fix"], "verified_sandbox_only")
-        self.assertEqual(report["independent_checks_passed"], 3)
+        self.assertEqual(report["independent_checks_passed"], 4)
+        self.assertEqual(report["contract_scope"], "base_only")
         self.assertEqual(self.candidate.read_bytes(), source_before)
         self.assertEqual(self.damaged.read_bytes(), damaged_before)
         self.assertEqual(self.snapshot.read_bytes(), source_before)
@@ -138,6 +141,83 @@ class RecoveryRuntimeTests(unittest.TestCase):
         self.assertNotEqual(p2.returncode, 0)
         self.assertIn("already exists", p2.stderr)
         self.assertEqual(self.candidate.read_bytes(), self.snapshot.read_bytes())
+
+    def rebuild_snapshot(self):
+        # Pin a newly created SQLite backup. This PIN is a trusted test fixture,
+        # NOT a production acceptance signature or live custody authorization.
+        self.snapshot.unlink()
+        self.report = ledger_storage.snapshot(self.original, self.snapshot)
+        self.pin = self.report["sha256"]
+
+    def test_extended_contract_snapshot_roundtrip_preserves_qr_and_webhook(self):
+        with closing(ledger_db.connect(self.original)) as db:
+            ledger_contracts.initialize_contracts(db)
+            self.assertEqual(ledger_contracts.mock_payment(
+                db, "bank1", "inbound", "alice", 125, "UAH"), "pending")
+            self.assertEqual(ledger_contracts.qr_create(
+                db, "qr1", "alice", 125, "UAH")["amount_minor"], 125)
+            self.assertEqual(ledger_contracts.qr_link_payment(
+                db, "qr1", "bank1"), "linked")
+            self.assertEqual(ledger_contracts.bank_webhook(
+                db, "bank1", "webhook1", "confirmed"), "confirmed")
+        self.rebuild_snapshot()
+        baseline = verify_ledger_contracts.verify(self.snapshot)
+        self.assertEqual(baseline["status"], "verified")
+        report = self.rehearse()
+        self.assertEqual(report["contract_scope"], "sandbox_contracts_only")
+        self.assertEqual(report["independent_checks_passed"], 4)
+        self.assertEqual(verify_ledger_contracts.verify(self.candidate), baseline)
+        with closing(ledger_db.connect(self.candidate)) as db:
+            self.assertEqual(ledger_db.audit(db)["status"], "verified")  # mock events are not entries
+        with closing(sqlite3.connect(self.candidate)) as db:
+            self.assertEqual(db.execute("SELECT status FROM qr_intents WHERE intent_id='qr1'").fetchone()[0],
+                             "confirmed")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM entries").fetchone()[0], 0)
+        self.assertEqual(self.snapshot.read_bytes(), self.candidate.read_bytes())
+
+    def test_valid_pinned_snapshot_with_corrupt_qr_semantics_is_blocked(self):
+        with closing(ledger_db.connect(self.original)) as db:
+            ledger_contracts.initialize_contracts(db)
+            ledger_contracts.qr_create(db, "qr1", "alice", 40, "UAH")
+            # Manual direct-SQL corruption is deliberate test fault injection.
+            db.execute("UPDATE qr_intents SET status='confirmed' WHERE intent_id='qr1'")
+            db.commit()
+        self.rebuild_snapshot()
+        self.assertEqual(verify_ledger_db.verify(self.snapshot)["status"], "verified")
+        self.assertEqual(verify_ledger_contracts.verify(self.snapshot)["status"], "failed")
+        with self.assertRaisesRegex(ValueError, "Escrow/Bank Sandbox/QR integrity"):
+            self.rehearse()
+        self.assertFalse(self.candidate.exists())
+        self.assertFalse(self.checkpoints.exists())
+
+    def test_pinned_snapshot_with_partial_extension_is_blocked(self):
+        with closing(ledger_db.connect(self.original)) as db:
+            db.execute("CREATE TABLE qr_intents (intent_id TEXT PRIMARY KEY)")
+            db.commit()
+        self.rebuild_snapshot()
+        self.assertEqual(verify_ledger_db.verify(self.snapshot)["status"], "verified")
+        with self.assertRaisesRegex(ValueError, "incomplete Ledger contract extension"):
+            self.rehearse()
+        self.assertFalse(self.candidate.exists())
+        self.assertFalse(self.checkpoints.exists())
+
+    def test_corrupted_bank_reconciliation_rejected_even_when_sha_is_pinned(self):
+        with closing(ledger_db.connect(self.original)) as db:
+            ledger_contracts.initialize_contracts(db)
+            ledger_contracts.mock_payment(db, "bank1", "inbound", "alice", 12, "UAH")
+            ledger_contracts.qr_create(db, "qr1", "alice", 12, "UAH")
+            ledger_contracts.qr_link_payment(db, "qr1", "bank1")
+            # This invalidates the mock QR/payment association without breaking SQLite.
+            db.execute("UPDATE bank_mock_payments SET amount_minor=13 WHERE payment_id='bank1'")
+            db.commit()
+        self.rebuild_snapshot()
+        self.assertEqual(verify_ledger_db.verify(self.snapshot)["status"], "verified")
+        self.assertEqual(verify_ledger_contracts.verify(self.snapshot)["status"], "failed")
+        with self.assertRaisesRegex(ValueError, "Escrow/Bank Sandbox/QR integrity"):
+            self.rehearse()
+        self.assertFalse(self.candidate.exists())
+        self.assertFalse(self.checkpoints.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
