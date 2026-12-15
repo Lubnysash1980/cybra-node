@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify canonical inventory and implementation references
+        run: python -B qa/verify_ledger_inventory.py
       - name: Validate Ledger and mapping coverage
         run: python -B qa/ledger_coverage.py ledger-results
       - name: Upload Ledger report
