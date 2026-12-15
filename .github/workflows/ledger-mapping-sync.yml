@@ -26,3 +26,5 @@ jobs:
         run: python ledger/base/sync_ledger_mapping.py
       - name: Original NEURO and Binary Fix isolated integration gate
         run: python ledger/base/verify_autofix.py
+      - name: Real pinned SQLite recovery, NEURO classification and Binary Fix verification
+        run: python -m unittest discover -s ledger/base -p 'test_ledger_recovery.py' -v
