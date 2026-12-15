@@ -21,11 +21,22 @@ rc=0
 checks=0
 failed=0
 # Explicit allowlist; no bank API, live wallet, PM2 mutation or production restore.
+# Retain only the host runtime variables needed by Android/Termux.
+# In particular, termux-exec is needed for Android app-data executables.
+platform_env=()
+if [[ -n "${PREFIX:-}" && "$PREFIX" == /data/*/files/usr ]]; then
+  for key in PREFIX LD_PRELOAD LD_LIBRARY_PATH ANDROID_ROOT ANDROID_DATA ANDROID_RUNTIME_ROOT ANDROID_ART_ROOT ANDROID_I18N_ROOT ANDROID_TZDATA_ROOT; do
+    if [[ -v "$key" ]]; then platform_env+=("$key=${!key}"); fi
+  done
+  while IFS= read -r key; do
+    case "$key" in TERMUX__*|TERMUX_EXEC__*) platform_env+=("$key=${!key}");; esac
+  done < <(compgen -e)
+fi
 check() {
   checks=$((checks + 1))
   printf '\n>>> %s\n' "$*" >>"$run/test.log"
   local result=0
-  env -i PATH="$PATH" HOME="$sandbox/home" TMPDIR="$sandbox/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 LC_ALL=C timeout 180 "$@" 9>&- >>"$run/test.log" 2>&1 || result=$?
+  env -i "${platform_env[@]}" PATH="$PATH" HOME="$sandbox/home" TMPDIR="$sandbox/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 LC_ALL=C timeout 180 "$@" 9>&- >>"$run/test.log" 2>&1 || result=$?
   printf 'exit=%s\n' "$result" >>"$run/test.log"
   if (( result != 0 )); then rc=1; failed=$((failed + 1)); fi
 }
