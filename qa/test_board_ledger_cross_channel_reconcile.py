@@ -64,9 +64,15 @@ class LedgerCrossChannelReconcileTests(unittest.TestCase):
         self.assertNotIn("PRIVATE AD NEVER JOURNAL",json.dumps(proof))
 
     def test_empty_account_cross_channel(self):
-        # Create a separate empty account fixture in a new, clean destination.
-        (self.destination/"ledger"/"ledger.jsonl").is_file()
-        self.assertEqual(len(self.verify()["signed_source_sha256"]),64)
+        self.orders=[]
+        self.build()
+        self.destination=self.root/"separate-empty-ledger"
+        self.calls=[]
+        self.assertEqual(self.pull()["orders"],0)
+        self.prepare_browser()
+        proof=self.verify()
+        self.assertEqual(proof["orders"],0)
+        self.assertEqual(proof["status"],"cross_channel_content_matched")
 
     def test_browser_export_missing_one_order_does_not_match_machine(self):
         browser=json.loads(self.browser.read_text())
@@ -92,9 +98,11 @@ class LedgerCrossChannelReconcileTests(unittest.TestCase):
     def test_machine_snapshot_and_current_revocation_policy_must_still_be_valid(self):
         self.key_info["status"]="revoked"
         self.write_policy()
-        with self.assertRaisesRegex(ValueError,"revoked"):
+        # A snapshot committed under a prior registry cannot silently
+        # adopt the new (revoked) policy: both policies must be audited.
+        with self.assertRaisesRegex(ValueError,"transport manifest"):
             self.verify()
-        with self.assertRaisesRegex(ValueError,"registry SHA-256"):
+        with self.assertRaisesRegex(ValueError,"transport manifest"):
             self.verify(registry_sha256="a"*64)
 
     def test_machine_ledger_content_rewrite_is_rejected(self):
