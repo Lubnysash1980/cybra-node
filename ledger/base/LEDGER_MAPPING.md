@@ -491,3 +491,89 @@ GitHub Pages/Cloudflare deployment settings; complete real-money bank and
 wallet custody operations, NFC, Android/iOS and production Golden Smart Dump.
 No autonomous NEURO/Parliament patching is asserted. Successful cryptographic
 unit tests are not live deployment attestation.
+
+
+## AF-LEDGER-TRUST-REGISTRY — signer rotation, revocation and replay floor (2026-12-15)
+
+This adds an actual **operator-controlled, SHA-pinned Ed25519 trust policy** to
+the earlier offline signed-source verifier. It strengthens existing Ledger
+signature/order-integrity dependencies. The original 50 canonical scenario
+IDs remain unchanged; this is not a separate live-money scenario.
+
+| Check | Real implementation | Test |
+|---|---|---|
+| Independently pinned policy SHA and strict schema | `qa/ledger_source_trust.py:load_pinned_registry` | `qa/test_ledger_source_trust.py` |
+| Public-key fingerprint bound to the signature verification | `qa/verify_board_ledger_attested.py:verified_source` | swapped key, wrong ID and wrong account tests |
+| Active/retired/revoked keys and minimum signature time | `qa/ledger_source_trust.py:resolve_trusted_signed_source` | rotation, retirement, revocation, signed replay floor |
+| Complete signed Board-to-Ledger import with no overwrite | `qa/ledger_source_trust.py:import_registry_source` | 245 real local rows and independent output audit |
+| Verify an existing snapshot against CURRENT revocation policy | `qa/ledger_source_trust.py:main` operation `audit` | revocation after an earlier successful import |
+| CI | `qa/ledger_coverage.py`, `.github/workflows/ledger-qa.yml` | new mapped-adjacent suite plus original strict 50 IDs |
+
+Private local policy `TRUSTED_POLICY.json` is **created, fingerprinted
+and installed by the device owner using a separate trusted channel**;
+never take it from the order export or a remote link suggested by that
+export. Its format is:
+
+```json
+{
+  "format": 1,
+  "purpose": "CYBRA_LEDGER_SOURCE_TRUST_V1",
+  "minimumIssuedAt": 0,
+  "keys": [
+    {
+      "keyId": "my-trusted-key-id",
+      "publicPemFile": "board-ed25519-public.pem",
+      "spkiSha256": "64-lowercase-hex-digits-of-DER-SPKI-hash",
+      "status": "active",
+      "notBefore": 0,
+      "notAfter": null
+    }
+  ]
+}
+```
+
+Replace the `spkiSha256` description with the **actual** SHA-256 of
+the public key's binary DER SubjectPublicKeyInfo before using the policy.
+No example above is an operational trust anchor. Key files are local
+`.pem` files adjacent to the policy; symbolic links, path traversal,
+wrong Ed25519 key types, duplicates, wrong SHA, out-of-range periods
+and revoked keys are rejected. The whole JSON file has an **independent
+SHA-256 pin** held outside the downloaded Board data. Replacing or
+revoking keys requires explicitly updating that pin after owner review.
+
+Operator use (no private data or secrets in Git):
+
+`python -B qa/ledger_source_trust.py verify SIGNED_PRIVATE_BUNDLE.json
+  BUNDLE_SHA256 TRUSTED_POLICY.json TRUSTED_POLICY_SHA256
+  KNOWN_ACCOUNT_SHA256`
+
+`python -B qa/ledger_source_trust.py import SIGNED_PRIVATE_BUNDLE.json
+  BUNDLE_SHA256 TRUSTED_POLICY.json TRUSTED_POLICY_SHA256
+  KNOWN_ACCOUNT_SHA256 --snapshot-id UNIQUE_ID --ledger-folder NEW_DIR`
+
+`python -B qa/ledger_source_trust.py audit SIGNED_PRIVATE_BUNDLE.json
+  BUNDLE_SHA256 TRUSTED_POLICY.json TRUSTED_POLICY_SHA256
+  KNOWN_ACCOUNT_SHA256 --snapshot-id UNIQUE_ID --ledger-folder NEW_DIR`
+
+`KNOWN_ACCOUNT_SHA256` is independently computed from trusted account ID
+using `SHA256("CYBRA:LedgerAccount:v1:"+accountId)`. The older manual
+PEM verifier remains for expert offline analysis; for source-release
+readiness the pinned trust-policy `verify/import/audit` path is required.
+
+**Key state semantics:** `active` permits signatures in its
+`notBefore..notAfter` lifetime; `retired` requires a finite
+`notAfter` and permits historical signatures dated before that cutoff
+for audit; `revoked` blocks all signatures, including formerly valid
+signed snapshots, under the current policy. `minimumIssuedAt` is a
+global replay floor (in Unix milliseconds) for signed artifacts. The
+policy does not make a revoked historical immutable file disappear;
+later `audit` rejects its current authorization. No automatic network
+key discovery, automatic revocation source, monotonic replay ledger or
+production signing-key activation is claimed.
+
+**Release blockers:** operator-controlled signing secret and independently
+trusted active public key/policy are not yet verified on production;
+neither are a real authenticated customer export, live Board↔Ledger
+settlement, bank/fund movement, production Golden Dump, NFC or hardware
+cold storage. Ephemeral CI Ed25519 test signatures establish only
+correct behavior of this local fail-closed gate.
