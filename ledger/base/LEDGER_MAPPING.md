@@ -758,3 +758,29 @@ a real authenticated account with provisioned owner-controlled key/token
 must still be run and reviewed. Likewise this is not bank settlement,
 Golden production Smart Dump recovery, custody, NFC or a grant to
 autonomous code modification.
+
+## Self-hosted HUB mapped execution parity — 2026-12-16
+
+Base revision: `f6ddf42f52b4324819d7b0a78c5d94e35b3ad1b2` (Main after PR #70).
+The existing `ops/cybra_hub_supervisor.py` is reused; no new runner.
+The full scheduled cycle now launches two independent subprocess lanes:
+
+- `qa/ledger_coverage.py`: canonical 50 IDs, including the existing signed
+  Board import, live-pull protocol fixtures, cross-channel reconciliation
+  and sealed cold snapshot regressions. No duplicate Bridge runner.
+- `ledger/base/integrate_ledger_platforms.py`: original mapping gate,
+  real CLI, independent verifier, multiprocessing stress and isolated
+  storage rehearsal; followed by `ledger/base/verify_autofix.py` using the
+  original Binary Fix / NEURO interfaces in isolated fixtures.
+
+The full QA receipt must match the source Git SHA, and both lanes must
+succeed before the cycle reports Ledger passed. A skipped full cycle is
+not a new pass. The 50-event hash-linked Stack Dump stays unchanged.
+Adjacent supervisor tests cover missing/stale evidence, failure of the
+mapped base gate and failure of the original repair-interface verifier.
+The candidate branch is not merged or installed; actual Termux execution,
+independent post-merge Main verification and signed live Bridge pull are
+pending. No autonomous source repair, live money or Golden promotion is
+claimed. This change does not waive the current merge rule or platform
+checks. Self-hosted acceptance/branch-policy migration requires separate
+verified parity and approval.
