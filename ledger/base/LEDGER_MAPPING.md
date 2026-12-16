@@ -758,3 +758,37 @@ a real authenticated account with provisioned owner-controlled key/token
 must still be run and reviewed. Likewise this is not bank settlement,
 Golden production Smart Dump recovery, custody, NFC or a grant to
 autonomous code modification.
+
+## CYBRA Actions — self-hosted integration lane (2026-12-16)
+
+Owner decision: use the existing Termux PM2/nohup/CRON/ENV runtime for mapped
+integration and verification instead of consuming GitHub-hosted Actions minutes.
+Integration branch: [CYBRA integration/cybra-actions](https://github.com/Lubnysash1980/CYBRA/tree/integration/cybra-actions).
+Mapping review branch: cybra-node integration/cybra-actions.
+Reuse the already exercised [PM2 integration patch](https://github.com/Lubnysash1980/CYBRA/commit/0c60e30bfd59b76b4709ae5fc1ac43dc606c0d75);
+owner reports successful patch launch on Termux on 2026-12-15, not proof
+of every subsequent runtime gate. Do not rerun or replace the owner's
+existing Smart Dump/Restore merely to prepare an integration candidate.
+
+| Layer | Existing implementation |
+|---|---|
+| Integration patch | CYBRA: `ops/cybra-pm2-patch.sh` |
+| Pinned source checkpoint / targets | CYBRA: `ops/cybra-actions-sync.sh` |
+| Existing supervisor | cybra-ads: `ecosystem.hub.config.cjs`, `scripts/cybra-hub-loop.sh` |
+| Local Actions | cybra-ads: `scripts/cybra-hub-verify.sh`, `scripts/cybra-hub-ledger-check.sh`, `scripts/cybra-hub-board-check.sh` |
+| Signed Board bridge and independent receipt | cybra-ads: `scripts/ledger-bridge.mjs`, `scripts/verify-ledger-bridge-receipt.mjs` |
+| Existing Golden file verification | cybra-ads: `infra/ledger/verify-golden-integration.mjs` |
+| Board/Hub release candidate | [cybra-ads PR #48](https://github.com/Lubnysash1980/cybra-ads/pull/48), candidate commit `3bfcafda1926fd4c984bba21249a9ffac8f20ae9` |
+
+Use separate reviewed SHA pins for Hub/Board, offline Ledger QA, and the
+signed-source importer. Preserve the existing Golden target, original
+50 scenario IDs and all test/real/verifier layers. Independent lanes run
+in parallel; the Bridge runs after the Hub build to avoid shared dist writes.
+Record exact commits, exit status, independent checks and verified SHA256SUMS;
+retain 50 completed runs. Apply the existing Fix Binary Smart Dump/NEURO
+failure policy without claiming autonomous repair from a fixture.
+A missing dependency or failed lane blocks acceptance. No automatic
+production promotion, publishing or merge; no new competing runner.
+GitHub branch protection remains in force until equivalent authenticated
+local check reporting is established and approved; local evidence is not
+a GitHub-hosted CI result. Main must be checked on its actual integration SHA.
