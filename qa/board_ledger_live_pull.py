@@ -104,14 +104,18 @@ def https_page(origin,token,params):
         raise ValueError("Invalid signed Board HTTP JSON") from None
 
 
-def gather_signed_export(origin,token,fetch=https_page):
+def gather_signed_export(origin,token,fetch=https_page,schema=3):
     """Gather a single revision. Never resume an interrupted/different revision."""
+    if type(schema) is not int or schema not in (3,4):
+        raise ValueError("unsupported Board schema")
     first=None
     pages=[]
     cursor=None
     complete=False
     for index in range(MAX_PAGES):
         query={"role":"all"}
+        if schema==4:
+            query["schema"]="4"
         if first is not None:
             query.update({
                 "asOf":str(first["asOf"]),
@@ -123,7 +127,7 @@ def gather_signed_export(origin,token,fetch=https_page):
                 "schema","role","limit","asOf","snapshotSha256",
                 "cursor","nextCursor","hasMore","orders"}:
             raise ValueError("source page response has an unexpected contract")
-        if (type(page["schema"]) is not int or page["schema"]!=3 or
+        if (type(page["schema"]) is not int or page["schema"]!=schema or
                 page["role"]!="all" or type(page["limit"]) is not int or
                 page["limit"]!=100 or
                 type(page["asOf"]) is not int or page["asOf"]<0 or
@@ -149,14 +153,15 @@ def gather_signed_export(origin,token,fetch=https_page):
         cursor=page["nextCursor"]
     if not complete:
         raise ValueError("Board export exceeds safe 20-page / 2000-order bound")
-    receipt=fetch(origin,token,{
-        "role":"all","asOf":str(first["asOf"]),
-        "snapshot":first["snapshotSha256"],"finalize":"1",
-    })
+    final_query={"role":"all","asOf":str(first["asOf"]),
+                 "snapshot":first["snapshotSha256"],"finalize":"1"}
+    if schema==4:
+        final_query["schema"]="4"
+    receipt=fetch(origin,token,final_query)
     if (type(receipt) is not dict or
             set(receipt)!={"schema","role","asOf","snapshotSha256",
                           "verified","ordersCount","attestation"} or
-            type(receipt["schema"]) is not int or receipt["schema"]!=3 or
+            type(receipt["schema"]) is not int or receipt["schema"]!=schema or
             receipt["role"]!="all" or receipt["verified"] is not True or
             type(receipt["asOf"]) is not int or receipt["asOf"]!=first["asOf"] or
             receipt["snapshotSha256"]!=first["snapshotSha256"] or
@@ -165,7 +170,7 @@ def gather_signed_export(origin,token,fetch=https_page):
             type(receipt["attestation"]) is not dict):
         raise ValueError("complete signed Board source receipt mismatch")
     return {
-        "schema":3,"source":"cybra-ads/ledger/export-attested.json",
+        "schema":schema,"source":"cybra-ads/ledger/export-attested.json",
         "role":"all","asOf":first["asOf"],
         "snapshotSha256":first["snapshotSha256"],
         "pages":pages,"receipt":receipt,
@@ -173,7 +178,7 @@ def gather_signed_export(origin,token,fetch=https_page):
 
 
 def pull_signed_ledger(origin,token_file,registry_file,registry_sha,
-                       known_account_sha,snapshot_id,new_directory,fetch=https_page):
+                       known_account_sha,snapshot_id,new_directory,fetch=https_page,schema=3):
     origin=validate_origin(origin)
     if not isinstance(registry_sha,str) or not HEX.fullmatch(registry_sha):
         raise ValueError("trusted policy SHA-256 required")
@@ -189,7 +194,7 @@ def pull_signed_ledger(origin,token_file,registry_file,registry_sha,
         raise FileExistsError("immutable Ledger output already exists")
     if not target.parent.is_dir():
         raise ValueError("Ledger destination parent directory missing")
-    bundle=gather_signed_export(origin,token,fetch)
+    bundle=gather_signed_export(origin,token,fetch,schema)
     source_bytes=json.dumps(bundle,ensure_ascii=False,separators=(",",":")).encode("utf-8")
     source_pin=hashlib.sha256(source_bytes).hexdigest()
     with _staged_destination(target) as stage:
@@ -245,12 +250,13 @@ def main():
                  "trusted_policy_json","independent_policy_sha256",
                  "expected_account_sha256","snapshot_id","new_output_directory"):
         p.add_argument(name)
+    p.add_argument("--schema",type=int,choices=(3,4),default=3)
     a=p.parse_args()
     try:
         print(json.dumps(pull_signed_ledger(a.https_board_origin,
             a.private_agent_token_file,a.trusted_policy_json,
             a.independent_policy_sha256,a.expected_account_sha256,
-            a.snapshot_id,a.new_output_directory),sort_keys=True))
+            a.snapshot_id,a.new_output_directory,schema=a.schema),sort_keys=True))
     except (ValueError,OSError,UnicodeError,TypeError,json.JSONDecodeError) as exc:
         print(json.dumps({"status":"blocked","reason":str(exc)}),file=sys.stderr)
         raise SystemExit(1)
