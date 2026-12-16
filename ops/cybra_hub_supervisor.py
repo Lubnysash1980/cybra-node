@@ -22,6 +22,8 @@ import tempfile
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from qa.verify_ledger_inventory import inventory_rows, validate_inventory
 ALLOWED={"CYBRA_HUB_INTERVAL_SECONDS","CYBRA_HUB_FULL_QA_EVERY",
          "CYBRA_HUB_STATE_DIR","CYBRA_HUB_RUNNER","CYBRA_HUB_PANEL_PORT"}
 STATES={"passed","failed","unverified","skipped","active"}
@@ -96,11 +98,13 @@ def private_dir(folder):
     return folder
 
 
-def read_json(path,default):
+def read_json(path,default,max_bytes=131072):
     file=Path(path)
+    if file.is_symlink():
+        raise ValueError("Hub state file is invalid")
     if not file.exists():
         return default
-    if file.is_symlink() or not file.is_file() or file.stat().st_size>131072:
+    if not file.is_file() or file.stat().st_size>max_bytes:
         raise ValueError("Hub state file is invalid")
     return json.loads(file.read_text(encoding="utf-8"))
 
@@ -201,6 +205,32 @@ def run_mapped_base(runner):
             "integration":integration,"autofix_fixture":autofix}
 
 
+def verify_qa_receipt(raw,revision):
+    """Validate exact canonical IDs, test bindings and recorded outcomes."""
+    from qa.ledger_coverage import COMPONENTS, DEPENDENCY_PATHS, MAPPING
+    if not isinstance(raw,dict) or raw.get("commit")!=revision:
+        raise ValueError("QA receipt revision mismatch")
+    mapping=raw["mapping"]
+    tests=raw["tests"]
+    totals=raw["totals"]
+    if not isinstance(mapping,list) or not isinstance(tests,dict) or not isinstance(totals,dict):
+        raise ValueError("QA receipt schema mismatch")
+    if validate_inventory(mapping):
+        raise ValueError("QA receipt canonical inventory mismatch")
+    expected={row["id"]:row["test"] for row in inventory_rows(MAPPING,COMPONENTS,DEPENDENCY_PATHS)}
+    if not all(row.get("test")==expected[row["id"]] and row.get("status")=="passed"
+               and tests.get(row["test"],{}).get("status")=="passed" for row in mapping):
+        raise ValueError("QA receipt missing mapped test evidence")
+    if not tests or not all(isinstance(test,dict) and test.get("status")=="passed"
+                            for test in tests.values()):
+        raise ValueError("QA receipt contains nonpassing tests")
+    expected_totals={"passed":len(tests),"failed":0,"skipped":0,"total":len(tests)}
+    if any(type(totals.get(key)) is not int or totals[key]!=value
+           for key,value in expected_totals.items()):
+        raise ValueError("QA receipt totals mismatch")
+    return len(tests),len(mapping)
+
+
 def _snapshot_status(config,cycle,runner):
     state_dir=private_dir(config["state_dir"])
     previous=read_json(state_dir/"status.json",{})
@@ -244,19 +274,15 @@ def _snapshot_status(config,cycle,runner):
               "last_verified_cycle":None,"tests_passed":None,
               "mapping_passed":None}
         try:
-            raw=read_json(report_dir/"results.json",{})
-            totals=raw.get("totals",{})
-            mapping=raw.get("mapping",[])
-            passed=sum(1 for row in mapping if row.get("status")=="passed")
-            if (ran["status"]=="passed" and raw.get("commit")==revision and
-                    source_revision()==revision and totals.get("failed")==0 and
-                    totals.get("skipped")==0 and passed==50 and len(mapping)==50 and
-                    type(totals.get("passed")) is int and totals["passed"]>0):
-                full["last_verified_cycle"]=cycle
-                full["tests_passed"]=totals["passed"]
-                full["mapping_passed"]=passed
-            else:
-                full["status"]="failed"
+            # Full receipts contain every test and source URL; keep the small
+            # state-file limit separate from this bounded evidence document.
+            raw=read_json(report_dir/"results.json",{},max_bytes=8*1024*1024)
+            tests_passed,mapping_passed=verify_qa_receipt(raw,revision)
+            if ran["status"]!="passed" or source_revision()!=revision:
+                raise ValueError("QA execution or revision mismatch")
+            full["last_verified_cycle"]=cycle
+            full["tests_passed"]=tests_passed
+            full["mapping_passed"]=mapping_passed
         except (OSError,TypeError,ValueError,KeyError,AttributeError):
             full["status"]="failed"
     if inventory["status"]!="passed" or (qa_due and (full["status"]!="passed" or base_gate["status"]!="passed")):
