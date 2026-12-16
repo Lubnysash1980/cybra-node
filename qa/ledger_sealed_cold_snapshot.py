@@ -297,9 +297,10 @@ def restore_and_reconcile(archive,external_archive_sha,key_file,new_directory,
             raise ValueError("Board exports must refer to the same source cut")
         if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()!=revision:
             raise ValueError("source revision changed during reconciliation")
+        v4=signed["schema"]==4
         report={
-            "format":1,"status":"restored_v3_projection_matched",
-            "snapshot_id":snapshot_id,"snapshot_utc":signed["asOf"],
+            "format":1,"status":"restored_v4_projection_matched" if v4 else "restored_v3_projection_matched",
+            "snapshot_id":snapshot_id,"snapshot_utc":datetime.fromtimestamp(signed["asOf"]/1000,timezone.utc).isoformat(),
             "source_revision":revision,"verified_at":datetime.now(timezone.utc).isoformat(),
             "board_rows":match["orders"],"restored_rows":recovery["orders"],
             "missing":0,"unexpected":0,"duplicates":0,"field_mismatches":0,
@@ -307,8 +308,8 @@ def restore_and_reconcile(archive,external_archive_sha,key_file,new_directory,
             "ledger_manifest_and_hash_chain":"passed",
             "encrypted_archive_sha256":external_archive_sha,
             "browser_bundle_sha256":browser_sha,
-            "scope":"v3_order_id_role_created_at_delivery_status_and_title",
-            "listing_id_gate":"unverified_missing_source_field",
+            "scope":"v4_order_id_listing_id_created_at_delivery_status" if v4 else "v3_order_id_role_created_at_delivery_status_and_title",
+            "listing_id_gate":"matched_restored_projection" if v4 else "unverified_missing_source_field",
             "actual_v1_sync_confirmed":False,"production_ready":False,
             "golden_smart_dump":"NOT_PROMOTED",
         }
