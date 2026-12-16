@@ -807,3 +807,35 @@ V1 revision. Its synthetic pass does not close any of these new gates.
 Neither the remaining V1 production requirements nor remote staging access,
 autonomous Fix Binary Smart Dump / NEURO, live Board publishing or Golden
 promotion are marked verified by this change.
+
+### Board → Ledger → sealed Smart Dump → restored comparison
+
+Reuses PR #67 cross-channel verifier and PR #70 authenticated cold snapshot
+restore. The existing `qa/ledger_sealed_cold_snapshot.py` now has a
+`restore-reconcile` action. In private staging, it checks the independent
+archive pin, AEAD and embedded file manifest, restores and independently
+audits every signed Ledger row, compares an independently captured Board
+browser export, requires a nonempty set and identical asOf/source revision,
+and atomically publishes the restored snapshot and a counts-only receipt.
+A failed comparison publishes neither. Tests in the existing
+`qa/test_ledger_sealed_cold_snapshot.py` suite cover positive 245-row fixture,
+wrong browser pin, empty source and no overwrite. Existing 50 IDs unchanged.
+
+Operator command (private paths outside Git; existing independently trusted pins):
+
+```sh
+python -B qa/ledger_sealed_cold_snapshot.py restore-reconcile \\
+  ARCHIVE NEW_PRIVATE_DIR VAULT_KEY_FILE TRUST_POLICY_JSON POLICY_SHA256 \\
+  KNOWN_ACCOUNT_SHA256 SNAPSHOT_ID \\
+  --externally-pinned-archive-sha256 ARCHIVE_SHA256 \\
+  --browser-bundle INDEPENDENT_BROWSER_EXPORT --browser-sha256 BROWSER_SHA256
+```
+
+The current v3 source lacks the original PR #18 listing_id field. Successful
+receipt status is only `restored_v3_projection_matched`, not V1 actual-record
+synchronization. Both source paths require owner-authorized captures of the
+same cut; fixture generation does not establish live provenance. The receipt
+keeps `actual_v1_sync_confirmed=false`, `production_ready=false`, and
+`golden_smart_dump=NOT_PROMOTED`. Live evidence, listing ID contract alignment,
+reviewer identity and Termux exact-head execution remain open gates. No active
+PM2 process, real data, production credential or Main changes are made here.
