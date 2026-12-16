@@ -4,6 +4,7 @@ Real generated Ed25519 signatures, private test order titles, and an actual
 SQLite-independent hash-chain Ledger journal. All files are temporary and
 all keys are ephemeral; these are NOT production Golden recovery tests.
 """
+import base64
 import hashlib
 import json
 import os
@@ -66,6 +67,57 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         return cold.restore_and_reconcile(self.archive,archive_pin,self.key_file,
                   self.restored,self.policy_file,self.policy_pin,self.account_hash,
                   "actual-https-flow",browser,browser_pin)
+
+    def prepare_v4_source(self):
+        # Keep the existing fixture key/account and re-sign the v4 digest.
+        doc=self.document
+        orders=[]
+        for page in doc["pages"]:
+            page["schema"]=4
+            page["orders"]=[{"id":o["id"],"listingId":"listing-"+o["id"],
+                             "createdAt":o["createdAt"],"deliveryStatus":o["deliveryStatus"]}
+                            for o in page["orders"]]
+            orders.extend(page["orders"])
+        compact=lambda x: json.dumps(x,ensure_ascii=False,separators=(",",":")).encode()
+        pin=hashlib.sha256(compact({"schema":4,"role":"all","asOf":doc["asOf"],"orders":orders})).hexdigest()
+        doc.update(schema=4,snapshotSha256=pin)
+        for page in doc["pages"]:
+            page["snapshotSha256"]=pin
+        receipt=doc["receipt"]
+        receipt.update(schema=4,snapshotSha256=pin)
+        claims=json.loads(receipt["attestation"]["payload"])
+        claims.update(domain="CYBRA_LEDGER_SOURCE_ATTESTATION_V2",version=2,snapshotSha256=pin)
+        payload=compact(claims)
+        receipt["attestation"].update(payload=payload.decode(),
+            signatureBase64Url=base64.urlsafe_b64encode(self.secret.sign(payload)).decode().rstrip("="))
+        self.destination=self.root/"v4-source"
+        self.calls=[]
+        self.pull(schema=4)
+        self.assertTrue(all(call.get("schema")=="4" for call in self.calls))
+
+    def test_v4_listing_id_survives_encrypted_restore_and_reconciliation(self):
+        self.prepare_v4_source()
+        browser,pin=self.prepare_browser()
+        evidence=self.backup()
+        report=self.restore_compare(evidence["encrypted_archive_sha256"],browser,pin)
+        self.assertEqual(report["status"],"restored_v4_projection_matched")
+        self.assertEqual(report["listing_id_gate"],"matched_restored_projection")
+        self.assertEqual(report["restored_rows"],245)
+        self.assertFalse(report["actual_v1_sync_confirmed"])
+        records=[json.loads(line) for line in (self.restored/"snapshot"/"ledger"/"ledger.jsonl").read_text().splitlines()]
+        self.assertEqual(records[0]["data"]["listing_id"],"listing-order-0244")
+        self.assertEqual(set(records[0]["data"]),{"order_id","listing_id","created_at","delivery_status"})
+
+    def test_v4_mutated_listing_id_blocks_reconciliation_even_with_new_file_pin(self):
+        self.prepare_v4_source()
+        browser,pin=self.prepare_browser()
+        evidence=self.backup()
+        doc=json.loads(browser.read_text())
+        doc["pages"][0]["orders"][0]["listingId"]="wrong-listing"
+        browser.write_text(json.dumps(doc))
+        with self.assertRaises(ValueError):
+            self.restore_compare(evidence["encrypted_archive_sha256"],browser,hashlib.sha256(browser.read_bytes()).hexdigest())
+        self.assertFalse(self.restored.exists())
 
     def test_restored_nonempty_board_projection_and_private_receipt(self):
         browser,pin=self.prepare_browser()
