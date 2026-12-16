@@ -1,0 +1,24 @@
+name: CYBRA Sites checks
+on:
+  push:
+    branches: [codex/cybra-sites-tools]
+    paths: ['tools/sites/**', '.github/workflows/cybra-sites-tools.yml']
+  pull_request:
+    paths: ['tools/sites/**', '.github/workflows/cybra-sites-tools.yml']
+  schedule:
+    - cron: '27 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tools/sites/check-board.test.mjs
+      - name: Check published board
+        run: node tools/sites/check-board.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
