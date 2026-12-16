@@ -54,6 +54,56 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         args.update(changes)
         return cold.restore_signed_snapshot(**args)
 
+    def prepare_browser(self):
+        browser=self.root/"independent-browser.json"
+        data=json.loads((self.destination/"signed-board-export.json").read_text())
+        data["source"]="cybra-ads/ledger/export-verified.json"
+        data["receipt"].pop("attestation",None)
+        browser.write_text(json.dumps(data),encoding="utf-8")
+        return browser,hashlib.sha256(browser.read_bytes()).hexdigest()
+
+    def restore_compare(self,archive_pin,browser,browser_pin):
+        return cold.restore_and_reconcile(self.archive,archive_pin,self.key_file,
+                  self.restored,self.policy_file,self.policy_pin,self.account_hash,
+                  "actual-https-flow",browser,browser_pin)
+
+    def test_restored_nonempty_board_projection_and_private_receipt(self):
+        browser,pin=self.prepare_browser()
+        evidence=self.backup()
+        report=self.restore_compare(evidence["encrypted_archive_sha256"],browser,pin)
+        self.assertEqual(report["status"],"restored_v3_projection_matched")
+        self.assertEqual(report["board_rows"],245)
+        self.assertEqual(report["restored_rows"],245)
+        self.assertFalse(report["actual_v1_sync_confirmed"])
+        self.assertFalse(report["production_ready"])
+        self.assertEqual(report["golden_smart_dump"],"NOT_PROMOTED")
+        raw=(self.restored/"reconciliation.json").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),report["evidence_sha256"])
+        self.assertNotIn(b"PRIVATE AD NEVER JOURNAL",raw)
+        self.assertNotIn(self.token.encode(),raw)
+        self.assertTrue((self.restored/"snapshot"/"ledger"/"ledger.jsonl").is_file())
+        with self.assertRaises(ValueError):
+            self.restore_compare(evidence["encrypted_archive_sha256"],browser,pin)
+
+    def test_restore_reconcile_bad_browser_pin_does_not_publish(self):
+        browser,pin=self.prepare_browser()
+        evidence=self.backup()
+        with self.assertRaises(ValueError):
+            self.restore_compare(evidence["encrypted_archive_sha256"],browser,"f"*64)
+        self.assertFalse(self.restored.exists())
+
+    def test_restore_reconcile_empty_account_does_not_publish(self):
+        self.orders=[]
+        self.build()
+        self.destination=self.root/"empty-source"
+        self.calls=[]
+        self.pull()
+        browser,pin=self.prepare_browser()
+        evidence=self.backup()
+        with self.assertRaisesRegex(ValueError,"nonempty"):
+            self.restore_compare(evidence["encrypted_archive_sha256"],browser,pin)
+        self.assertFalse(self.restored.exists())
+
     def test_245_orders_encrypted_snapshot_and_full_signed_journal_restore(self):
         evidence=self.backup()
         self.assertEqual(evidence["status"],"encrypted_offline_candidate")
