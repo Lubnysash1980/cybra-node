@@ -25,6 +25,7 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.fail_inventory=False
         self.fail_qa=False
         self.fail_base=False
+        self.fail_autofix=False
         self.wrong_commit=False
 
     def fake_run(self,command,**kwargs):
@@ -36,6 +37,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.calls.append(command)
         if "verify_ledger_inventory.py" in command[1]:
             return SimpleNamespace(returncode=1 if self.fail_inventory else 0)
+        if "verify_autofix.py" in command[1]:
+            return SimpleNamespace(returncode=1 if self.fail_autofix else 0)
         if "integrate_ledger_platforms.py" in command[1]:
             return SimpleNamespace(returncode=1 if self.fail_base else 0)
         if "ledger_coverage.py" in command[1]:
@@ -59,7 +62,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.assertEqual(output["full_ledger_qa"]["status"],"passed")
         self.assertEqual(output["full_ledger_qa"]["tests_passed"],240)
         self.assertEqual(output["full_ledger_qa"]["mapping_passed"],50)
-        self.assertEqual(len(self.calls),3)
+        self.assertEqual(len(self.calls),4)
+        self.assertEqual(output['mapped_base_gate']['autofix_fixture']['status'],'passed')
         self.assertEqual(output['mapped_base_gate']['status'],'passed')
         self.assertEqual(output['mapped_base_gate']['commit'],hub.source_revision())
         self.assertFalse(output["live_money"])
@@ -77,6 +81,7 @@ class HubLocalRuntimeTests(unittest.TestCase):
             self.assertEqual(out["cycle"],i)
         self.assertEqual(len([c for c in self.calls if "ledger_coverage.py" in c[1]]),2)
         self.assertEqual(len([c for c in self.calls if "integrate_ledger_platforms.py" in c[1]]),2)
+        self.assertEqual(len([c for c in self.calls if "verify_autofix.py" in c[1]]),2)
         self.assertEqual(out["mapped_base_gate"]["status"],"skipped")
         self.assertEqual(len([c for c in self.calls if "verify_ledger_inventory.py" in c[1]]),7)
         self.assertEqual(out["full_ledger_qa"]["status"],"skipped")
@@ -102,6 +107,13 @@ class HubLocalRuntimeTests(unittest.TestCase):
         output=hub.one_cycle(self.config,self.fake_run)
         self.assertEqual(output["full_ledger_qa"]["status"],"passed")
         self.assertEqual(output["mapped_base_gate"]["status"],"failed")
+        self.assertEqual(output["modules"][1]["status"],"failed")
+
+    def test_failed_original_autofix_verifier_blocks_ledger_success(self):
+        self.fail_autofix=True
+        output=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(output["mapped_base_gate"]["integration"]["status"],"passed")
+        self.assertEqual(output["mapped_base_gate"]["autofix_fixture"]["status"],"failed")
         self.assertEqual(output["modules"][1]["status"],"failed")
 
     def test_wrong_commit_report_fails_closed(self):
