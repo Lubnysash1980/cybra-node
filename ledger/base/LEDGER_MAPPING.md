@@ -784,3 +784,26 @@ pending. No autonomous source repair, live money or Golden promotion is
 claimed. This change does not waive the current merge rule or platform
 checks. Self-hosted acceptance/branch-policy migration requires separate
 verified parity and approval.
+
+### HUB-009 and receipt verification follow-up
+
+The legacy Ledger V1 requirement `HUB-009` (read-only staging UI and access control)
+remains linked to its original ID, without replacing or extending the 50-ID
+acceptance inventory. Candidate implementation and regression paths:
+
+- `ops/cybra_hub_local_panel.py` / `qa/test_cybra_hub_local_panel.py`:
+  fixed display labels, nested detail redaction, normalized timestamps,
+  rejection of unknown or duplicate modules, loopback Host and cross-site
+  Origin/Fetch-Site controls. This is not remote staging authentication.
+- `ops/cybra_hub_supervisor.py` / `qa/test_cybra_hub_supervisor.py`:
+  exact canonical IDs and test bindings via the existing inventory verifier,
+  positive evidence for each mapped test, consistent totals, bounded separate
+  receipt size, and negative regression cases. No new runner.
+
+Status: implementation candidate; tests must run on the exact PR head before
+acceptance. The installed Termux Ledger receipt at
+`f40d09d1d55bd44c23f68c04162232ca5c5008aa` covers a different historical
+V1 revision. Its synthetic pass does not close any of these new gates.
+Neither the remaining V1 production requirements nor remote staging access,
+autonomous Fix Binary Smart Dump / NEURO, live Board publishing or Golden
+promotion are marked verified by this change.
