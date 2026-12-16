@@ -23,6 +23,7 @@ BUNDLE_FIELDS={"schema","source","role","asOf","snapshotSha256","pages","receipt
 PAGE_FIELDS={"schema","role","limit","asOf","snapshotSha256","cursor","nextCursor","hasMore","orders"}
 RECEIPT_FIELDS={"schema","role","asOf","snapshotSha256","verified","ordersCount"}
 ORDER_FIELDS={"id","title","createdAt","role","deliveryStatus"}
+V4_ORDER_FIELDS={"id","listingId","createdAt","deliveryStatus"}
 OUT_FIELDS={"format","source","scope","snapshot_id","asOf",
            "snapshot_sha256","bundle_sha256","page_count","orders",
            "ledger_sha256","ledger_head_sha256"}
@@ -52,20 +53,21 @@ def source_projection(path, trusted_bundle_sha):
 def project_verified_bundle(bundle):
     """Reuse exact v3 order/cursor/receipt validation for signed-source wrapper."""
     _exact(bundle,BUNDLE_FIELDS,"invalid verified export bundle envelope")
-    if (type(bundle["schema"]) is not int or bundle["schema"]!=3
+    if (type(bundle["schema"]) is not int or bundle["schema"] not in (3,4)
             or bundle["source"]!="cybra-ads/ledger/export-verified.json"
             or bundle["role"]!="all"
             or type(bundle["asOf"]) is not int or not 0<=bundle["asOf"]<2**53
             or not isinstance(bundle["snapshotSha256"],str)
             or not HEX.fullmatch(bundle["snapshotSha256"])):
         raise ValueError("unrecognized or filtered verified Board export")
+    schema=bundle["schema"]
     pages=bundle["pages"]
     if type(pages) is not list or not 1<=len(pages)<=20:
         raise ValueError("missing, too many or invalid export pages")
     all_orders=[];seen=set();cursor=None;previous=None
     for idx,page in enumerate(pages):
         _exact(page,PAGE_FIELDS,"Board v3 page contract mismatch")
-        if (type(page["schema"]) is not int or page["schema"]!=3
+        if (type(page["schema"]) is not int or page["schema"]!=schema
                 or page["role"]!="all"
                 or type(page["limit"]) is not int or page["limit"]!=100
                 or type(page["asOf"]) is not int or page["asOf"]!=bundle["asOf"]
@@ -81,25 +83,31 @@ def project_verified_bundle(bundle):
         if not rows and (idx!=0 or len(pages)!=1):
             raise ValueError("unexpected empty Board page")
         for row in rows:
-            _exact(row,ORDER_FIELDS,"invalid Board order fields")
+            _exact(row,V4_ORDER_FIELDS if schema==4 else ORDER_FIELDS,"invalid Board order fields")
             ident=row["id"]
             if not isinstance(ident,str) or not ORDER_ID.fullmatch(ident) or ident in seen:
                 raise ValueError("duplicate or invalid Board order ID")
             if (type(row["createdAt"]) is not int or
                     not 0<=row["createdAt"]<2**53 or row["createdAt"]>bundle["asOf"]):
                 raise ValueError("invalid Board order timestamp")
-            if not isinstance(row["title"],str) or not row["title"] or len(row["title"])>10000:
-                raise ValueError("invalid private Board title")
-            if row["role"] not in ("buyer","seller") or row["deliveryStatus"] not in ALLOWED_STATUSES:
-                raise ValueError("invalid Board role or delivery status")
+            if schema==4:
+                if not isinstance(row["listingId"],str) or not ORDER_ID.fullmatch(row["listingId"]):
+                    raise ValueError("invalid Board listing ID")
+            elif (not isinstance(row["title"],str) or not row["title"] or
+                  len(row["title"])>10000 or row["role"] not in ("buyer","seller")):
+                raise ValueError("invalid private Board title or role")
+            if row["deliveryStatus"] not in ALLOWED_STATUSES:
+                raise ValueError("invalid Board delivery status")
             key=(row["createdAt"],ident)
             if previous is not None and not key<previous:
                 raise ValueError("out-of-order Board pages")
             previous=key;seen.add(ident)
             # Reconstruct EXACT ECMAScript JSON.stringify key order.
-            all_orders.append({
-                "id":ident,"title":row["title"],"createdAt":row["createdAt"],
-                "role":row["role"],"deliveryStatus":row["deliveryStatus"]})
+            all_orders.append(
+                {"id":ident,"listingId":row["listingId"],"createdAt":row["createdAt"],
+                 "deliveryStatus":row["deliveryStatus"]} if schema==4 else
+                {"id":ident,"title":row["title"],"createdAt":row["createdAt"],
+                 "role":row["role"],"deliveryStatus":row["deliveryStatus"]})
         expected=(str(rows[-1]["createdAt"])+"."+rows[-1]["id"]) if page["hasMore"] else None
         if page["nextCursor"]!=expected:
             raise ValueError("forged or missing continuation cursor")
@@ -108,7 +116,7 @@ def project_verified_bundle(bundle):
         raise ValueError("Board verified export exceeds safe 2000-order bound")
     receipt=bundle["receipt"]
     _exact(receipt,RECEIPT_FIELDS,"missing or invalid final source receipt")
-    if (type(receipt["schema"]) is not int or receipt["schema"]!=3
+    if (type(receipt["schema"]) is not int or receipt["schema"]!=schema
             or receipt["role"]!="all"
             or type(receipt["asOf"]) is not int or receipt["asOf"]!=bundle["asOf"]
             or receipt["snapshotSha256"]!=bundle["snapshotSha256"]
@@ -116,13 +124,15 @@ def project_verified_bundle(bundle):
             or type(receipt["ordersCount"]) is not int
             or receipt["ordersCount"]!=len(all_orders)):
         raise ValueError("final Board revision recheck receipt mismatch")
-    canonical=json.dumps({"role":"all","asOf":bundle["asOf"],"orders":all_orders},
-                         ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    payload={"role":"all","asOf":bundle["asOf"],"orders":all_orders}
+    if schema==4:
+        payload={"schema":4,**payload}
+    canonical=json.dumps(payload,ensure_ascii=False,separators=(",",":")).encode("utf-8")
     if digest(canonical)!=bundle["snapshotSha256"]:
         raise ValueError("Board source revision SHA-256 does not match complete pages")
     projections=[{"order_id":o["id"],"created_at":o["createdAt"],
-                  "role":o["role"],"delivery_status":o["deliveryStatus"]}
-                 for o in all_orders]
+                  **({"listing_id":o["listingId"]} if schema==4 else {"role":o["role"]}),
+                  "delivery_status":o["deliveryStatus"]} for o in all_orders]
     return bundle,projections
 
 
@@ -144,7 +154,7 @@ def validate_order_journal(output,projection,ledger_sha256,ledger_head_sha256):
                 or record["kind"]!="board_order_projection"
                 or record["previous"]!=previous
                 or type(record["data"]) is not dict
-                or set(record["data"])!={"order_id","created_at","role","delivery_status"}
+                or set(record["data"])!=set(row)
                 or record["data"]!=row):
             raise ValueError("Ledger Board order ID, sequence or content mismatch")
         payload={k:v for k,v in record.items() if k!="hash"}
