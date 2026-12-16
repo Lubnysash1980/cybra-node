@@ -792,3 +792,8 @@ production promotion, publishing or merge; no new competing runner.
 GitHub branch protection remains in force until equivalent authenticated
 local check reporting is established and approved; local evidence is not
 a GitHub-hosted CI result. Main must be checked on its actual integration SHA.
+
+### Existing patch binding and CYBRA Chat
+- CYBRA Actions patch revision: `87d7ba7df9f58c2e84f6bec69ca1162d91fcd5dc` on `integration/cybra-actions`. Its optional `BRIDGE_DIR BRIDGE_SHA` arguments validate a clean pinned signed-source checkout and publish `bridge-target` before the existing PM2 supervisor starts. The original four-argument invocation is retained and preserves an existing Bridge target; it does not certify a missing Bridge.
+- CYBRA Chat integration already exists in the Board candidate: authenticated `GET /api/chats/:id/ledger` in `src/worker.mjs` and adjacent checks in `tests/board.test.mjs`. The existing Hub test lane includes this suite. Do not duplicate the route or conflate it with an external Chat deployment.
+- The updated integration patch is committed, but a new Termux execution receipt for this revision has not yet been observed. Preserve prior successful launch evidence; do not claim a new device launch from a source change.
