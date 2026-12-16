@@ -24,6 +24,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.calls=[]
         self.fail_inventory=False
         self.fail_qa=False
+        self.fail_base=False
+        self.wrong_commit=False
 
     def fake_run(self,command,**kwargs):
         self.assertIsInstance(command,list)
@@ -34,6 +36,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.calls.append(command)
         if "verify_ledger_inventory.py" in command[1]:
             return SimpleNamespace(returncode=1 if self.fail_inventory else 0)
+        if "integrate_ledger_platforms.py" in command[1]:
+            return SimpleNamespace(returncode=1 if self.fail_base else 0)
         if "ledger_coverage.py" in command[1]:
             folder=Path(command[2])
             mapping=[{"id":f"ledger.test.{i:02d}","status":"passed"}
@@ -42,7 +46,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
             if self.fail_qa:
                 totals["failed"]=1
             (folder/"results.json").write_text(json.dumps(
-                {"totals":totals,"mapping":mapping}))
+                {"totals":totals,"mapping":mapping,
+                 "commit":"0"*40 if self.wrong_commit else hub.source_revision()}))
             return SimpleNamespace(returncode=1 if self.fail_qa else 0)
         raise AssertionError("Unapproved local test command")
 
@@ -54,7 +59,9 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.assertEqual(output["full_ledger_qa"]["status"],"passed")
         self.assertEqual(output["full_ledger_qa"]["tests_passed"],240)
         self.assertEqual(output["full_ledger_qa"]["mapping_passed"],50)
-        self.assertEqual(len(self.calls),2)
+        self.assertEqual(len(self.calls),3)
+        self.assertEqual(output['mapped_base_gate']['status'],'passed')
+        self.assertEqual(output['mapped_base_gate']['commit'],hub.source_revision())
         self.assertFalse(output["live_money"])
         self.assertEqual(output["production_board_sync"],"unverified")
         self.assertEqual(json.loads((self.state/"status.json").read_text())["cycle"],1)
@@ -69,6 +76,8 @@ class HubLocalRuntimeTests(unittest.TestCase):
             out=hub.one_cycle(self.config,self.fake_run)
             self.assertEqual(out["cycle"],i)
         self.assertEqual(len([c for c in self.calls if "ledger_coverage.py" in c[1]]),2)
+        self.assertEqual(len([c for c in self.calls if "integrate_ledger_platforms.py" in c[1]]),2)
+        self.assertEqual(out["mapped_base_gate"]["status"],"skipped")
         self.assertEqual(len([c for c in self.calls if "verify_ledger_inventory.py" in c[1]]),7)
         self.assertEqual(out["full_ledger_qa"]["status"],"skipped")
         self.assertEqual(out["full_ledger_qa"]["last_verified_cycle"],6)
@@ -87,6 +96,19 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.assertEqual(out["full_ledger_qa"]["status"],"failed")
         self.assertIsNone(out["full_ledger_qa"]["last_verified_cycle"])
         self.assertEqual(out["modules"][1]["status"],"failed")
+
+    def test_failed_mapped_base_gate_blocks_ledger_success(self):
+        self.fail_base=True
+        output=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(output["full_ledger_qa"]["status"],"passed")
+        self.assertEqual(output["mapped_base_gate"]["status"],"failed")
+        self.assertEqual(output["modules"][1]["status"],"failed")
+
+    def test_wrong_commit_report_fails_closed(self):
+        self.wrong_commit=True
+        output=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(output["full_ledger_qa"]["status"],"failed")
+        self.assertEqual(output["modules"][1]["status"],"failed")
 
     def test_stack_dump_retains_last_fifty_events_and_chained_anchor(self):
         hub.private_dir(self.state)
