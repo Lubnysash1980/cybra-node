@@ -60,6 +60,9 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
     _exact(document,ROOT_FIELDS,"invalid source-signed Board bundle structure")
     if document["source"]!=TRUSTED_SOURCE:
         raise ValueError("source is not the Ed25519 Board export endpoint")
+    schema=document["schema"]
+    if type(schema) is not int or schema not in (3,4):
+        raise ValueError("unsupported signed Board schema")
     receipt=document["receipt"]
     _exact(receipt,RECEIPT_FIELDS,"missing source signature on final receipt")
     att=receipt["attestation"]
@@ -73,8 +76,8 @@ def verified_source(bundle_file,bundle_sha256,trusted_public_key,expected_key_id
         raise ValueError("unknown signing key, algorithm or malformed signature")
     claims=_load_json(att["payload"].encode("utf-8"))
     _exact(claims,CLAIMS,"source attestation claim set mismatch")
-    if (claims["domain"]!=DOMAIN or
-            type(claims["version"]) is not int or claims["version"]!=1 or
+    if (claims["domain"]!=(DOMAIN if schema==3 else "CYBRA_LEDGER_SOURCE_ATTESTATION_V2") or
+            type(claims["version"]) is not int or claims["version"]!=(1 if schema==3 else 2) or
             claims["alg"]!="Ed25519" or claims["keyId"]!=expected_key_id or
             claims["role"]!=receipt["role"] or
             type(claims["asOf"]) is not int or claims["asOf"]!=receipt["asOf"] or
