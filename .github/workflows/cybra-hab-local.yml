@@ -1,0 +1,22 @@
+name: CYBRA HAB local tests
+on:
+  pull_request:
+    paths:
+      - 'modules/cybra_hab/**'
+      - '.github/workflows/cybra-hab-local.yml'
+  push:
+    paths:
+      - 'modules/cybra_hab/**'
+      - '.github/workflows/cybra-hab-local.yml'
+permissions:
+  contents: read
+jobs:
+  local-git:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: git --version && python3 --version
+      - run: python3 -m unittest discover -s modules/cybra_hab -p 'test_*.py' -v
