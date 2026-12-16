@@ -188,6 +188,19 @@ def source_revision():
     return revision
 
 
+def run_mapped_base(runner):
+    integration=run_command(
+        [sys.executable,str(ROOT/"ledger/base/integrate_ledger_platforms.py")],
+        timeout=900,runner=runner)
+    # This is the original isolated repair-interface verifier, not an
+    # autonomous patch or a verified production recovery.
+    autofix=run_command(
+        [sys.executable,str(ROOT/"ledger/base/verify_autofix.py")],
+        timeout=900,runner=runner)
+    return {"status":"passed" if integration["status"]==autofix["status"]=="passed" else "failed",
+            "integration":integration,"autofix_fixture":autofix}
+
+
 def _snapshot_status(config,cycle,runner):
     state_dir=private_dir(config["state_dir"])
     previous=read_json(state_dir/"status.json",{})
@@ -224,9 +237,7 @@ def _snapshot_status(config,cycle,runner):
             qa_job=lanes.submit(run_command,
                 [sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
                 timeout=900,runner=runner)
-            base_job=lanes.submit(run_command,
-                [sys.executable,str(ROOT/"ledger/base/integrate_ledger_platforms.py")],
-                timeout=900,runner=runner)
+            base_job=lanes.submit(run_mapped_base,runner)
             ran=qa_job.result()
             base_gate={**base_job.result(),"commit":revision}
         full={"status":ran["status"],"exit_code":ran["exit_code"],
