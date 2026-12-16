@@ -12,6 +12,8 @@ import tempfile
 import unittest
 
 from ops import cybra_hub_supervisor as hub
+from qa.ledger_coverage import COMPONENTS, DEPENDENCY_PATHS, MAPPING
+from qa.verify_ledger_inventory import inventory_rows
 
 
 class HubLocalRuntimeTests(unittest.TestCase):
@@ -27,6 +29,10 @@ class HubLocalRuntimeTests(unittest.TestCase):
         self.fail_base=False
         self.fail_autofix=False
         self.wrong_commit=False
+        self.duplicate_id=False
+        self.missing_evidence=False
+        self.wrong_binding=False
+        self.large_receipt=False
 
     def fake_run(self,command,**kwargs):
         self.assertIsInstance(command,list)
@@ -43,14 +49,25 @@ class HubLocalRuntimeTests(unittest.TestCase):
             return SimpleNamespace(returncode=1 if self.fail_base else 0)
         if "ledger_coverage.py" in command[1]:
             folder=Path(command[2])
-            mapping=[{"id":f"ledger.test.{i:02d}","status":"passed"}
-                     for i in range(1,51)]
-            totals={"passed":240,"failed":0,"skipped":0,"total":240}
+            mapping=[{"id":row["id"],"test":row["test"],"status":"passed"}
+                     for row in inventory_rows(MAPPING,COMPONENTS,DEPENDENCY_PATHS)]
+            tests={row["test"]:{"status":"passed"} for row in mapping}
+            tests.update({f"fixture.extra.{i}":{"status":"passed"}
+                          for i in range(240-len(tests))})
+            totals={"passed":len(tests),"failed":0,"skipped":0,"total":len(tests)}
             if self.fail_qa:
                 totals["failed"]=1
-            (folder/"results.json").write_text(json.dumps(
-                {"totals":totals,"mapping":mapping,
-                 "commit":"0"*40 if self.wrong_commit else hub.source_revision()}))
+            if self.duplicate_id:
+                mapping[-1]=dict(mapping[0])
+            if self.missing_evidence:
+                tests.pop(mapping[0]["test"])
+            if self.wrong_binding:
+                mapping[0]["test"]="fixture.extra.0"
+            receipt={"totals":totals,"mapping":mapping,"tests":tests,
+                     "commit":"0"*40 if self.wrong_commit else hub.source_revision()}
+            if self.large_receipt:
+                receipt["fixture_padding"]="x"*200000
+            (folder/"results.json").write_text(json.dumps(receipt))
             return SimpleNamespace(returncode=1 if self.fail_qa else 0)
         raise AssertionError("Unapproved local test command")
 
@@ -121,6 +138,29 @@ class HubLocalRuntimeTests(unittest.TestCase):
         output=hub.one_cycle(self.config,self.fake_run)
         self.assertEqual(output["full_ledger_qa"]["status"],"failed")
         self.assertEqual(output["modules"][1]["status"],"failed")
+
+    def test_duplicate_canonical_id_blocks_full_qa(self):
+        self.duplicate_id=True
+        result=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(result["modules"][1]["status"],"failed")
+
+    def test_missing_mapped_test_record_blocks_full_qa(self):
+        self.missing_evidence=True
+        result=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(result["modules"][1]["status"],"failed")
+
+    def test_wrong_canonical_test_binding_blocks_full_qa(self):
+        self.wrong_binding=True
+        result=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(result["modules"][1]["status"],"failed")
+
+    def test_large_full_qa_receipt_has_separate_bounded_limit(self):
+        self.large_receipt=True
+        result=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(result["modules"][1]["status"],"passed")
+        report=self.state/"qa-results"/"results.json"
+        with self.assertRaises(ValueError):
+            hub.read_json(report,{})
 
     def test_stack_dump_retains_last_fifty_events_and_chained_anchor(self):
         hub.private_dir(self.state)
