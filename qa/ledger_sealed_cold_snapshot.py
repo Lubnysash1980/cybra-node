@@ -11,6 +11,8 @@ externally SHA-pinned archive verification, source Ed25519 verification under
 the CURRENT independent trust policy, and a full Ledger journal audit.
 """
 import argparse
+from datetime import datetime, timezone
+import subprocess
 import base64
 import hashlib
 import json
@@ -261,6 +263,63 @@ def restore_signed_snapshot(archive,external_archive_sha,key_file,new_directory,
             "production_golden_dump":"unverified"}
 
 
+def restore_and_reconcile(archive,external_archive_sha,key_file,new_directory,
+                          registry_file,registry_sha,account_sha,snapshot_id,
+                          browser_bundle,browser_sha):
+    """Restore and compare in private staging; publish only after both gates.
+
+    V3 source has no listing_id. Never label the narrower projection as
+    full V1 or production synchronization, even when its content matches.
+    """
+    from qa.board_ledger_cross_channel_reconcile import reconcile_two_channels
+    from qa.verify_board_ledger_verified import source_projection
+    destination=Path(new_directory)
+    if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
+        raise ValueError("restore reconciliation destination must be new")
+    if os.name=="posix" and destination.parent.stat().st_mode&0o077:
+        raise ValueError("restore reconciliation parent must be private")
+    revision=subprocess.check_output(
+        ["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    with _staged_destination(destination) as stage:
+        restored=stage/"snapshot"
+        recovery=restore_signed_snapshot(archive,external_archive_sha,key_file,restored,
+                     registry_file,registry_sha,account_sha,snapshot_id)
+        match=reconcile_two_channels(restored,browser_bundle,browser_sha,
+                     registry_file,registry_sha,account_sha,snapshot_id)
+        if (match["status"]!="cross_channel_content_matched" or
+                recovery["orders"]!=match["orders"] or match["orders"]<=0):
+            raise ValueError("nonempty restored Board reconciliation required")
+        browser,_=source_projection(browser_bundle,browser_sha)
+        signed=_load_json(_safe_local_file(restored/"signed-board-export.json",
+                                           FILES["signed-board-export.json"]))
+        if (browser["asOf"]!=signed["asOf"] or
+                browser["snapshotSha256"]!=signed["snapshotSha256"]):
+            raise ValueError("Board exports must refer to the same source cut")
+        if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()!=revision:
+            raise ValueError("source revision changed during reconciliation")
+        report={
+            "format":1,"status":"restored_v3_projection_matched",
+            "snapshot_id":snapshot_id,"snapshot_utc":signed["asOf"],
+            "source_revision":revision,"verified_at":datetime.now(timezone.utc).isoformat(),
+            "board_rows":match["orders"],"restored_rows":recovery["orders"],
+            "missing":0,"unexpected":0,"duplicates":0,"field_mismatches":0,
+            "order_matches":True,"archive_integrity":"passed",
+            "ledger_manifest_and_hash_chain":"passed",
+            "encrypted_archive_sha256":external_archive_sha,
+            "browser_bundle_sha256":browser_sha,
+            "scope":"v3_order_id_role_created_at_delivery_status_and_title",
+            "listing_id_gate":"unverified_missing_source_field",
+            "actual_v1_sync_confirmed":False,"production_ready":False,
+            "golden_smart_dump":"NOT_PROMOTED",
+        }
+        raw=json.dumps(report,sort_keys=True,separators=(",",":")).encode()+b"\n"
+        receipt=stage/"reconciliation.json"
+        receipt.write_bytes(raw)
+        if os.name=="posix":
+            receipt.chmod(0o600)
+    return {**report,"evidence_sha256":digest(raw)}
+
+
 def main():
     p=argparse.ArgumentParser(description="CYBRA signed Ledger cold storage; never post real funds")
     modes=p.add_subparsers(dest="action",required=True)
@@ -268,7 +327,8 @@ def main():
     keygen.add_argument("new_private_key_file")
     backup=modes.add_parser("backup")
     restore=modes.add_parser("restore")
-    for command in (backup,restore):
+    reconcile=modes.add_parser("restore-reconcile")
+    for command in (backup,restore,reconcile):
         command.add_argument("source")
         command.add_argument("destination")
         command.add_argument("private_key_file")
@@ -276,7 +336,10 @@ def main():
         command.add_argument("independent_policy_sha256")
         command.add_argument("known_account_sha256")
         command.add_argument("snapshot_id")
-    restore.add_argument("--externally-pinned-archive-sha256",required=True)
+    for command in (restore,reconcile):
+        command.add_argument("--externally-pinned-archive-sha256",required=True)
+    reconcile.add_argument("--browser-bundle",required=True)
+    reconcile.add_argument("--browser-sha256",required=True)
     args=p.parse_args()
     try:
         if args.action=="keygen":
@@ -285,6 +348,11 @@ def main():
             result=seal_signed_snapshot(args.source,args.destination,args.private_key_file,
                   args.trusted_policy_json,args.independent_policy_sha256,
                   args.known_account_sha256,args.snapshot_id)
+        elif args.action=="restore-reconcile":
+            result=restore_and_reconcile(args.source,
+                  args.externally_pinned_archive_sha256,args.private_key_file,
+                  args.destination,args.trusted_policy_json,args.independent_policy_sha256,
+                  args.known_account_sha256,args.snapshot_id,args.browser_bundle,args.browser_sha256)
         else:
             result=restore_signed_snapshot(args.source,
                   args.externally_pinned_archive_sha256,args.private_key_file,
