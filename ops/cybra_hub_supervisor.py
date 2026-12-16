@@ -8,6 +8,7 @@ Produces sanitized Hub status and a 50-entry hash-linked Stack Dump.
 """
 import argparse
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -180,6 +181,13 @@ def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
         return {"status":"failed","exit_code":127}
 
 
+def source_revision():
+    revision=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    if not re.fullmatch(r"[a-f0-9]{40}",revision):
+        raise ValueError("Hub source revision invalid")
+    return revision
+
+
 def _snapshot_status(config,cycle,runner):
     state_dir=private_dir(config["state_dir"])
     previous=read_json(state_dir/"status.json",{})
@@ -196,6 +204,8 @@ def _snapshot_status(config,cycle,runner):
         # QA is the only authority for 50/50 test coverage.
         quick["reference_count"]=50
     qa_due=(cycle==1 or cycle%config["full_qa_every"]==0)
+    revision=source_revision()
+    base_gate={"status":"skipped","commit":None}
     previous_qa=previous.get("full_ledger_qa",{})
     full={"status":"skipped","last_verified_cycle":previous_qa.get("last_verified_cycle"),
           "tests_passed":previous_qa.get("tests_passed"),
@@ -207,8 +217,18 @@ def _snapshot_status(config,cycle,runner):
             raise ValueError("Hub QA result must not be symlinked")
         if previous_report.exists():
             previous_report.unlink()
-        ran=run_command([sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
-                        timeout=900,runner=runner)
+        # Both lanes use isolated temporary databases and distinct evidence paths.
+        # The mapped integration script runs the real CLI, independent verifier,
+        # storage rehearsal and four-process contention gate in dependency order.
+        with ThreadPoolExecutor(max_workers=2) as lanes:
+            qa_job=lanes.submit(run_command,
+                [sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
+                timeout=900,runner=runner)
+            base_job=lanes.submit(run_command,
+                [sys.executable,str(ROOT/"ledger/base/integrate_ledger_platforms.py")],
+                timeout=900,runner=runner)
+            ran=qa_job.result()
+            base_gate={**base_job.result(),"commit":revision}
         full={"status":ran["status"],"exit_code":ran["exit_code"],
               "last_verified_cycle":None,"tests_passed":None,
               "mapping_passed":None}
@@ -217,7 +237,8 @@ def _snapshot_status(config,cycle,runner):
             totals=raw.get("totals",{})
             mapping=raw.get("mapping",[])
             passed=sum(1 for row in mapping if row.get("status")=="passed")
-            if (ran["status"]=="passed" and totals.get("failed")==0 and
+            if (ran["status"]=="passed" and raw.get("commit")==revision and
+                    source_revision()==revision and totals.get("failed")==0 and
                     totals.get("skipped")==0 and passed==50 and len(mapping)==50 and
                     type(totals.get("passed")) is int and totals["passed"]>0):
                 full["last_verified_cycle"]=cycle
@@ -227,7 +248,7 @@ def _snapshot_status(config,cycle,runner):
                 full["status"]="failed"
         except (OSError,TypeError,ValueError,KeyError,AttributeError):
             full["status"]="failed"
-    if inventory["status"]!="passed" or (qa_due and full["status"]!="passed"):
+    if inventory["status"]!="passed" or (qa_due and (full["status"]!="passed" or base_gate["status"]!="passed")):
         ledger_state="failed"
     elif qa_due and full["last_verified_cycle"]==cycle:
         ledger_state="passed"
@@ -239,13 +260,13 @@ def _snapshot_status(config,cycle,runner):
         "format":1,"source":"cybra-hub-local","generated_at":moment,
         "cycle":cycle,"cadence_seconds":config["interval"],
         "runner":config["runner"],"location":"self-hosted-local",
-        "inventory":quick,"full_ledger_qa":full,
+        "inventory":quick,"full_ledger_qa":full,"mapped_base_gate":base_gate,
         "stack_dump":stack,
         "modules":[
             {"name":"CYBRA Hub","status":"active","detail":"Локальний контролер, без GitHub-hosted циклів"},
             {"name":"Ledger","status":ledger_state,
-             "detail":"Повний QA щогодини за типовими налаштуваннями; 50 сценаріїв мапінгу"},
-            {"name":"Smart Dump","status":"passed" if full["status"]=="passed" and qa_due else "unverified",
+             "detail":"Повний QA та незалежний базовий gate паралельно; 50 сценаріїв мапінгу"},
+            {"name":"Smart Dump","status":"passed" if ledger_state=="passed" and qa_due else "unverified",
              "detail":"Тестові сценарії Smart Dump включені до повного Ledger QA"},
             {"name":"Board HTTPS","status":"unverified",
              "detail":"Справжній підписаний експорт і серверні ключі потребують окремої перевірки"},
