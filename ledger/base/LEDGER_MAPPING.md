@@ -839,3 +839,21 @@ keeps `actual_v1_sync_confirmed=false`, `production_ready=false`, and
 `golden_smart_dump=NOT_PROMOTED`. Live evidence, listing ID contract alignment,
 reviewer identity and Termux exact-head execution remain open gates. No active
 PM2 process, real data, production credential or Main changes are made here.
+
+### V4 listing-ID contract alignment (companion cybra-ads PR #50)
+
+Supersedes the missing listing_id limitation for new V4 captures only;
+existing V3 archives and receipts retain their narrower meaning. V4 uses
+four fields, a schema-bound digest, Ed25519 domain V2/version 2, and the
+existing signed import/independent verifier with strict version-specific
+projection. Use `qa/board_ledger_live_pull.py ... --schema 4` explicitly.
+For a separate owner-authenticated browser export of the same source cut,
+open `/ledger?schema=4&asOf=ASOF&snapshot=SOURCE_SHA256` using the signed
+source bundle's top-level asOf and snapshotSha256. A changed cut fails closed.
+Use the existing seal and restore-reconcile commands above. V4 receipt
+`restored_v4_projection_matched` and listing_id_gate=matched_restored_projection
+record the four-field comparison, not attested live provenance. Existing
+sealed snapshot suite exercises a signed 245-order V4 fixture and rejects
+listing ID tampering. No new scenario IDs or runners. Exact-head tests in
+both repositories, deployment, independently obtained actual exports and
+owner review remain required. Main and production Golden gates unchanged.
