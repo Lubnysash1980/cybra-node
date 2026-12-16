@@ -797,3 +797,44 @@ a GitHub-hosted CI result. Main must be checked on its actual integration SHA.
 - CYBRA Actions patch revision: `87d7ba7df9f58c2e84f6bec69ca1162d91fcd5dc` on `integration/cybra-actions`. Its optional `BRIDGE_DIR BRIDGE_SHA` arguments validate a clean pinned signed-source checkout and publish `bridge-target` before the existing PM2 supervisor starts. The original four-argument invocation is retained and preserves an existing Bridge target; it does not certify a missing Bridge.
 - CYBRA Chat integration already exists in the Board candidate: authenticated `GET /api/chats/:id/ledger` in `src/worker.mjs` and adjacent checks in `tests/board.test.mjs`. The existing Hub test lane includes this suite. Do not duplicate the route or conflate it with an external Chat deployment.
 - The updated integration patch is committed, but a new Termux execution receipt for this revision has not yet been observed. Preserve prior successful launch evidence; do not claim a new device launch from a source change.
+
+### Primary execution environment — CYBRA HUB (owner decision, 2026-12-16)
+
+CYBRA HUB is the primary working and verification environment for CYBRA,
+Ledger, Board, Chat and their mapped integration dependencies. GitHub is
+the source repository and evidence/status registry; GitHub-hosted Actions
+are not the default execution mechanism. Preserve the existing mapping,
+scenario IDs, test requirements and Main verification gates.
+
+- Route all supported mapped tasks through the existing HUB supervisor
+  `cybra-hub-verify`, with independent tasks in parallel. Use PM2,
+  existing nohup/CRON alternatives, and controlled ENV on an authorized
+  persistent host; operation must not depend on the owner's phone.
+- Use the CYBRA `integration/cybra-actions` branch and
+  `ops/cybra-actions-autopatch.sh` with
+  `ecosystem.cybra-actions.config.cjs` (PM2 registration commit
+  `df5a8eb3017934bdef17a57d78c777f15090781e`). The controller polls
+  every 600 seconds, accepts only independently approved exact SHA pins,
+  prepares isolated worktrees and delegates to the existing
+  `ops/cybra-pm2-patch.sh`. Do not create another test runner.
+- The existing Hub/Board integration is in cybra-ads PR #48; Board gate
+  commit receipt added at `ef57427ed6322a90d775e2c44263065df66d4527`.
+  Chat's Ledger API and adjacent Board tests use the same Hub lane.
+- For every completed check, preserve the exact tested repository/commit,
+  mapped scenario IDs, result, timestamp and verified evidence digest.
+  Transfer only sanitized evidence and authenticated commit statuses
+  to the corresponding GitHub SHA, using dedicated CYBRA HUB status
+  contexts, never claiming GitHub-hosted execution. Missing, stale,
+  failed or unauthenticated evidence must not become a passing status.
+  Preserve previous valid results for their original SHA only.
+- The status publisher and trusted status/branch protection configuration
+  must be verified before relying on them for merge. Until then retain
+  local evidence and existing required checks; do not fabricate a green
+  status or bypass branch protection.
+- Preserve prior Smart Dump and Restore artifacts. Any failed mapped
+  check follows the existing Fix Binary Smart Dump/NEURO policy and
+  independent regression before acceptance. Keep 50 completed HUB runs.
+- Current state: owner reports the previous PM2 patch was launched on
+  Termux. The new persistent controller is committed; activation on an
+  independent host and authenticated GitHub status publication have not
+  yet been demonstrated. No production promotion or deployment implied.
