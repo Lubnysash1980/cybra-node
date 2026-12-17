@@ -129,15 +129,16 @@ class KillSwitch:
             if snapshot is not None:
                 try:
                     snapshot()
-                    outcome="verified_by_callback"
+                    outcome="callback_completed"
                 except Exception:
                     outcome="failed"
             self.audit("kill_switch.snapshot",incident_id=incident,result=outcome)
             return {"active":True,"incident_id":incident,"snapshot":outcome}
 
-    def clear(self,operator,reason,incident,review_sha):
+    def clear(self,operator,reason,incident,review_sha,idem_db):
         identity(operator,reason,incident)
         if not re.fullmatch(r"[0-9a-f]{64}",review_sha): raise ValueError("review hash required")
+        from finance_recovery import _digest,_unresolved
         with self.lock():
             marker=self._marker()
             if marker is None or marker["incident_id"]!=incident:
@@ -145,6 +146,7 @@ class KillSwitch:
             review=json.loads(read_private(self.root/("review-"+review_sha+".json")))
             if (review.get("plan_sha256")!=review_sha or review.get("incident_id")!=incident or
                 review.get("marker_sha256")!=hashlib.sha256(read_private(self.path)).hexdigest() or
+                review.get("unresolved_sha256")!=_digest(_unresolved(idem_db)) or
                 review.get("financial_posting") is not False or review.get("retry_allowed") is not False):
                 raise ValueError("incident review proof required")
             self.audit("kill_switch.clear_intent",incident_id=incident,operator=operator,reason=reason,plan_sha256=review_sha)
