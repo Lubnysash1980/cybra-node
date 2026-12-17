@@ -6,6 +6,7 @@ import finance_audit as audit
 import finance_fraud as fraud
 import finance_hub as hub
 import finance_gates
+import finance_kill_switch
 
 IDENT=re.compile(r"[A-Za-z0-9_-]{1,128}")
 MAX_MINOR=10**15
@@ -26,6 +27,7 @@ def evaluate(db,req,*,now=None):
     """Reserve authorized mock intents atomically. Replays never yield a new permit.
     All periods are rolling UTC durations, not calendar days/months.
     """
+    finance_kill_switch.require_mutation('risk.check')
     finance_gates.assert_sandbox_only()
     now=int(time.time()) if now is None else now
     if not valid(req) or type(now) is not int or now<0:
