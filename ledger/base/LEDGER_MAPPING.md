@@ -857,3 +857,26 @@ sealed snapshot suite exercises a signed 245-order V4 fixture and rejects
 listing ID tampering. No new scenario IDs or runners. Exact-head tests in
 both repositories, deployment, independently obtained actual exports and
 owner review remain required. Main and production Golden gates unchanged.
+
+### Termux atomic publication compatibility — PR #71
+
+The owner-reported Termux run on base 0627ed8a9ce7f691f247d21497883cf89b076de2
+showed 250 passed / 30 failed, with 50/50 canonical scenarios. The local
+Atomic Fix + Fix2 rehearsal reported 280 passed, 0 failed, 1 skipped and
+50/50 mapped scenarios (2026-12-17). Those results are from a modified
+isolated worktree, NOT exact-head CI evidence for the new commits.
+
+Shared helper `ledger/base/atomic_publish.py` publishes staged files using
+exclusive hardlink on hosts exposing os.link, otherwise libc renameat2 with
+RENAME_NOREPLACE. If the primitive fails, publication fails closed; no
+ordinary overwriting rename fallback. Existing SQLite storage, Smart Dump
+sandbox and AES-256-GCM cold snapshot paths reuse the helper. The owner
+Termux probe verified that renameat2 refuses an existing destination and
+successfully publishes a fresh file, while native hardlink is unavailable.
+The fault-injection tests target the shared publication interface. The vault
+key nlink rejection is tested with an injected stat result, and the separate
+native hardlink test remains mandatory on a supported Linux filesystem;
+it explicitly skips only when Python lacks os.link. The strict HUB QA receipt
+still rejects any skipped test. No change to the 50 canonical IDs, no live
+funds, no production Golden promotion. Board PR #50 authorization and actual
+record reconciliation remain open. Verify exact-head suites before merge.
