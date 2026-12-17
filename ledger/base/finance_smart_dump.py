@@ -9,7 +9,7 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import finance_crypto
 from finance_kill_switch import private_dir,read_private,exclusive_json,sync_dir
 import finance_gates
 
@@ -32,6 +32,7 @@ def _verify(path,name):
     return True
 
 def _key(path):
+    if Path(path).name=='finance-fixture-vault.key': raise ValueError('separate snapshot key required')
     key=read_private(Path(path),32)
     if len(key)!=32: raise ValueError("32-byte private snapshot key required")
     return key
@@ -54,8 +55,8 @@ def create_snapshot(dest,key_file,idem_db,risk_db):
             if len(raw)>MAX: raise ValueError("snapshot exceeds sandbox size limit")
             files[name]={"sha256":hashlib.sha256(raw).hexdigest(),"data":base64.b64encode(raw).decode()}
     raw=json.dumps({"schema":1,"mode":"sandbox","files":files},sort_keys=True,separators=(",",":")).encode()
-    nonce=os.urandom(12)
-    envelope={"v":1,"nonce":base64.b64encode(nonce).decode(),"ciphertext":base64.b64encode(AESGCM(key).encrypt(nonce,raw,AAD)).decode()}
+    nonce,ciphertext=finance_crypto.encrypt(key,raw,AAD)
+    envelope={"v":1,"nonce":base64.b64encode(nonce).decode(),"ciphertext":base64.b64encode(ciphertext).decode()}
     digest=exclusive_json(dest,envelope)
     verify_snapshot(dest,key_file)
     return {"sha256":digest,"files":2,"mode":"sandbox","remote_uploaded":False}
@@ -63,7 +64,7 @@ def create_snapshot(dest,key_file,idem_db,risk_db):
 def _decode(path,key_file):
     envelope=json.loads(read_private(Path(path),64*1024*1024))
     if set(envelope)!={"v","nonce","ciphertext"} or envelope["v"]!=1: raise ValueError("invalid envelope")
-    raw=AESGCM(_key(key_file)).decrypt(base64.b64decode(envelope["nonce"],validate=True),base64.b64decode(envelope["ciphertext"],validate=True),AAD)
+    raw=finance_crypto.decrypt(_key(key_file),base64.b64decode(envelope["nonce"],validate=True),base64.b64decode(envelope["ciphertext"],validate=True),AAD)
     payload=json.loads(raw)
     if payload.get("schema")!=1 or payload.get("mode")!="sandbox" or set(payload.get("files",{}))!=set(TABLES):
         raise ValueError("invalid snapshot")
