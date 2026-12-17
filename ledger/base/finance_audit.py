@@ -10,6 +10,12 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS risk_accounts (
  account_id TEXT PRIMARY KEY, created INTEGER NOT NULL,
  blocked INTEGER NOT NULL CHECK(blocked IN (0,1)));
+CREATE TABLE IF NOT EXISTS risk_provider_bindings (
+ account_id TEXT NOT NULL REFERENCES risk_accounts(account_id),
+ environment TEXT NOT NULL CHECK(environment='sandbox'),
+ provider TEXT NOT NULL CHECK(provider='monobank'),
+ merchant_account_id TEXT,
+ PRIMARY KEY(account_id,environment,provider));
 CREATE TABLE IF NOT EXISTS risk_limits (
  account_id TEXT PRIMARY KEY, max_amount INTEGER NOT NULL, daily_amount INTEGER NOT NULL,
  monthly_amount INTEGER NOT NULL, hourly_ops INTEGER NOT NULL, daily_ops INTEGER NOT NULL);
