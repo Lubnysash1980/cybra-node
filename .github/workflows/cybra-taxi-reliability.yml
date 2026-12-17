@@ -1,0 +1,24 @@
+name: CYBRA Taxi reliability tests
+
+on:
+  push:
+    branches:
+      - feature/cybra-taxi-reliability-20261130
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  taxi-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile taxi Python modules
+        run: python -m py_compile bin/cybra_taxi_events_v2.py bin/cybra_taxi_dispatch.py bin/cybra_taxi_route.py
+      - name: Run taxi unit tests
+        run: python -m unittest discover -s tests -p 'test_taxi_reliability.py' -v
+      - name: Shell syntax check
+        run: bash -n modules/module_217_dispatch_nearest/main.sh modules/module_232_ai_route_optimize/main.sh
