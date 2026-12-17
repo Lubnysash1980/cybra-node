@@ -84,6 +84,7 @@ class MonobankProvider:
                 "financial_posting":False, **kw}
 
     def create_transfer(self, req):
+        finance_kill_switch.require_mutation("monobank.transfer")
         raise ProviderError("acquiring invoice is not a bank transfer or payout")
 
     def create_invoice(self, req, payment_type="debit"):
@@ -153,7 +154,8 @@ class MonobankProvider:
         return self._result(invoice_id,r["status"])
 
     def reconcile_ambiguous_create(self, idempotency_key, *, now=None):
-        """Mock-only read reconciliation; no POST, no new key, no settlement credit."""
+        """Mock-only reconciliation applies a receipt; use G8 read-only report while stopped."""
+        finance_kill_switch.require_mutation("monobank.reconcile_apply")
         finance_gates.assert_sandbox_only()
         key="create:"+identifier(idempotency_key)
         expected=self.store.uncertain_create(key)
