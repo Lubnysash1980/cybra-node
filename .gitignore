@@ -49,3 +49,8 @@ dump.rdb
 # CYBRA Hub local-only runtime configuration (never commit secrets)
 ops/hub-runtime.env
 ops/hub-runtime.env.local
+
+# Finance fixture secrets: never commit local keys or envelopes.
+finance-fixture-vault.key
+finance-fixture-vault/
+cybra-finance-fixture/
