@@ -1,7 +1,8 @@
 """Provider abstraction for the existing local ledger; not a bank API."""
 from dataclasses import dataclass
 from typing import Protocol
-import sqlite3
+import tempfile
+from pathlib import Path
 import finance_gates
 import ledger_db
 import ledger_contracts
@@ -31,14 +32,24 @@ class PaymentProvider(Protocol):
     def statement(self, from_epoch: int, to_epoch: int) -> list: ...
 
 class SqliteProvider:
-    """Only an in-memory synthetic sandbox; cannot open existing/live files."""
+    """Private disposable WAL database; cannot open existing/live files."""
     def __init__(self):
         finance_gates.assert_sandbox_only()
-        self.db = ledger_db.connect(":memory:")
-        ledger_contracts.initialize_contracts(self.db)
+        self._temp = tempfile.TemporaryDirectory(prefix="cybra-finance-sandbox-")
+        try:
+            self.db = ledger_db.connect(Path(self._temp.name) / "fixture.sqlite")
+            try:
+                ledger_contracts.initialize_contracts(self.db)
+            except BaseException:
+                self.db.close()
+                raise
+        except BaseException:
+            self._temp.cleanup()
+            raise
 
     def close(self):
         self.db.close()
+        self._temp.cleanup()
 
     def _guard(self):
         finance_gates.assert_sandbox_only()
