@@ -254,10 +254,27 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         self.assertFalse(self.archive.exists())
 
     def test_real_vault_hardlink_rejected(self):
-        if not hasattr(os,"link"):
-            self.skipTest("Native hardlink unavailable")
         other=self.root/"vault-hardlink"
-        os.link(self.key_file,other)
+        if hasattr(os,"link"):
+            os.link(self.key_file,other)
+        else:
+            # Android Python may omit os.link even though the filesystem and
+            # the native ln utility support real hard links. Never substitute
+            # a simulated stat result for this integration test.
+            import shutil
+            ln=shutil.which("ln")
+            if ln is None:
+                self.skipTest("Native hardlink unavailable: no os.link or ln")
+            result=subprocess.run([ln,str(self.key_file),str(other)],
+                                  capture_output=True,timeout=15,check=False)
+            if result.returncode:
+                self.fail("Native hardlink creation failed via ln (exit %d)" % result.returncode)
+        original=self.key_file.stat()
+        linked=other.stat()
+        self.assertFalse(other.is_symlink())
+        self.assertEqual((original.st_dev,original.st_ino),(linked.st_dev,linked.st_ino))
+        self.assertGreaterEqual(original.st_nlink,2)
+        self.assertEqual(original.st_nlink,linked.st_nlink)
         with self.assertRaisesRegex(ValueError,"hard links"):
             self.backup()
         self.assertFalse(self.archive.exists())
