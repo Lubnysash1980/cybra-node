@@ -30,6 +30,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from modules.smart_dump.golden_fixture_dump import _staged_destination
+from ledger.base.atomic_publish import publish_noreplace
 from qa.verify_board_ledger_import import _load_json,_read_regular
 from qa.ledger_source_trust import resolve_trusted_signed_source
 from qa.verify_board_ledger_attested import verify_signed_journal
@@ -152,7 +153,7 @@ def _publish_archive(new_archive,blob):
     target=Path(new_archive)
     if target.exists() or target.is_symlink() or not target.parent.is_dir():
         raise ValueError("encrypted vault destination must be a new file")
-    # Create+fsync a private temp file, then publish a hard link with
+    # Create+fsync a private temp file, then publish atomically with
     # no-overwrite semantics. Power-loss durability of its parent directory
     # requires the operator's storage/filesystem to provide it.
     temp=None
@@ -164,7 +165,7 @@ def _publish_archive(new_archive,blob):
             handle.write(blob)
             handle.flush()
             os.fsync(handle.fileno())
-        os.link(temp,target)
+        publish_noreplace(temp,target)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
