@@ -23,7 +23,7 @@ class AmbiguousTests(unittest.TestCase):
         self.store=IdempotencyStore(self.dbpath)
         self.addCleanup(self.store.close)
         self.calls=[]
-        self.now=int(time.time())+1
+        self.now=int(time.time())+120
         self.date=datetime.fromtimestamp(self.now,timezone.utc).isoformat()
         self.row={"invoiceId":"invoice1","amount":10000,"profitAmount":10000,"ccy":980,
                   "status":"success","reference":"order1","date":self.date}
