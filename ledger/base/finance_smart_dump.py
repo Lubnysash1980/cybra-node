@@ -7,6 +7,7 @@ import json
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from finance_kill_switch import private_dir,read_private,exclusive_json,sync_dir
@@ -14,11 +15,11 @@ import finance_gates
 
 AAD=b"CYBRA:finance-sandbox-dump:v1"
 TABLES={"idem.sqlite":{"mono_operations","mono_invoice_ids","mono_create_intents","mono_escalation_events"},
-        "risk.sqlite":{"risk_accounts","risk_provider_bindings","risk_limits","risk_rules","risk_intents","risk_audit","risk_events","risk_reviews"}}
+        "risk.sqlite":{"risk_accounts","risk_provider_bindings","risk_limits","risk_rules","risk_intents","risk_audit","risk_events","risk_reviews","risk_delivery"}}
 MAX=16*1024*1024
 
 def _verify(path,name):
-    with sqlite3.connect(path.as_uri()+"?mode=ro",uri=True) as db:
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
         if db.execute("PRAGMA integrity_check").fetchone()!=("ok",) or db.execute("PRAGMA foreign_key_check").fetchall():
             raise ValueError("SQLite integrity failed")
         tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -41,7 +42,8 @@ def create_snapshot(dest,key_file,idem_db,risk_db):
     with tempfile.TemporaryDirectory(dir=dest.parent,prefix=".snap-") as t:
         for name,src in (("idem.sqlite",idem_db),("risk.sqlite",risk_db)):
             path=Path(t)/name
-            with sqlite3.connect(path) as target:
+            if src.in_transaction: raise ValueError("commit source transaction before snapshot")
+            with closing(sqlite3.connect(path)) as target:
                 src.backup(target)
             _verify(path,name)
             raw=path.read_bytes()
