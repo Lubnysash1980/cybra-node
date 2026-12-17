@@ -7,12 +7,14 @@ import binascii
 from dataclasses import dataclass
 from datetime import datetime
 import re
+import time
 from urllib.parse import urlsplit
 import httpx
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 import finance_gates
+from finance_idempotency import UncertainOperation
 
 BASE = "https://api.monobank.ua/api/merchant"
 STATES = {"created","processing","hold","success","failure","reversed","expired"}
@@ -99,8 +101,13 @@ class MonobankProvider:
         finance_gates.assert_sandbox_only()
         return self.store.get_or_create("create:"+req.idempotency_key,body,dispatch)
 
-    def hold(self, req):
+    def auth(self, req):
+        """Request card authorization, NOT escrow or confirmed reserved funds."""
         return self.create_invoice(req,"hold")
+
+    def hold(self, req):
+        """Compatibility alias for card auth only; never a custody/escrow service."""
+        return self.auth(req)
 
     def capture(self, invoice_id, amount_minor=None):
         identifier(invoice_id)
@@ -133,6 +140,37 @@ class MonobankProvider:
             raise ProviderError("invalid invoice status")
         return self._result(invoice_id,r["status"])
 
+    def reconcile_ambiguous_create(self, idempotency_key, *, now=None):
+        """Mock-only read reconciliation; no POST, no new key, no settlement credit."""
+        finance_gates.assert_sandbox_only()
+        key="create:"+identifier(idempotency_key)
+        expected=self.store.uncertain_create(key)
+        now=int(time.time()) if now is None else now
+        if type(now) is not int or now < expected["created"]:
+            raise ValueError("invalid reconciliation time")
+        start=max(0,expected["created"]-300)
+        rows=self.statement(start,now+1)
+        matches=[r for r in rows if r.get("reference")==expected["reference"]]
+        if len(matches)!=1:
+            raise UncertainOperation("missing or nonunique statement match; retry remains blocked")
+        row=matches[0]
+        if row["amount_minor"]!=expected["amount_minor"] or row["currency"]!="UAH" or not start<=row["timestamp"]<=now:
+            raise UncertainOperation("statement mismatch; retry remains blocked")
+        invoice=row["provider_id"]
+        detail=self._req("GET","/invoice/status",params={"invoiceId":invoice})
+        if (detail.get("invoiceId")!=invoice or detail.get("reference")!=expected["reference"] or
+            type(detail.get("amount")) is not int or detail["amount"]!=expected["amount_minor"] or
+            detail.get("ccy")!=expected["currency"] or detail.get("status")!=row["status"]):
+            raise UncertainOperation("invoice status mismatch; retry remains blocked")
+        try:
+            created=datetime.fromisoformat(detail["createdDate"].replace("Z","+00:00"))
+            if created.tzinfo is None or not start<=created.timestamp()<=now:
+                raise ValueError()
+        except (ValueError,KeyError,TypeError,AttributeError):
+            raise UncertainOperation("invoice creation time mismatch; retry remains blocked") from None
+        receipt=self._result(invoice,detail["status"],recovered=True,requires_manual_reconciliation=True)
+        return self.store.record_reconciled_create(key,expected,receipt)
+
     def statement(self, from_ts, to_ts):
         if type(from_ts) is not int or type(to_ts) is not int or not 0<=from_ts<to_ts or to_ts-from_ts>366*86400:
             raise ValueError("invalid statement interval")
@@ -151,7 +189,7 @@ class MonobankProvider:
                 date=datetime.fromisoformat(item["date"].replace("Z","+00:00"))
                 if date.tzinfo is None:
                     raise ProviderError("statement timestamp missing timezone")
-                row={"provider_id":key,"amount_minor":amount(item["amount"]),
+                row={"provider_id":key,"reference":item.get("reference"),"amount_minor":amount(item["amount"]),
                      "status":item["status"],"currency":"UAH","timestamp":int(date.timestamp()),
                      "profit_amount_minor":item.get("profitAmount"),
                      "requires_manual_reconciliation":bool(item.get("cancelList")) or item.get("profitAmount")!=item["amount"]}
