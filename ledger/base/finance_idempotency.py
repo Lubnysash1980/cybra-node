@@ -5,6 +5,9 @@ import sqlite3
 import time
 from pathlib import Path
 
+ESCALATE_AFTER = 24 * 3600
+MANUAL_AFTER = 72 * 3600
+
 class UncertainOperation(RuntimeError):
     pass
 
@@ -19,6 +22,7 @@ class IdempotencyStore:
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_operations (key TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, receipt TEXT, created INTEGER NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_invoice_ids (invoice_id TEXT PRIMARY KEY, op_key TEXT UNIQUE NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_create_intents (reference TEXT PRIMARY KEY, op_key TEXT UNIQUE NOT NULL, amount_minor INTEGER NOT NULL, currency INTEGER NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS mono_escalation_events (op_key TEXT NOT NULL, level TEXT NOT NULL, recorded INTEGER NOT NULL, PRIMARY KEY(op_key,level))")
         self.db.commit()
 
     def close(self):
@@ -90,6 +94,35 @@ class IdempotencyStore:
                 raise UncertainOperation("reservation changed")
             self.db.commit()
             return receipt
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def is_merchant_reference(self, value):
+        # Check actual reserved references, not guessed provider ID prefixes.
+        return self.db.execute("SELECT 1 FROM mono_create_intents WHERE reference=?", (value,)).fetchone() is not None
+
+    def escalate_unresolved(self, *, now=None):
+        """Record review events without changing an unresolved financial outcome.
+        No age threshold proves absence; no retry authorization is issued.
+        The caller must deliver these durable events to an operator (future job).
+        Pending crash reservations also require review, never automatic dispatch.
+        """
+        now=int(time.time()) if now is None else now
+        if type(now) is not int or now<0:
+            raise ValueError("invalid review time")
+        events=[]
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            for key,state,created in self.db.execute("SELECT key,state,created FROM mono_operations WHERE state IN ('pending','uncertain')").fetchall():
+                age=now-created
+                for level,threshold in (("review_required",ESCALATE_AFTER),("manual_required",MANUAL_AFTER)):
+                    if age>=threshold:
+                        n=self.db.execute("INSERT OR IGNORE INTO mono_escalation_events VALUES (?,?,?)",(key,level,now)).rowcount
+                        if n:
+                            events.append({"operation_key":key,"level":level,"state":state,"retry_allowed":False})
+            self.db.commit()
+            return events
         except BaseException:
             self.db.rollback()
             raise
