@@ -42,6 +42,8 @@ class AmbiguousTests(unittest.TestCase):
         if route=="statement":
             return httpx.Response(200,json={"list":self.rows})
         if route=="status":
+            self.assertEqual(request.method,"GET")
+            self.assertEqual(list(request.url.params.multi_items()),[("invoiceId","invoice1")])
             return httpx.Response(200,json=self.detail)
         raise AssertionError("unexpected dispatch")
 
@@ -112,6 +114,42 @@ class AmbiguousTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.store.get_or_create("create:tx1",payload,in_flight)
         self.assertEqual(self.calls,[])
+
+    def test_status_rejects_merchant_reference(self):
+        self.lose_response()
+        with self.assertRaises(ValueError):
+            self.provider.invoice_status(invoice_id="order1")
+        with self.assertRaises(TypeError):
+            self.provider.invoice_status(reference="order1")
+        self.assertEqual(self.calls,[("POST","create")])
+
+    def test_escalation_24h_72h_no_retry(self):
+        self.lose_response()
+        created=self.store.uncertain_create("create:tx1")["created"]
+        self.assertEqual(self.store.escalate_unresolved(now=created+86399),[])
+        first=self.store.escalate_unresolved(now=created+86400)
+        self.assertEqual([e["level"] for e in first],["review_required"])
+        self.assertFalse(first[0]["retry_allowed"])
+        self.assertEqual(self.store.escalate_unresolved(now=created+86401),[])
+        second=self.store.escalate_unresolved(now=created+259200)
+        self.assertEqual([e["level"] for e in second],["manual_required"])
+        self.assertFalse(second[0]["retry_allowed"])
+        self.assertEqual(self.store.escalate_unresolved(now=created+259201),[])
+        self.assert_no_second_create()
+        self.assertEqual(self.store.uncertain_create("create:tx1")["reference"],"order1")
+
+    def test_escalation_persists_and_allows_verified_recovery(self):
+        self.lose_response()
+        created=self.store.uncertain_create("create:tx1")["created"]
+        self.assertEqual(len(self.store.escalate_unresolved(now=created+259200)),2)
+        other=IdempotencyStore(self.dbpath)
+        self.addCleanup(other.close)
+        self.assertEqual(other.escalate_unresolved(now=created+259201),[])
+        # A later verified match may resolve the operation; age alone never does.
+        result=self.provider.reconcile_ambiguous_create("tx1",now=self.now)
+        self.assertEqual(result["provider_id"],"invoice1")
+        self.assertEqual(other.escalate_unresolved(now=created+259202),[])
+        self.assertEqual(self.calls.count(("POST","create")),1)
 
     def test_ambiguous_persists_after_reopen(self):
         self.lose_response()
