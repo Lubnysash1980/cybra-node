@@ -58,7 +58,7 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
 
     def test_atomic_link_failure_cleans_temporary_file(self):
         from unittest.mock import patch
-        with patch("modules.smart_dump.ledger_atomic_sandbox.os.link",
+        with patch("modules.smart_dump.ledger_atomic_sandbox.publish_noreplace",
                    side_effect=OSError("synthetic disk failure")):
             with self.assertRaisesRegex(OSError, "synthetic disk failure"):
                 self.restore()
@@ -83,13 +83,13 @@ class LedgerAtomicSandboxTests(unittest.TestCase):
 
     def test_published_integrity_mismatch_removes_destination(self):
         from unittest.mock import patch
-        real_link = __import__("os").link
+        from ledger.base.atomic_publish import publish_noreplace as real_link
 
         def corrupt_after_link(src, dst):
             real_link(src, dst)
             Path(dst).write_bytes(b"synthetic corruption after publish")
 
-        with patch("modules.smart_dump.ledger_atomic_sandbox.os.link",
+        with patch("modules.smart_dump.ledger_atomic_sandbox.publish_noreplace",
                    side_effect=corrupt_after_link):
             with self.assertRaisesRegex(ValueError, "published snapshot integrity mismatch"):
                 self.restore()
