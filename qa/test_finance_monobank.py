@@ -109,6 +109,15 @@ class MonoTests(unittest.TestCase):
         with self.assertRaises(UncertainOperation):
             self.p.create_invoice(self.req)
 
+    def test_http_500_no_retry(self):
+        self.fail=500
+        with self.assertRaisesRegex(ProviderError,"^provider HTTP 500$"):
+            self.p.create_invoice(self.req)
+        self.fail=None
+        with self.assertRaises(UncertainOperation):
+            self.p.create_invoice(self.req)
+        self.assertEqual(len(self.calls),1)
+
     def test_statement_chunks_and_duplicate(self):
         self.assertEqual(len(self.p.statement(0,32*86400)),1)
         self.assertEqual(len(self.calls),2)
