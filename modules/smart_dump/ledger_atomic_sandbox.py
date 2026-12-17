@@ -10,6 +10,7 @@ import shutil
 import tempfile
 
 from .binary_fix_recovery import verify_recovery
+from ledger.base.atomic_publish import publish_noreplace
 
 
 def restore_sandbox(snapshot, destination, trusted_sha256, regression_results, sync_ids):
@@ -40,8 +41,8 @@ def restore_sandbox(snapshot, destination, trusted_sha256, regression_results, s
         # Refuse to publish if source changed during verification.
         if hashlib.sha256(snapshot.read_bytes()).hexdigest() != trusted_sha256:
             raise ValueError("snapshot changed during verification")
-        # Atomic no-clobber publication: hard-link is exclusive and same-filesystem.
-        os.link(temp_path, destination)
+        # Atomic no-clobber publication on the same filesystem.
+        publish_noreplace(temp_path, destination)
         # Verify the published inode before acknowledging the recovery.
         try:
             published_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
