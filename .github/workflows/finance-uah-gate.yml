@@ -1,18 +1,25 @@
-name: Finance UAH guard
+name: finance-uah-gate
 on:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  finance-gate:
+  gates:
     runs-on: ubuntu-latest
     env:
       FINANCE_UAH_LIVE: ${{ vars.FINANCE_UAH_LIVE || 'false' }}
       FINANCE_BSC_LIVE: ${{ vars.FINANCE_BSC_LIVE || 'false' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Reject unapproved live flags
         run: python3 -B -c "import sys; sys.path.insert(0,'ledger/base'); import finance_gates; print(finance_gates.assert_sandbox_only())"
-      - name: Run isolated finance tests
-        run: python3 -B qa/test_finance_uah_foundation.py
+      - name: Install isolated test dependencies
+        run: python3 -m pip install httpx==0.28.1 cryptography==46.0.5
+      - name: Finance foundation
+        run: python3 -B qa/test_finance_uah_foundation.py -v
+      - name: Monobank mock-only contract suite
+        run: python3 -B qa/test_finance_monobank.py -v
