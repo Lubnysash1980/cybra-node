@@ -6,13 +6,15 @@ import time
 from pathlib import Path
 import finance_audit as audit
 import finance_hub as hub
+from finance_kill_switch import private_dir,exclusive_json,read_private
+import json
+import re
 
 def initialize(db):
     db.execute("CREATE TABLE IF NOT EXISTS risk_delivery (event_id TEXT PRIMARY KEY REFERENCES risk_events(event_id), attempts INTEGER NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','delivered','dlq')))")
     db.commit()
 
 def list_dlq(db):
-    initialize(db)
     return [{"event_id":r[0],"kind":r[1],"subject":r[2],"attempts":r[3]} for r in db.execute(
         "SELECT d.event_id,e.kind,e.subject,d.attempts FROM risk_delivery d JOIN risk_events e ON e.event_id=d.event_id WHERE d.state='dlq' ORDER BY e.ts,d.event_id")]
 
@@ -62,3 +64,22 @@ def _deliver(db,sink,pause):
                 audit.append(db,"hub.dlq",subject,"escalate","EVENT_UNDELIVERED",payload={"event_id":eid,"attempts":attempts})
             summary["dlq"]+=1
     return summary
+
+class LocalInbox:
+    """Owner-private durable local ACK fixture, NOT the running HUB ingress.
+    A real receiver must implement this ACK and deduplication contract.
+    """
+    def __init__(self,root):
+        self.root=private_dir(root,create=True)
+
+    def __call__(self,event):
+        eid=event.get("event_id")
+        if not isinstance(eid,str) or not re.fullmatch(r"[0-9a-f]{64}",eid):
+            raise ValueError("invalid event ID")
+        path=self.root/(eid+".json")
+        try:
+            exclusive_json(path,event)
+        except FileExistsError:
+            if json.loads(read_private(path))!=event:
+                raise ValueError("event ID collision or incomplete receipt")
+        return {"acked":True,"event_id":eid}
