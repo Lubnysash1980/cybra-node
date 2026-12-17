@@ -18,6 +18,7 @@ class IdempotencyStore:
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_operations (key TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, receipt TEXT, created INTEGER NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_invoice_ids (invoice_id TEXT PRIMARY KEY, op_key TEXT UNIQUE NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS mono_create_intents (reference TEXT PRIMARY KEY, op_key TEXT UNIQUE NOT NULL, amount_minor INTEGER NOT NULL, currency INTEGER NOT NULL)")
         self.db.commit()
 
     def close(self):
@@ -37,6 +38,11 @@ class IdempotencyStore:
                 if row[1] != "completed":
                     raise UncertainOperation("previous dispatch unresolved; reconcile before retry")
                 return json.loads(row[2])
+            if key.startswith("create:"):
+                try:
+                    self.db.execute("INSERT INTO mono_create_intents VALUES (?,?,?,?)", (payload["merchantPaymInfo"]["reference"],key,payload["amount"],payload["ccy"]))
+                except sqlite3.IntegrityError:
+                    raise ValueError("reference already reserved; new key cannot bypass reconciliation") from None
             self.db.execute("INSERT INTO mono_operations VALUES (?,?,?,NULL,?)", (key,digest,"pending",int(time.time())))
             self.db.commit()
         except BaseException:
@@ -56,4 +62,34 @@ class IdempotencyStore:
         except BaseException:
             with self.db:
                 self.db.execute("UPDATE mono_operations SET state='uncertain' WHERE key=? AND state='pending'", (key,))
+            raise
+
+    def uncertain_create(self, key):
+        """Read only: pending may still be in flight, never reconcile it automatically."""
+        row = self.db.execute(
+            "SELECT o.state,o.created,i.reference,i.amount_minor,i.currency FROM mono_operations o JOIN mono_create_intents i ON i.op_key=o.key WHERE o.key=?",
+            (key,)).fetchone()
+        if row is None or row[0] != "uncertain":
+            raise UncertainOperation("no eligible ambiguous create; in-flight/legacy operations require review")
+        return {"created":row[1],"reference":row[2],"amount_minor":row[3],"currency":row[4]}
+
+    def record_reconciled_create(self, key, expected, receipt):
+        """Only called after the adapter has verified a unique statement/status match.
+        Never used for payout, balance posting or approval to retry an absent invoice.
+        """
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.uncertain_create(key) != expected:
+                raise UncertainOperation("reservation changed")
+            try:
+                self.db.execute("INSERT INTO mono_invoice_ids VALUES (?,?)", (receipt["provider_id"],key))
+            except sqlite3.IntegrityError:
+                raise UncertainOperation("invoice already assigned to another operation") from None
+            n=self.db.execute("UPDATE mono_operations SET state='completed',receipt=? WHERE key=? AND state='uncertain'", (json.dumps(receipt,sort_keys=True),key)).rowcount
+            if n!=1:
+                raise UncertainOperation("reservation changed")
+            self.db.commit()
+            return receipt
+        except BaseException:
+            self.db.rollback()
             raise
