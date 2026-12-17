@@ -17,6 +17,7 @@ class IdempotencyStore:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("CREATE TABLE IF NOT EXISTS mono_operations (key TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, receipt TEXT, created INTEGER NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS mono_invoice_ids (invoice_id TEXT PRIMARY KEY, op_key TEXT UNIQUE NOT NULL)")
         self.db.commit()
 
     def close(self):
@@ -45,6 +46,11 @@ class IdempotencyStore:
             result = fn()
             encoded = json.dumps(result, sort_keys=True)
             with self.db:
+                if key.startswith("create:"):
+                    try:
+                        self.db.execute("INSERT INTO mono_invoice_ids VALUES (?,?)", (result["provider_id"],key))
+                    except sqlite3.IntegrityError:
+                        raise UncertainOperation("duplicate provider invoice ID; reconcile before retry") from None
                 self.db.execute("UPDATE mono_operations SET state='completed',receipt=? WHERE key=? AND state='pending'", (encoded,key))
             return result
         except BaseException:
