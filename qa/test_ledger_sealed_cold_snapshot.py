@@ -238,6 +238,24 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         symlink.symlink_to(self.key_file)
         with self.assertRaisesRegex(ValueError,"private regular file"):
             self.backup(key_file=symlink)
+        real_stat = Path.stat
+
+        def linked_stat(path, *args, **kwargs):
+            result = real_stat(path, *args, **kwargs)
+            if path == self.key_file:
+                fields = list(result)
+                fields[3] = 2
+                return os.stat_result(fields)
+            return result
+
+        with patch.object(Path,"stat",linked_stat):
+            with self.assertRaisesRegex(ValueError,"hard links"):
+                self.backup()
+        self.assertFalse(self.archive.exists())
+
+    def test_real_vault_hardlink_rejected(self):
+        if not hasattr(os,"link"):
+            self.skipTest("Native hardlink unavailable")
         other=self.root/"vault-hardlink"
         os.link(self.key_file,other)
         with self.assertRaisesRegex(ValueError,"hard links"):
@@ -290,7 +308,7 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         self.assertEqual((self.restored/"ledger"/"ledger.jsonl").read_bytes(),b"")
 
     def test_interrupted_publication_cleans_temporary_private_ciphertext(self):
-        with patch.object(cold.os,"link",side_effect=OSError("injected filesystem fault")):
+        with patch.object(cold,"publish_noreplace",side_effect=OSError("injected filesystem fault")):
             with self.assertRaisesRegex(OSError,"injected filesystem fault"):
                 self.backup()
         self.assertFalse(self.archive.exists())
