@@ -22,4 +22,4 @@ jobs:
       - name: All finance suites
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
-        run: python3 -B -m pytest -o addopts= -p no:cacheprovider qa/test_finance_uah_foundation.py qa/test_finance_monobank.py qa/test_finance_monobank_ambiguous.py qa/test_finance_g7.py -v --tb=short
+        run: python3 -B -m pytest -o addopts= -p no:cacheprovider qa/test_finance_uah_foundation.py qa/test_finance_monobank.py qa/test_finance_monobank_ambiguous.py qa/test_finance_g7.py qa/test_finance_g8.py -v --tb=short
