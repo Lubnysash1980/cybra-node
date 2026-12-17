@@ -9,3 +9,10 @@ Official contract: https://api.monobank.ua/docs/acquiring.html (verify against c
 - G1-G8 stay open for production. Both live flags remain false. QR/NFC, payout, custody, merchant onboarding, vault provisioning and production webhook deployment are out of scope.
 
 G4 (durable reservation, replay and ambiguous mock recovery), G5 (statement comparator/normalization foundation), G6 (card auth/capture/cancel mock) have code and tests, not production PASS. G1, G2, G3, G7, G8 remain open, as do real provider versions of G4-G6. Neither flag may become true in this PR. CI status and branch protection must be independently checked, not inferred from a workflow file. Actual token provisioning, signed webhook ingestion, daily reconciliation, approved risk policy and escalation/runbook are outside this PR.
+
+### Uncertain operation policy
+- Status lookup is keyword-only invoice_status(invoice_id=...), with GET query invoiceId; recorded merchant references are rejected before dispatch. No assumptions about bank identifier prefixes.
+- At 24 hours record durable review_required; at 72 hours record manual_required, once per operation/level, including pending crash reservations. Operation remains unresolved and retry remains denied. Verified matching statement/status can still resolve an uncertain create.
+- Age, a missing statement row, or operator reason alone cannot establish failed_safe. A production manual resolution procedure requires independently verified PSP evidence, authorized operator, audit trail and explicit approval. No force_retry, auto-void, payout or release on elapsed time. Operator alert delivery, authenticated resolution workflow and scheduled reconciliation remain open G5/G7/G8 work.
+- The mock-only suite has 26 declared methods: 5 foundation, 10 adapter, 11 ambiguous/review. Actual counts and runtime results must come from JUnit, not this document.
+- G4/G6 mock implementation is not production closure. G1-G8 remain open for live. Both flags are hardcoded False in finance_gates.py and any conflicting environment request is rejected.
