@@ -1,0 +1,18 @@
+name: Finance UAH guard
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finance-gate:
+    runs-on: ubuntu-latest
+    env:
+      FINANCE_UAH_LIVE: ${{ vars.FINANCE_UAH_LIVE || 'false' }}
+      FINANCE_BSC_LIVE: ${{ vars.FINANCE_BSC_LIVE || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject unapproved live flags
+        run: python3 -B -c "import sys; sys.path.insert(0,'ledger/base'); import finance_gates; print(finance_gates.assert_sandbox_only())"
+      - name: Run isolated finance tests
+        run: python3 -B qa/test_finance_uah_foundation.py
