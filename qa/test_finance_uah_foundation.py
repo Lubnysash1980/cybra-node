@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -39,6 +40,33 @@ class FinanceFoundationTests(unittest.TestCase):
             with patch.dict(os.environ, {"FINANCE_UAH_LIVE":"true"}):
                 with self.assertRaises(RuntimeError):
                     p.create_transfer(provider.TransferReq("event","payer","recipient",1))
+
+    def test_idempotent_transfer_and_hold(self):
+        with patch.dict(os.environ, {"FINANCE_UAH_LIVE":"false","FINANCE_BSC_LIVE":"false"}):
+            p = provider.get_provider()
+            self.addCleanup(p.close)
+            # Explicit synthetic seed, isolated from all actual databases.
+            for account in ("fixture_reserve","payer","recipient"):
+                ledger_db.create_account(p.db, account, "UAH")
+            with p.db:
+                p.db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)", ("fixture_seed","synthetic-only"))
+                p.db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id) VALUES (?,?,?,?)",
+                    [("seed:debit","fixture_reserve",-1000,"fixture_seed"),("seed:credit","payer",1000,"fixture_seed")])
+            req = provider.TransferReq("event","payer","recipient",100)
+            self.assertEqual(p.create_transfer(req)["status"],"applied")
+            self.assertEqual(p.create_transfer(req)["status"],"already_applied")
+            with self.assertRaises(ValueError):
+                p.create_transfer(provider.TransferReq("event","payer","recipient",101))
+            hold = provider.HoldReq("hold1","payer","recipient",200,int(time.time())+300)
+            self.assertEqual(p.hold(hold)["status"],"held")
+            self.assertEqual(p.hold(hold)["status"],"already_held")
+            self.assertEqual(p.capture("hold1","payer")["status"],"released")
+            self.assertEqual(p.capture("hold1","payer")["status"],"already_released")
+            hold2 = provider.HoldReq("hold2","payer","recipient",50,int(time.time())+300)
+            self.assertEqual(p.hold(hold2)["status"],"held")
+            self.assertEqual(p.void("hold2","payer")["status"],"refunded")
+            self.assertEqual(ledger_db.balance(p.db,"recipient"),300)
+            self.assertEqual(ledger_db.audit(p.db)["status"],"verified")
 
     def test_reconcile(self):
         row = {"transaction_id":"a","amount_minor":100,"currency":"UAH","status":"settled"}
