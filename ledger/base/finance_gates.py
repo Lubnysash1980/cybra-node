@@ -12,6 +12,8 @@ GATES = {
     "G8": "kill switch, alerts, on-call, recovery and approval",
 }
 # Evidence cannot be supplied by request parameters or environment flags.
+FINANCE_UAH_LIVE = False
+FINANCE_BSC_LIVE = False
 LIVE_ADAPTER_IMPLEMENTED = False
 
 def assert_sandbox_only(env=None):
@@ -19,7 +21,7 @@ def assert_sandbox_only(env=None):
     for name in ("FINANCE_UAH_LIVE", "FINANCE_BSC_LIVE"):
         if env.get(name, "false") != "false":
             raise RuntimeError(f"{name} blocked: live gates not implemented")
-    if LIVE_ADAPTER_IMPLEMENTED is not False:
+    if FINANCE_UAH_LIVE is not False or FINANCE_BSC_LIVE is not False or LIVE_ADAPTER_IMPLEMENTED is not False:
         raise RuntimeError("unreviewed adapter promotion")
     return {"mode": "sandbox", "financial_posting": False,
             "live_gates": {key: "OPEN" for key in GATES}}
