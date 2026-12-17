@@ -4,6 +4,7 @@ from typing import Protocol
 import tempfile
 from pathlib import Path
 import finance_gates
+import finance_kill_switch
 import ledger_db
 import ledger_contracts
 
@@ -55,6 +56,7 @@ class SqliteProvider:
         finance_gates.assert_sandbox_only()
 
     def _uah(self, *accounts):
+        finance_kill_switch.require_mutation('sqlite.mutation')
         self._guard()
         for account in accounts:
             row = self.db.execute("SELECT currency FROM accounts WHERE account_id=?", (account,)).fetchone()

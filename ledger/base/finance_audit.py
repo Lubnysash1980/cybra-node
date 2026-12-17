@@ -36,6 +36,7 @@ CREATE TRIGGER IF NOT EXISTS risk_audit_no_delete BEFORE DELETE ON risk_audit
 CREATE TABLE IF NOT EXISTS risk_events (
  event_id TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL, ts INTEGER NOT NULL,
  delivered INTEGER NOT NULL DEFAULT 0 CHECK(delivered IN (0,1)));
+CREATE TABLE IF NOT EXISTS risk_delivery (event_id TEXT PRIMARY KEY REFERENCES risk_events(event_id), attempts INTEGER NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','delivered','dlq')));
 CREATE TABLE IF NOT EXISTS risk_reviews (
  subject TEXT PRIMARY KEY, disposition TEXT NOT NULL CHECK(disposition IN ('reviewed','denied')));
 """

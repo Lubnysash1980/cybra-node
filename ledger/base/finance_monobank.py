@@ -14,6 +14,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 import finance_gates
+import finance_kill_switch
 from finance_idempotency import UncertainOperation
 
 BASE = "https://api.monobank.ua/api/merchant"
@@ -61,6 +62,7 @@ class MonobankProvider:
         self.http.close()
 
     def _req(self, method, path, **kw):
+        if method != 'GET': finance_kill_switch.require_mutation('monobank.dispatch')
         finance_gates.assert_sandbox_only()
         try:
             response = self.http.request(method, BASE+path, headers={"X-Token":"CYBRA_MOCK_ONLY"}, **kw)
@@ -82,9 +84,11 @@ class MonobankProvider:
                 "financial_posting":False, **kw}
 
     def create_transfer(self, req):
+        finance_kill_switch.require_mutation("monobank.transfer")
         raise ProviderError("acquiring invoice is not a bank transfer or payout")
 
     def create_invoice(self, req, payment_type="debit"):
+        finance_kill_switch.require_mutation('monobank.create')
         identifier(req.idempotency_key)
         identifier(req.reference)
         if payment_type not in ("debit","hold"):
@@ -110,6 +114,7 @@ class MonobankProvider:
         return self.auth(req)
 
     def capture(self, invoice_id, amount_minor=None):
+        finance_kill_switch.require_mutation('monobank.capture')
         identifier(invoice_id)
         body={"invoiceId":invoice_id}
         if amount_minor is not None:
@@ -123,6 +128,7 @@ class MonobankProvider:
         return self.store.get_or_create("capture:"+invoice_id,body,dispatch)
 
     def void(self, invoice_id):
+        finance_kill_switch.require_mutation('monobank.void')
         identifier(invoice_id)
         body={"invoiceId":invoice_id}
         finance_gates.assert_sandbox_only()
@@ -148,7 +154,8 @@ class MonobankProvider:
         return self._result(invoice_id,r["status"])
 
     def reconcile_ambiguous_create(self, idempotency_key, *, now=None):
-        """Mock-only read reconciliation; no POST, no new key, no settlement credit."""
+        """Mock-only reconciliation applies a receipt; use G8 read-only report while stopped."""
+        finance_kill_switch.require_mutation("monobank.reconcile_apply")
         finance_gates.assert_sandbox_only()
         key="create:"+identifier(idempotency_key)
         expected=self.store.uncertain_create(key)
