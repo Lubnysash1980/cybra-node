@@ -15,7 +15,7 @@ import finance_gates
 
 AAD=b"CYBRA:finance-sandbox-dump:v1"
 TABLES={"idem.sqlite":{"mono_operations","mono_invoice_ids","mono_create_intents","mono_escalation_events"},
-        "risk.sqlite":{"risk_accounts","risk_provider_bindings","risk_limits","risk_rules","risk_intents","risk_audit","risk_events","risk_reviews","risk_delivery"}}
+        "risk.sqlite":{"risk_accounts","risk_provider_bindings","risk_limits","risk_rules","risk_blacklist","risk_intents","risk_audit","risk_events","risk_reviews","risk_delivery"}}
 MAX=16*1024*1024
 
 def _verify(path,name):
@@ -23,8 +23,12 @@ def _verify(path,name):
         if db.execute("PRAGMA integrity_check").fetchone()!=("ok",) or db.execute("PRAGMA foreign_key_check").fetchall():
             raise ValueError("SQLite integrity failed")
         tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not TABLES[name]<=tables:
-            raise ValueError("snapshot schema incomplete")
+        if {t for t in tables if not t.startswith("sqlite_")}!=TABLES[name]:
+            raise ValueError("snapshot schema differs from sandbox allowlist")
+        if name=="risk.sqlite":
+            triggers={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+            if not {"risk_audit_no_update","risk_audit_no_delete"}<=triggers:
+                raise ValueError("audit triggers missing")
     return True
 
 def _key(path):
@@ -83,6 +87,7 @@ def verify_snapshot(path,key_file):
     return {"verified":True,"files":len(files),"mode":"sandbox"}
 
 def restore_isolated(path,key_file,dest):
+    verify_snapshot(path,key_file)
     files=_decode(path,key_file)
     dest=Path(dest)
     private_dir(dest.parent)
