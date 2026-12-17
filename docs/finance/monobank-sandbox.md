@@ -1,0 +1,9 @@
+# PR72: Monobank acquiring foundation
+Official contract: https://api.monobank.ua/docs/acquiring.html (verify against current documentation before remote sandbox activation).
+- Explicit mock-only client with X-Token fixture header. Live transport is rejected. Do not infer sandbox provenance from a token prefix; production and test use the same API host. Actual test token must be obtained through the official test portal and provisioned locally after review, never pasted into Git, logs or chat.
+- Separate invoice creation from transfers or payouts. A hold invoice is created with paymentType=hold; it is not reserved until confirmed by the provider. Finalize and cancel use POST with invoiceId in the JSON body. Requested capture/cancellation is not proof of settlement.
+- Durable SQLite reservation before dispatch; replay returns completed receipt, conflicts fail, unknown outcomes and duplicate invoice IDs block automatic re-dispatch. Human/independent reconciliation for uncertain states is still needed.
+- Base64 PEM ECDSA SHA-256 signature verification is implemented and unit-tested with synthetic key material only. Authenticated webhook ingestion, modifiedDate replay handling and provider key rotation remain separate gates.
+- Read-only statement normalization is a mock contract. Conservative 31-day client chunking, duplicate/conflict handling; actual provider range limits, refunds, fees, cutoff and settlement completeness need sandbox verification. No daily job or balance credit from these rows.
+- Test suites: python -B qa/test_finance_uah_foundation.py -v; python -B qa/test_finance_monobank.py -v. No test bypass or live keys. Required check candidate: gates (verify actual check context from GitHub before adding protection).
+- G1-G8 stay open for production. Both live flags remain false. QR/NFC, payout, custody, merchant onboarding, vault provisioning and production webhook deployment are out of scope.
