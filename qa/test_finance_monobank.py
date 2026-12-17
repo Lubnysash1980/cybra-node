@@ -61,6 +61,31 @@ class MonoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.p.create_invoice(InvoiceReq("tx1",999,"order1","Fixture",self.req.redirect_url,self.req.webhook_url))
 
+    def test_duplicate_invoice_id(self):
+        self.p.create_invoice(self.req)
+        other=InvoiceReq("tx2",10000,"order2","Fixture",self.req.redirect_url,self.req.webhook_url)
+        with self.assertRaises(UncertainOperation):
+            self.p.create_invoice(other)
+        with self.assertRaises(UncertainOperation):
+            self.p.create_invoice(other)
+        self.assertEqual(len(self.calls),2)
+
+    def test_pending_reservation_survives_reopen(self):
+        import sqlite3
+        dbpath=Path(self.temp.name)/"idem.sqlite"
+        def interrupted():
+            second=IdempotencyStore(dbpath)
+            try:
+                with self.assertRaises(UncertainOperation):
+                    second.get_or_create("other",{"a":1},lambda: (_ for _ in ()).throw(AssertionError("duplicate dispatch")))
+            finally:
+                second.close()
+            raise RuntimeError("interrupted")
+        with self.assertRaises(RuntimeError):
+            self.store.get_or_create("other",{"a":1},interrupted)
+        with self.assertRaises(UncertainOperation):
+            self.store.get_or_create("other",{"a":1},lambda: {})
+
     def test_hold_capture_cancel(self):
         self.assertEqual(self.p.hold(self.req)["status"],"created")
         self.assertEqual(json.loads(self.calls[0].content)["paymentType"],"hold")
