@@ -1,0 +1,16 @@
+# G3 Secrets policy and fixture vault
+## Boundary
+Both LIVE flags remain false. No real bank credentials, private signing keys, wallet keys, production vault endpoint or actual provider integration. No credential onboarding in this PR. FixtureVault generates only synthetic random markers; it never imports user input, env credentials or real tokens. No network. Production G3 is OPEN.
+## Fixture security
+- AES-256-GCM with random 96-bit nonce and AAD binding schema, secret name and explicit version. Allowlisted names only. Key and ciphertext stored in separate owner-private directories (0700), files 0600, no symlink or hardlink reads, exclusive creation without overwrite. No fallback when key/version/authentication fails.
+- Version creation is explicit; no implicit latest, activation or retirement. Old versions remain for fixture tests only. No real secret value in status, logs, Git, receipt or HUB. In-process plaintext is returned to fixture code only; Python cannot guarantee memory erasure or isolation from other same-UID code.
+- No changes to existing Action transport key, Smart Dump key, PM2 or Ledger data. Temporary test directories only. A corrupt or partial exclusive-created envelope fails closed; do not overwrite it. No production backup or recovery.
+## Production prerequisites
+- G1 signed merchant agreement, approved PSP environment, independently verified official API and permitted use. G2 identity/authorization, regulatory review. Confirm production key inventory and access ownership.
+- Use a reviewed managed vault/KMS or hardware-backed key mechanism appropriate to the deployment. Separate test/production keys, scopes and service identity; no shared owner credential, no permanent provider secrets in .env, shell history, GitHub, chat, process arguments, PM2 dumps or finance evidence. Termux same UID is not an independent security boundary.
+- Provision least-privilege scoped PSP credentials directly via authorized operator/PSP channel; no secrets sent to assistant. Authenticate workload to vault; validate TLS and endpoint; audit metadata only. Separate key domains for PSP, webhook, HUB, Action and backups.
+- Rotation plan: create candidate version, verify read-only connectivity in authorized environment, explicit activation, revoke previous credential at provider, test deny and incident recovery. No automatic fallback to retired keys. On suspected exposure: engage kill switch, revoke affected credential, audit metadata, reconcile in-flight operations, independently verify new key before review. No payment retry.
+- Backup recovery needs independently reviewed custody, encryption and restore drill; never upload vault key or real secret envelopes to Action Smart Dump. G8 sealed fixture DB archive is separate.
+- Actual production adapter, authenticated operator, credential lifecycle, access audit, real sandbox test, required CI protection (#73) and independent signoff all pending. Mock test count is not production authorization.
+## Verification
+12 new G3 cases + previous 53 = 65 declared, execution pending. Scope: key permissions/exclusivity, encryption, metadata-only status, immutable versioning, no environment fallback, ciphertext and AAD tamper rejection, wrong key, permissions, symlink, invalid names, live block, nonfixture rejection. No automatic merge/deploy.
