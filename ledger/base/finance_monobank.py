@@ -133,11 +133,18 @@ class MonobankProvider:
             return self._result(invoice_id,"cancel_requested")
         return self.store.get_or_create("cancel:"+invoice_id,body,dispatch)
 
-    def status(self, invoice_id):
+    def invoice_status(self, *, invoice_id):
+        """Accept provider invoiceId, not a merchant reference."""
         identifier(invoice_id)
+        if self.store.is_merchant_reference(invoice_id):
+            raise ValueError("invoice_status requires provider invoiceId, not merchant reference")
         r=self._req("GET","/invoice/status",params={"invoiceId":invoice_id})
         if r.get("invoiceId")!=invoice_id or r.get("status") not in STATES:
             raise ProviderError("invalid invoice status")
+        return r
+
+    def status(self, invoice_id):
+        r=self.invoice_status(invoice_id=invoice_id)
         return self._result(invoice_id,r["status"])
 
     def reconcile_ambiguous_create(self, idempotency_key, *, now=None):
@@ -157,7 +164,7 @@ class MonobankProvider:
         if row["amount_minor"]!=expected["amount_minor"] or row["currency"]!="UAH" or not start<=row["timestamp"]<=now:
             raise UncertainOperation("statement mismatch; retry remains blocked")
         invoice=row["provider_id"]
-        detail=self._req("GET","/invoice/status",params={"invoiceId":invoice})
+        detail=self.invoice_status(invoice_id=invoice)
         if (detail.get("invoiceId")!=invoice or detail.get("reference")!=expected["reference"] or
             type(detail.get("amount")) is not int or detail["amount"]!=expected["amount_minor"] or
             detail.get("ccy")!=expected["currency"] or detail.get("status")!=row["status"]):
