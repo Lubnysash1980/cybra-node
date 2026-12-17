@@ -85,7 +85,7 @@ def apply_review(control,idem_db,plan_path,expected_sha,*,operator,reason):
             or plan.get("financial_posting") is not False or plan.get("retry_allowed") is not False):
             raise ValueError("stale or invalid incident plan")
         receipt={"plan_sha256":expected_sha,"incident_id":marker["incident_id"],"marker_sha256":marker_sha,
-                 "operator":operator,"reason":reason,"ts":int(time.time()),"financial_posting":False,"retry_allowed":False,
+                 "operator":operator,"reason":reason,"ts":int(time.time()),"unresolved_sha256":plan["unresolved_sha256"],"financial_posting":False,"retry_allowed":False,
                  "disposition":"review_recorded_only"}
         control.audit("recovery.review",incident_id=marker["incident_id"],operator=operator,reason=reason,plan_sha256=expected_sha)
         exclusive_json(control.root/("review-"+expected_sha+".json"),receipt)
