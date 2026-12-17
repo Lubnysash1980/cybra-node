@@ -93,6 +93,7 @@ class FixtureVault:
 
     def generate(self,name,version):
         guard()
+        private_dir(self.root)
         p=_path(self.root,name,version)
         plaintext=b"CYBRA_FIXTURE_ONLY_"+os.urandom(32).hex().encode()
         nonce,ciphertext=finance_crypto.encrypt(_key(self.key_file),plaintext,_aad(name,version))
@@ -108,6 +109,7 @@ class FixtureVault:
         p=_path(self.root,name,version)
         try:
             guard()
+            private_dir(self.root)
             data=json.loads(read_private(p,8192))
             if set(data)!={"schema","mode","name","version","nonce","ciphertext"} or data["schema"]!=1 or data["mode"]!="fixture-only" or data["name"]!=name or data["version"]!=version:
                 raise SecretError("invalid fixture envelope")
