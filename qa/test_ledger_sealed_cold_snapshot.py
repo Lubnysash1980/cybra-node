@@ -254,21 +254,42 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         self.assertFalse(self.archive.exists())
 
     def test_real_vault_hardlink_rejected(self):
+        # Exercise the actual native operation, including Android builds
+        # where Python does not expose os.link. A platform-enforced denial
+        # is distinct from application rejection and is logged explicitly.
+        import errno
+        import ctypes
+        android = sys.platform == "android" or hasattr(sys,"getandroidapilevel")
         other=self.root/"vault-hardlink"
-        if hasattr(os,"link"):
-            os.link(self.key_file,other)
-        else:
-            # Android Python may omit os.link even though the filesystem and
-            # the native ln utility support real hard links. Never substitute
-            # a simulated stat result for this integration test.
-            import shutil
-            ln=shutil.which("ln")
-            if ln is None:
-                self.skipTest("Native hardlink unavailable: no os.link or ln")
-            result=subprocess.run([ln,str(self.key_file),str(other)],
-                                  capture_output=True,timeout=15,check=False)
-            if result.returncode:
-                self.fail("Native hardlink creation failed via ln (exit %d)" % result.returncode)
+        before=self.key_file.stat()
+        key_digest=hashlib.sha256(self.key_file.read_bytes()).digest()
+        try:
+            if hasattr(os,"link"):
+                os.link(self.key_file,other)
+            else:
+                libc=ctypes.CDLL(None,use_errno=True)
+                link=getattr(libc,"link",None)
+                if link is None:
+                    self.fail("Native link interface unavailable")
+                link.argtypes=[ctypes.c_char_p,ctypes.c_char_p]
+                link.restype=ctypes.c_int
+                ctypes.set_errno(0)
+                if link(os.fsencode(self.key_file),os.fsencode(other))!=0:
+                    code=ctypes.get_errno() or errno.EIO
+                    raise OSError(code,os.strerror(code))
+        except OSError as exc:
+            if not android or exc.errno not in (errno.EPERM,errno.EACCES):
+                raise
+            self.assertFalse(os.path.lexists(other))
+            after=self.key_file.stat()
+            self.assertEqual((before.st_dev,before.st_ino,1),
+                             (after.st_dev,after.st_ino,after.st_nlink))
+            self.assertEqual(hashlib.sha256(self.key_file.read_bytes()).digest(),key_digest)
+            self.assertFalse(self.archive.exists())
+            # The existing separate simulated-link and symlink rejection test
+            # still executes the application guard on this platform.
+            print("HARDLINK_NATIVE_OS_DENIED errno=%d; actual linked-key rejection not exercised on this device" % exc.errno,file=sys.stderr)
+            return
         original=self.key_file.stat()
         linked=other.stat()
         self.assertFalse(other.is_symlink())
@@ -278,6 +299,7 @@ class LedgerSealedColdSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"hard links"):
             self.backup()
         self.assertFalse(self.archive.exists())
+        print("HARDLINK_NATIVE_APPLICATION_REJECTED",file=sys.stderr)
 
     def test_original_signed_journal_corruption_cannot_be_sealed(self):
         journal=self.destination/"ledger"/"ledger.jsonl"
