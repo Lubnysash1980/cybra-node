@@ -18,8 +18,8 @@ jobs:
       - name: Reject unapproved live flags
         run: python3 -B -c "import sys; sys.path.insert(0,'ledger/base'); import finance_gates; print(finance_gates.assert_sandbox_only())"
       - name: Install isolated test dependencies
-        run: python3 -m pip install httpx==0.28.1 cryptography==46.0.5
-      - name: Finance foundation
-        run: python3 -B qa/test_finance_uah_foundation.py -v
-      - name: Monobank mock-only contract suite
-        run: python3 -B qa/test_finance_monobank.py -v
+        run: python3 -m pip install httpx==0.28.1 cryptography==46.0.5 pytest==8.3.4
+      - name: All finance suites
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: python3 -B -m pytest -o addopts= -p no:cacheprovider qa/test_finance_uah_foundation.py qa/test_finance_monobank.py qa/test_finance_monobank_ambiguous.py -v --tb=short
