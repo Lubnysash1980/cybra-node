@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ops import cybra_hub_supervisor as hub
 from qa.ledger_coverage import COMPONENTS, DEPENDENCY_PATHS, MAPPING
@@ -265,6 +266,36 @@ class HubLocalRuntimeTests(unittest.TestCase):
         file.chmod(0o644)
         with self.assertRaisesRegex(ValueError,"0600"):
             hub.load_config(file)
+
+    def test_termux_child_environment(self):
+        prefix="/data/data/com.termux/files/usr"
+        lib=prefix+"/lib/libtermux-exec.so"
+        with patch.dict(os.environ,{"PREFIX":prefix,"TEMP":"/tmp/isolated",
+                "LD_PRELOAD":lib,"GH_TOKEN":"hidden","PYTHONPATH":"untrusted",
+                "LD_LIBRARY_PATH":"/tmp/foreign"},clear=True), patch.object(
+                sys,"executable",prefix+"/bin/python"):
+            env=hub.child_environment()
+            self.assertEqual(env["LD_PRELOAD"],lib)
+            self.assertEqual(env["LD_LIBRARY_PATH"],prefix+"/lib")
+            self.assertEqual(env["TMPDIR"],"/tmp/isolated")
+            self.assertNotIn("GH_TOKEN",env)
+            self.assertNotIn("PYTHONPATH",env)
+            os.environ["LD_PRELOAD"]=lib+":/tmp/foreign.so"
+            self.assertNotIn("LD_PRELOAD",hub.child_environment())
+
+    def test_non_termux_loader_environment_is_excluded(self):
+        with patch.dict(os.environ,{"PREFIX":"/usr","LD_PRELOAD":"foreign",
+                                   "LD_LIBRARY_PATH":"foreign"},clear=True):
+            env=hub.child_environment()
+            self.assertNotIn("LD_PRELOAD",env)
+            self.assertNotIn("LD_LIBRARY_PATH",env)
+
+    def test_child_python_resolves_git_revision(self):
+        code=("import subprocess,sys; "
+              "sys.exit(subprocess.check_output(['git','rev-parse','HEAD'],"
+              " text=True).strip()!=sys.argv[1])")
+        result=hub.run_command([sys.executable,"-c",code,hub.source_revision()])
+        self.assertEqual(result["exit_code"],0)
 
     def test_status_does_not_expose_inherited_secrets(self):
         os.environ["PRIVATE_LEDGER_SECRET"]="NEVER_EMIT_THIS_SECRET"

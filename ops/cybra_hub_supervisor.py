@@ -168,11 +168,30 @@ def append_history(state_dir,cycle,status,timestamp):
             "head_sha256":entry["sha256"],"anchor_sha256":history["anchor"]}
 
 
-def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
-    """No shell, no environment credential propagation, no captured personal data."""
+def child_environment():
+    """Keep desktop loader variables isolated. Pass only known Termux paths."""
     allowed={key:os.environ[key] for key in ("PATH","HOME","LANG","SYSTEMROOT","TEMP")
              if key in os.environ}
     allowed["PYTHONIOENCODING"]="utf-8"
+    prefix="/data/data/com.termux/files/usr"
+    if os.environ.get("PREFIX")==prefix and os.path.realpath(sys.executable).startswith(
+            os.path.realpath(prefix)+"/bin/"):
+        allowed["PREFIX"]=prefix
+        allowed["ANDROID_ROOT"]="/system"
+        allowed["ANDROID_DATA"]="/data"
+        allowed["LD_LIBRARY_PATH"]=prefix+"/lib"
+        if "TEMP" in allowed:
+            allowed["TMPDIR"]=allowed["TEMP"]
+        preload=os.environ.get("LD_PRELOAD")
+        if preload in (prefix+"/lib/libtermux-exec.so",
+                       prefix+"/lib/libtermux-exec-ld-preload.so"):
+            allowed["LD_PRELOAD"]=preload
+    return allowed
+
+
+def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
+    """No shell, no environment credential propagation, no captured personal data."""
+    allowed=child_environment()
     try:
         completed=runner(list(command),cwd=str(cwd),timeout=timeout,
                          env=allowed,stdout=subprocess.PIPE,
