@@ -98,3 +98,12 @@ is generated. Independent existing G8 tests retained; new tests exercise
 epoch invalidation on engage/clear, signature/schema/scope/freshness failures,
 owner OFF, AUTO waiting, synthetic 100% state, missing policy and audit failure.
 Canonical Ledger mapping 50/50 unchanged, UAH/BSC live false, Golden not promoted.
+
+## Mandatory transaction protection (successor candidate)
+The transaction guard now adds a third independent trust key and a pinned
+reservation-store identity; missing store or incorrect binding blocks readiness.
+See transaction-protection.md. Controller status/readiness returns
+transaction_authorized=false, including a synthetic LIVE decision. Only the
+separate per-transaction signed authorization/risk and durable reservation
+boundary can authorize a future dispatch. Neither real bank integration nor
+production signer provision is implemented.

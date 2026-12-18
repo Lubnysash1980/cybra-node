@@ -35,10 +35,13 @@ class ReleasePolicy:
     verifier_key: bytes
     owner_key: bytes
     operations: tuple
+    transaction_key: bytes
+    reservation_store_id: str
 
     def validate(self):
         if not HEX40.fullmatch(self.release_sha) or not HEX64.fullmatch(self.merchant_binding_sha256): raise ValueError("bad release binding")
-        if any(type(k) is not bytes or len(k) != 32 for k in (self.verifier_key,self.owner_key)) or self.verifier_key == self.owner_key: raise ValueError("separate trust keys required")
+        if any(type(k) is not bytes or len(k) != 32 for k in (self.verifier_key,self.owner_key,self.transaction_key)) or len({self.verifier_key,self.owner_key,self.transaction_key}) != 3: raise ValueError("three separate trust keys required")
+        if not HEX64.fullmatch(self.reservation_store_id): raise ValueError("reservation store identity required")
         if type(self.operations) is not tuple or not self.operations or len(set(self.operations)) != len(self.operations) or not set(self.operations) <= OPERATIONS: raise ValueError("unapproved scope")
 
 # Intentionally unprovisioned. Never accept a supplied trust anchor at runtime.
@@ -121,7 +124,7 @@ def _policy():
 def _state(control, now):
     # Internal helper only; public entrypoints always use the actual clock/root.
     result={"mode":"OFF","requested":"OFF","ready":False,"live_allowed":False,
-            "financial_posting":False,"rail":"UAH","bsc_live":False,
+            "financial_posting":False,"transaction_authorized":False,"transaction_protection":"REQUIRED","rail":"UAH","bsc_live":False,
             "checks":{k:False for k in CHECKS},"passed":0,"total":len(CHECKS),
             "percent":0,"blockers":[]}
     def block(reason): result["blockers"].append(reason)
@@ -137,6 +140,11 @@ def _state(control, now):
         result["epoch"]=epoch
     except Exception:
         block("EPOCH_MISSING_OR_INVALID"); return result
+    try:
+        from finance_transaction_guard import _store
+        _store(root,policy)
+    except Exception:
+        block("TRANSACTION_STORE_MISSING_OR_INVALID")
     try:
         checks=_readiness(root,policy,epoch,now)
         result["checks"]=checks
@@ -165,7 +173,7 @@ def status():
         return _state(kill.KillSwitch(),int(time.time()))
     except Exception:
         return {"mode":"OFF","requested":"OFF","ready":False,"live_allowed":False,
-                "financial_posting":False,"rail":"UAH","bsc_live":False,"checks":{k:False for k in CHECKS},
+                "financial_posting":False,"transaction_authorized":False,"transaction_protection":"REQUIRED","rail":"UAH","bsc_live":False,"checks":{k:False for k in CHECKS},
                 "passed":0,"total":len(CHECKS),"percent":0,"blockers":["CONTROLLER_ERROR"]}
 
 def disable():
@@ -191,8 +199,8 @@ def arm_auto():
     return status()
 
 def require_live(operation):
-    """Guard called immediately before any future live dispatch. No fallback.
-    Does not authorize transaction intent, reserve idempotency, or move money.
+    """Readiness prerequisite only. Not a dispatch permit.
+    The separate transaction guard must authorize and reserve each operation.
     """
     policy=_policy()
     if type(operation) is not str or operation not in policy.operations:
