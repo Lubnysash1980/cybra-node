@@ -1,7 +1,7 @@
-"""Always-required authorization for a future real UAH acquiring dispatch.
+"""Always-required authorization for UAH acquiring dispatch.
 
-No live adapter, signer provisioning, payment posting, or automatic retries.
-A reservation is consumed before any future transport call. An ambiguous or
+No signer provisioning, Ledger settlement, or automatic retries.
+A reservation is consumed before any transport call. An ambiguous or
 interrupted reservation is never permission to retry. Existing mock paths
 are explicitly synthetic and cannot satisfy this production boundary.
 """
@@ -77,7 +77,7 @@ def _store(root,policy):
         raise ValueError("reservation store not provisioned for this merchant")
     return directory
 
-def _authorize(operation,request_bytes,authorization,risk_approval):
+def _authorize(operation,request_bytes,authorization,risk_approval,*,dispatch=None):
     policy=live._policy()
     if type(operation) is not str or operation not in policy.operations:
         raise ValueError("operation denied")
@@ -141,15 +141,19 @@ def _authorize(operation,request_bytes,authorization,risk_approval):
         if live._epoch(control.root)!=epoch:
             raise ValueError("epoch changed")
         control.require_mutation("live.transaction."+operation)
-        return {"transaction_protection":"REQUIRED","transaction_authorized":True,
+        receipt={"transaction_protection":"REQUIRED","transaction_authorized":True,
                 "reservation_id":key,"provider_request_sha256":command["provider_request_sha256"],"state":"RESERVED_NO_AUTOMATIC_RETRY",
                 "retry_allowed":False,"financial_posting":False}
+        # Internal reviewed adapter only: transmit under the emergency lock,
+        # never hold this lock while waiting for the response.
+        if dispatch is not None: dispatch(receipt)
+        return receipt
 
 def authorize(operation,request_bytes,authorization,risk_approval):
     """No public argument can disable protection or provide a trust anchor.
 
     This validates an external attestation and durably reserves, but does not
-    send the request. Future reviewed adapter must use the exact bytes and
+    send the request. The reviewed live adapter uses the exact bytes and
     a guarded dispatch boundary; no permission for a stale/replayed receipt.
     """
     try:
