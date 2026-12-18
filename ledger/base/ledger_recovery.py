@@ -66,6 +66,10 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
     files = (source, damaged, restored, checkpoint)
     if len({p.resolve() for p in files}) != len(files):
         raise ValueError("snapshot, damaged input, destination and journal must be distinct")
+    # A journal opened by SQLite must never alias either recovery input.
+    if checkpoint.is_symlink() or (checkpoint.exists() and
+            (not checkpoint.is_file() or checkpoint.stat().st_nlink != 1)):
+        raise ValueError("checkpoint must be a regular file with one link")
     if restored.exists() or restored.is_symlink():
         raise FileExistsError("isolated recovery destination already exists")
     if not source.is_file() or source.is_symlink() or not damaged.is_file() or damaged.is_symlink():
@@ -124,6 +128,9 @@ def rehearse(trusted_snapshot, expected_sha256, observed_failure, destination,
                                  checks, [f"restore-{attempt}", f"verify-{attempt}"])
         if binary.status != "verified_sandbox_only":
             raise ValueError("Binary Fix did not verify isolated recovery")
+        if (restored.is_symlink() or restored.stat().st_nlink != 1 or
+                _digest(restored) != expected_sha256 or _digest(source) != expected_sha256):
+            raise ValueError("candidate or snapshot changed during Binary Fix")
         journal.record(task_id, f"candidate-{attempt}", "candidate_verified", attempt,
                        evidence_sha=expected_sha256, passed=len(checks), total=len(checks))
         journal.record(task_id, f"staged-{attempt}", "staged", attempt,
