@@ -26,5 +26,7 @@ def assert_sandbox_only(env=None):
     return {"mode": "sandbox", "financial_posting": False,
             "live_gates": {key: "OPEN" for key in GATES}}
 
-def assert_live_allowed():
-    raise RuntimeError("UAH live blocked: " + ",".join(GATES))
+def assert_live_allowed(operation=None):
+    # Only the trusted controller may decide readiness; never an env flag.
+    from finance_live_controller import require_live
+    return require_live(operation)

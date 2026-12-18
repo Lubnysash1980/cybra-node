@@ -5,6 +5,7 @@ import json
 import os
 import re
 import stat
+import tempfile
 import time
 from pathlib import Path
 from contextlib import contextmanager
@@ -48,6 +49,26 @@ def exclusive_json(path,obj):
         f.write(data); f.flush(); os.fsync(f.fileno())
     sync_dir(path.parent)
     return hashlib.sha256(data).hexdigest()
+
+def atomic_private_json(path,obj):
+    """Durable private replacement; called while the shared control lock is held."""
+    root=private_dir(path.parent)
+    fd,tmp=tempfile.mkstemp(prefix=".control-",dir=root)
+    try:
+        with os.fdopen(fd,"wb") as f:
+            f.write(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()+b"\n")
+            f.flush(); os.fsync(f.fileno())
+        os.replace(tmp,path)
+        sync_dir(root)
+    finally:
+        try: os.unlink(tmp)
+        except FileNotFoundError: pass
+
+def rotate_live_epoch(root):
+    # A prior signed AUTO grant cannot survive an emergency or explicit OFF.
+    epoch=os.urandom(32).hex()
+    atomic_private_json(root/"LIVE_EPOCH",{"epoch":epoch})
+    return epoch
 
 def identity(operator,reason,incident):
     if not isinstance(operator,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",operator):
@@ -124,6 +145,7 @@ class KillSwitch:
             # O_EXCL makes an empty/partial file immediately visible as active.
             # Stop BEFORE backup. Never remove the marker on backup/audit failure.
             exclusive_json(self.path,record)
+            rotate_live_epoch(self.root)
             self.audit("kill_switch.engage",incident_id=incident,operator=operator,reason=reason)
             outcome="not_requested"
             if snapshot is not None:
@@ -150,6 +172,7 @@ class KillSwitch:
                 review.get("financial_posting") is not False or review.get("retry_allowed") is not False):
                 raise ValueError("incident review proof required")
             self.audit("kill_switch.clear_intent",incident_id=incident,operator=operator,reason=reason,plan_sha256=review_sha)
+            rotate_live_epoch(self.root)
             self.path.unlink()
             sync_dir(self.root)
             self.audit("kill_switch.cleared",incident_id=incident,operator=operator)
