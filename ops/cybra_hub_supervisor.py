@@ -246,8 +246,20 @@ def _snapshot_status(config,cycle,runner):
         # Never report the mapping as passed solely from a subprocess code.
         # QA is the only authority for 50/50 test coverage.
         quick["reference_count"]=50
-    qa_due=(cycle==1 or cycle%config["full_qa_every"]==0)
+    from modules.module_500_neuro.evo_cycle import classify_recovery, MAX_REPAIR_ATTEMPTS
     revision=source_revision()
+    feedback=previous.get("parliament_feedback",{})
+    if not isinstance(feedback,dict):
+        raise ValueError("Invalid Parliament feedback")
+    failures=feedback.get("failures",0)
+    if type(failures) is not int or not 0<=failures<=MAX_REPAIR_ATTEMPTS+1:
+        raise ValueError("Invalid Parliament retry count")
+    changed=feedback.get("head_sha")!=revision
+    if changed:
+        failures=0
+    # One retry per scheduled tick. Regular monitoring survives exhaustion.
+    qa_due=(changed or 0<failures<=MAX_REPAIR_ATTEMPTS or
+            cycle%config["full_qa_every"]==0)
     base_gate={"status":"skipped","commit":None}
     previous_qa=previous.get("full_ledger_qa",{})
     full={"status":"skipped","last_verified_cycle":previous_qa.get("last_verified_cycle"),
@@ -291,6 +303,33 @@ def _snapshot_status(config,cycle,runner):
         ledger_state="passed"
     else:
         ledger_state="unverified" # Quick check is NOT an entire ledger QA rerun.
+    failed_lanes=[]
+    if ledger_state=="failed":
+        for name,check in (("inventory",quick),("qa",full),
+                           ("integration",base_gate.get("integration",{})),
+                           ("autofix_fixture",base_gate.get("autofix_fixture",{}))):
+            if check.get("status")=="failed":
+                failed_lanes.append(name)
+        failures=min(failures+1,MAX_REPAIR_ATTEMPTS+1)
+    elif ledger_state=="passed":
+        failures=0
+    elif failures:
+        # Keep the unresolved failure visible across inventory-only ticks.
+        ledger_state="failed"
+        failed_lanes=feedback["failed_lanes"]
+    if not isinstance(failed_lanes,list) or any(
+            lane not in ("inventory","qa","integration","autofix_fixture")
+            for lane in failed_lanes):
+        raise ValueError("Invalid Parliament failure lanes")
+    category="none"
+    if failures:
+        category=classify_recovery([{"_task_id":"LEDGER-HUB","status":"failed",
+                                     "attempts":failures-1}])[0]["category"]
+    feedback={"head_sha":revision,"failures":failures,"category":category,
+              "failed_lanes":failed_lanes,"runtime_dispatch":False,
+              "retry_next_tick":0<failures<=MAX_REPAIR_ATTEMPTS,
+              "route":["GPT","PARLIAMENT","IT"] if failures else ["GPT"],
+              "production_ready":False,"financial_posting":False}
     moment=datetime.now(timezone.utc).isoformat()
     stack=append_history(state_dir,cycle,ledger_state,moment)
     return {
@@ -298,7 +337,7 @@ def _snapshot_status(config,cycle,runner):
         "cycle":cycle,"cadence_seconds":config["interval"],
         "runner":config["runner"],"location":"self-hosted-local",
         "inventory":quick,"full_ledger_qa":full,"mapped_base_gate":base_gate,
-        "stack_dump":stack,
+        "stack_dump":stack,"parliament_feedback":feedback,
         "modules":[
             {"name":"CYBRA Hub","status":"active","detail":"Локальний контролер, без GitHub-hosted циклів"},
             {"name":"Ledger","status":ledger_state,

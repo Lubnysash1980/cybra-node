@@ -71,6 +71,37 @@ class HubLocalRuntimeTests(unittest.TestCase):
             return SimpleNamespace(returncode=1 if self.fail_qa else 0)
         raise AssertionError("Unapproved local test command")
 
+    def test_feedback_rechecks_full_gate_after_fixture_failure(self):
+        self.fail_autofix=True
+        first=hub.one_cycle(self.config,self.fake_run)["parliament_feedback"]
+        self.assertEqual(first["failed_lanes"],["autofix_fixture"])
+        self.assertEqual(first["category"],"neuro_repair_candidate")
+        self.assertFalse(first["runtime_dispatch"])
+        self.fail_autofix=False
+        recovered=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(recovered["full_ledger_qa"]["last_verified_cycle"],2)
+        self.assertEqual(recovered["parliament_feedback"]["failures"],0)
+
+    def test_feedback_exhaustion_preserves_failure_until_scheduled_full_pass(self):
+        self.fail_base=True
+        for step in range(1,5):
+            feedback=hub.one_cycle(self.config,self.fake_run)["parliament_feedback"]
+            self.assertEqual(feedback["retry_next_tick"],step<4)
+        self.assertEqual(feedback["category"],"blocked_assistance")
+        self.fail_base=False
+        quick=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(quick["full_ledger_qa"]["status"],"skipped")
+        self.assertEqual(quick["modules"][1]["status"],"failed")
+        self.assertEqual(quick["parliament_feedback"]["failed_lanes"],["integration"])
+        self.assertEqual(hub.one_cycle(self.config,self.fake_run)["modules"][1]["status"],"passed")
+
+    def test_feedback_rejects_invalid_budget(self):
+        result=hub.one_cycle(self.config,self.fake_run)
+        result["parliament_feedback"]["failures"]=-1
+        hub.write_atomic(self.state/"status.json",result)
+        with self.assertRaises(ValueError):
+            hub.one_cycle(self.config,self.fake_run)
+
     def test_first_10_minute_cycle_executes_real_inventory_and_full_qa_and_status(self):
         output=hub.one_cycle(self.config,self.fake_run)
         self.assertEqual(output["cycle"],1)

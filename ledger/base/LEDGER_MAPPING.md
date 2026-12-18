@@ -880,3 +880,17 @@ it explicitly skips only when Python lacks os.link. The strict HUB QA receipt
 still rejects any skipped test. No change to the 50 canonical IDs, no live
 funds, no production Golden promotion. Board PR #50 authorization and actual
 record reconciliation remain open. Verify exact-head suites before merge.
+
+## Parliament feedback from the local HUB (PR #71)
+
+Read status.json → parliament_feedback alongside the hash-linked local history.
+A failed lane (inventory, qa, integration or autofix_fixture) goes through
+the existing NEURO classifier. The next three scheduled ticks retry full QA
+and mapped base including the isolated Binary Fix / Smart Dump verifier.
+After exhaustion, quick ticks retain the failed verdict until a scheduled
+full pass. A new source revision forces fresh full verification.
+The route lists intended reviewers only. No network dispatch, automatic
+source edits, financial posting or production promotion. GPT reads supplied
+evidence in an active session and sends a scoped plan back through Parliament.
+The local retry counter is per revision, separate from IT repair attempts.
+No canonical scenario IDs changed.
