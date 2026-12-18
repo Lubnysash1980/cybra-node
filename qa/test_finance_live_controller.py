@@ -26,8 +26,10 @@ class LiveControllerTests(unittest.TestCase):
         self.now=1800000000
         self.verifier=Ed25519PrivateKey.generate()
         self.owner=Ed25519PrivateKey.generate()
+        self.transaction_authorizer=Ed25519PrivateKey.generate()
         self.policy=c.ReleasePolicy("a"*40,"b"*64,self.verifier.public_key().public_bytes_raw(),
-                                    self.owner.public_key().public_bytes_raw(),("invoice","hold"))
+                                    self.owner.public_key().public_bytes_raw(),("invoice","hold"),
+                                    self.transaction_authorizer.public_key().public_bytes_raw(),"d"*64)
         for target,value in [
             ("finance_kill_switch.default_root",lambda:self.root),
             ("finance_live_controller.APPROVED_RELEASE",self.policy),
@@ -37,6 +39,11 @@ class LiveControllerTests(unittest.TestCase):
             p=patch(target,value); p.start(); self.addCleanup(p.stop)
         env=patch.dict(os.environ,{"FINANCE_UAH_LIVE":"false","FINANCE_BSC_LIVE":"false","FINANCE_KILL_SWITCH":"0"})
         env.start(); self.addCleanup(env.stop)
+        directory=self.root/"live-tx-reservations"
+        directory.mkdir(mode=0o700)
+        kill.atomic_private_json(directory/"identity.json",{
+            "schema":1,"reservation_store_id":self.policy.reservation_store_id,
+            "merchant_binding_sha256":self.policy.merchant_binding_sha256})
         c.disable()
         self.epoch=c._epoch(self.root)
 
@@ -161,7 +168,8 @@ class LiveControllerTests(unittest.TestCase):
     def test_equal_owner_and_verifier_keys_not_trusted(self):
         self.full()
         with patch.object(c,"APPROVED_RELEASE",c.ReleasePolicy(self.policy.release_sha,
-             self.policy.merchant_binding_sha256,self.policy.owner_key,self.policy.owner_key,self.policy.operations)):
+             self.policy.merchant_binding_sha256,self.policy.owner_key,self.policy.owner_key,self.policy.operations,
+             self.policy.transaction_key,self.policy.reservation_store_id)):
             self.denied()
 
     def test_exact_release_merchant_rail_and_operations_bound(self):
