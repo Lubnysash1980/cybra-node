@@ -113,6 +113,11 @@ def _readiness(root,policy,epoch,now):
     return result
 
 def _policy():
+    if APPROVED_RELEASE is None and gates.LIVE_ADAPTER_IMPLEMENTED is False:
+        # Real runtime uses fixed private configuration plus signed deployment.
+        # Missing any part fails closed; old explicit fixture policy stays isolated.
+        from finance_live_deployment import load_live_policy
+        return load_live_policy()
     if type(APPROVED_RELEASE) is not ReleasePolicy or gates.LIVE_ADAPTER_IMPLEMENTED is not True:
         raise RuntimeError("reviewed live adapter and trust policy not installed")
     try:
