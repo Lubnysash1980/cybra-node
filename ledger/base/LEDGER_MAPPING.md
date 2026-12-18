@@ -758,3 +758,139 @@ a real authenticated account with provisioned owner-controlled key/token
 must still be run and reviewed. Likewise this is not bank settlement,
 Golden production Smart Dump recovery, custody, NFC or a grant to
 autonomous code modification.
+
+## Self-hosted HUB mapped execution parity — 2026-12-16
+
+Base revision: `f6ddf42f52b4324819d7b0a78c5d94e35b3ad1b2` (Main after PR #70).
+The existing `ops/cybra_hub_supervisor.py` is reused; no new runner.
+The full scheduled cycle now launches two independent subprocess lanes:
+
+- `qa/ledger_coverage.py`: canonical 50 IDs, including the existing signed
+  Board import, live-pull protocol fixtures, cross-channel reconciliation
+  and sealed cold snapshot regressions. No duplicate Bridge runner.
+- `ledger/base/integrate_ledger_platforms.py`: original mapping gate,
+  real CLI, independent verifier, multiprocessing stress and isolated
+  storage rehearsal; followed by `ledger/base/verify_autofix.py` using the
+  original Binary Fix / NEURO interfaces in isolated fixtures.
+
+The full QA receipt must match the source Git SHA, and both lanes must
+succeed before the cycle reports Ledger passed. A skipped full cycle is
+not a new pass. The 50-event hash-linked Stack Dump stays unchanged.
+Adjacent supervisor tests cover missing/stale evidence, failure of the
+mapped base gate and failure of the original repair-interface verifier.
+The candidate branch is not merged or installed; actual Termux execution,
+independent post-merge Main verification and signed live Bridge pull are
+pending. No autonomous source repair, live money or Golden promotion is
+claimed. This change does not waive the current merge rule or platform
+checks. Self-hosted acceptance/branch-policy migration requires separate
+verified parity and approval.
+
+### HUB-009 and receipt verification follow-up
+
+The legacy Ledger V1 requirement `HUB-009` (read-only staging UI and access control)
+remains linked to its original ID, without replacing or extending the 50-ID
+acceptance inventory. Candidate implementation and regression paths:
+
+- `ops/cybra_hub_local_panel.py` / `qa/test_cybra_hub_local_panel.py`:
+  fixed display labels, nested detail redaction, normalized timestamps,
+  rejection of unknown or duplicate modules, loopback Host and cross-site
+  Origin/Fetch-Site controls. This is not remote staging authentication.
+- `ops/cybra_hub_supervisor.py` / `qa/test_cybra_hub_supervisor.py`:
+  exact canonical IDs and test bindings via the existing inventory verifier,
+  positive evidence for each mapped test, consistent totals, bounded separate
+  receipt size, and negative regression cases. No new runner.
+
+Status: implementation candidate; tests must run on the exact PR head before
+acceptance. The installed Termux Ledger receipt at
+`f40d09d1d55bd44c23f68c04162232ca5c5008aa` covers a different historical
+V1 revision. Its synthetic pass does not close any of these new gates.
+Neither the remaining V1 production requirements nor remote staging access,
+autonomous Fix Binary Smart Dump / NEURO, live Board publishing or Golden
+promotion are marked verified by this change.
+
+### Board → Ledger → sealed Smart Dump → restored comparison
+
+Reuses PR #67 cross-channel verifier and PR #70 authenticated cold snapshot
+restore. The existing `qa/ledger_sealed_cold_snapshot.py` now has a
+`restore-reconcile` action. In private staging, it checks the independent
+archive pin, AEAD and embedded file manifest, restores and independently
+audits every signed Ledger row, compares an independently captured Board
+browser export, requires a nonempty set and identical asOf/source revision,
+and atomically publishes the restored snapshot and a counts-only receipt.
+A failed comparison publishes neither. Tests in the existing
+`qa/test_ledger_sealed_cold_snapshot.py` suite cover positive 245-row fixture,
+wrong browser pin, empty source and no overwrite. Existing 50 IDs unchanged.
+
+Operator command (private paths outside Git; existing independently trusted pins):
+
+```sh
+python -B qa/ledger_sealed_cold_snapshot.py restore-reconcile \\
+  ARCHIVE NEW_PRIVATE_DIR VAULT_KEY_FILE TRUST_POLICY_JSON POLICY_SHA256 \\
+  KNOWN_ACCOUNT_SHA256 SNAPSHOT_ID \\
+  --externally-pinned-archive-sha256 ARCHIVE_SHA256 \\
+  --browser-bundle INDEPENDENT_BROWSER_EXPORT --browser-sha256 BROWSER_SHA256
+```
+
+The current v3 source lacks the original PR #18 listing_id field. Successful
+receipt status is only `restored_v3_projection_matched`, not V1 actual-record
+synchronization. Both source paths require owner-authorized captures of the
+same cut; fixture generation does not establish live provenance. The receipt
+keeps `actual_v1_sync_confirmed=false`, `production_ready=false`, and
+`golden_smart_dump=NOT_PROMOTED`. Live evidence, listing ID contract alignment,
+reviewer identity and Termux exact-head execution remain open gates. No active
+PM2 process, real data, production credential or Main changes are made here.
+
+### V4 listing-ID contract alignment (companion cybra-ads PR #50)
+
+Supersedes the missing listing_id limitation for new V4 captures only;
+existing V3 archives and receipts retain their narrower meaning. V4 uses
+four fields, a schema-bound digest, Ed25519 domain V2/version 2, and the
+existing signed import/independent verifier with strict version-specific
+projection. Use `qa/board_ledger_live_pull.py ... --schema 4` explicitly.
+For a separate owner-authenticated browser export of the same source cut,
+open `/ledger?schema=4&asOf=ASOF&snapshot=SOURCE_SHA256` using the signed
+source bundle's top-level asOf and snapshotSha256. A changed cut fails closed.
+Use the existing seal and restore-reconcile commands above. V4 receipt
+`restored_v4_projection_matched` and listing_id_gate=matched_restored_projection
+record the four-field comparison, not attested live provenance. Existing
+sealed snapshot suite exercises a signed 245-order V4 fixture and rejects
+listing ID tampering. No new scenario IDs or runners. Exact-head tests in
+both repositories, deployment, independently obtained actual exports and
+owner review remain required. Main and production Golden gates unchanged.
+
+### Termux atomic publication compatibility — PR #71
+
+The owner-reported Termux run on base 0627ed8a9ce7f691f247d21497883cf89b076de2
+showed 250 passed / 30 failed, with 50/50 canonical scenarios. The local
+Atomic Fix + Fix2 rehearsal reported 280 passed, 0 failed, 1 skipped and
+50/50 mapped scenarios (2026-12-17). Those results are from a modified
+isolated worktree, NOT exact-head CI evidence for the new commits.
+
+Shared helper `ledger/base/atomic_publish.py` publishes staged files using
+exclusive hardlink on hosts exposing os.link, otherwise libc renameat2 with
+RENAME_NOREPLACE. If the primitive fails, publication fails closed; no
+ordinary overwriting rename fallback. Existing SQLite storage, Smart Dump
+sandbox and AES-256-GCM cold snapshot paths reuse the helper. The owner
+Termux probe verified that renameat2 refuses an existing destination and
+successfully publishes a fresh file, while native hardlink is unavailable.
+The fault-injection tests target the shared publication interface. The vault
+key nlink rejection is tested with an injected stat result, and the separate
+native hardlink test remains mandatory on a supported Linux filesystem;
+it explicitly skips only when Python lacks os.link. The strict HUB QA receipt
+still rejects any skipped test. No change to the 50 canonical IDs, no live
+funds, no production Golden promotion. Board PR #50 authorization and actual
+record reconciliation remain open. Verify exact-head suites before merge.
+
+## Parliament feedback from the local HUB (PR #71)
+
+Read status.json → parliament_feedback alongside the hash-linked local history.
+A failed lane (inventory, qa, integration or autofix_fixture) goes through
+the existing NEURO classifier. The next three scheduled ticks retry full QA
+and mapped base including the isolated Binary Fix / Smart Dump verifier.
+After exhaustion, quick ticks retain the failed verdict until a scheduled
+full pass. A new source revision forces fresh full verification.
+The route lists intended reviewers only. No network dispatch, automatic
+source edits, financial posting or production promotion. GPT reads supplied
+evidence in an active session and sends a scoped plan back through Parliament.
+The local retry counter is per revision, separate from IT repair attempts.
+No canonical scenario IDs changed.

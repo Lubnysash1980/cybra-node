@@ -83,6 +83,8 @@ def reconcile_two_channels(snapshot_directory, browser_bundle,
         browser_bundle,externally_pinned_browser_sha256)
     signed_doc=_load_json(_read_regular(signed_file,16*1024*1024))
 
+    if browser_doc["schema"]!=signed_doc["schema"]:
+        raise ValueError("Board export versions differ")
     if (len(browser_projection)!=meta["orders"] or
             proof["orders"]!=meta["orders"]):
         raise ValueError("different Board order counts between access channels")
@@ -90,7 +92,8 @@ def reconcile_two_channels(snapshot_directory, browser_bundle,
         raise ValueError("Board order IDs, order, status, role, time or private title differ")
     if browser_projection!=[
             {"order_id":o["id"],"created_at":o["createdAt"],
-             "role":o["role"],"delivery_status":o["deliveryStatus"]}
+             **({"listing_id":o["listingId"]} if signed_doc["schema"]==4 else {"role":o["role"]}),
+             "delivery_status":o["deliveryStatus"]}
             for o in _exact_orders(signed_doc)]:
         raise ValueError("Ledger and browser order projections differ")
 

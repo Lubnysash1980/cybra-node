@@ -9,6 +9,11 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
+if __package__:
+    from .atomic_publish import publish_noreplace
+else:
+    from atomic_publish import publish_noreplace
+
 def digest(path):
     h=hashlib.sha256()
     with open(path,"rb") as stream:
@@ -29,9 +34,8 @@ def _validate(source,destination):
     return src,dst
 
 def _publish(staging,dst):
-    # Hardlink is atomic and fails if destination already exists.
-    os.link(staging,dst,follow_symlinks=False)
-    staging.unlink()
+    # Atomic publication refuses an existing destination.
+    publish_noreplace(staging,dst)
     return {"status":"created","path":str(dst),"sha256":digest(dst),"bytes":dst.stat().st_size}
 
 def snapshot(source,destination):

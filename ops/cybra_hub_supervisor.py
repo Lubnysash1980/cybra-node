@@ -8,6 +8,7 @@ Produces sanitized Hub status and a 50-entry hash-linked Stack Dump.
 """
 import argparse
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -21,6 +22,8 @@ import tempfile
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from qa.verify_ledger_inventory import inventory_rows, validate_inventory
 ALLOWED={"CYBRA_HUB_INTERVAL_SECONDS","CYBRA_HUB_FULL_QA_EVERY",
          "CYBRA_HUB_STATE_DIR","CYBRA_HUB_RUNNER","CYBRA_HUB_PANEL_PORT"}
 STATES={"passed","failed","unverified","skipped","active"}
@@ -95,11 +98,13 @@ def private_dir(folder):
     return folder
 
 
-def read_json(path,default):
+def read_json(path,default,max_bytes=131072):
     file=Path(path)
+    if file.is_symlink():
+        raise ValueError("Hub state file is invalid")
     if not file.exists():
         return default
-    if file.is_symlink() or not file.is_file() or file.stat().st_size>131072:
+    if not file.is_file() or file.stat().st_size>max_bytes:
         raise ValueError("Hub state file is invalid")
     return json.loads(file.read_text(encoding="utf-8"))
 
@@ -163,11 +168,30 @@ def append_history(state_dir,cycle,status,timestamp):
             "head_sha256":entry["sha256"],"anchor_sha256":history["anchor"]}
 
 
-def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
-    """No shell, no environment credential propagation, no captured personal data."""
+def child_environment():
+    """Keep desktop loader variables isolated. Pass only known Termux paths."""
     allowed={key:os.environ[key] for key in ("PATH","HOME","LANG","SYSTEMROOT","TEMP")
              if key in os.environ}
     allowed["PYTHONIOENCODING"]="utf-8"
+    prefix="/data/data/com.termux/files/usr"
+    if os.environ.get("PREFIX")==prefix and os.path.realpath(sys.executable).startswith(
+            os.path.realpath(prefix)+"/bin/"):
+        allowed["PREFIX"]=prefix
+        allowed["ANDROID_ROOT"]="/system"
+        allowed["ANDROID_DATA"]="/data"
+        allowed["LD_LIBRARY_PATH"]=prefix+"/lib"
+        if "TEMP" in allowed:
+            allowed["TMPDIR"]=allowed["TEMP"]
+        preload=os.environ.get("LD_PRELOAD")
+        if preload in (prefix+"/lib/libtermux-exec.so",
+                       prefix+"/lib/libtermux-exec-ld-preload.so"):
+            allowed["LD_PRELOAD"]=preload
+    return allowed
+
+
+def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
+    """No shell, no environment credential propagation, no captured personal data."""
+    allowed=child_environment()
     try:
         completed=runner(list(command),cwd=str(cwd),timeout=timeout,
                          env=allowed,stdout=subprocess.PIPE,
@@ -178,6 +202,52 @@ def run_command(command,cwd=ROOT,timeout=120,runner=subprocess.run):
         return {"status":"failed","exit_code":124}
     except OSError:
         return {"status":"failed","exit_code":127}
+
+
+def source_revision():
+    revision=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    if not re.fullmatch(r"[a-f0-9]{40}",revision):
+        raise ValueError("Hub source revision invalid")
+    return revision
+
+
+def run_mapped_base(runner):
+    integration=run_command(
+        [sys.executable,str(ROOT/"ledger/base/integrate_ledger_platforms.py")],
+        timeout=900,runner=runner)
+    # This is the original isolated repair-interface verifier, not an
+    # autonomous patch or a verified production recovery.
+    autofix=run_command(
+        [sys.executable,str(ROOT/"ledger/base/verify_autofix.py")],
+        timeout=900,runner=runner)
+    return {"status":"passed" if integration["status"]==autofix["status"]=="passed" else "failed",
+            "integration":integration,"autofix_fixture":autofix}
+
+
+def verify_qa_receipt(raw,revision):
+    """Validate exact canonical IDs, test bindings and recorded outcomes."""
+    from qa.ledger_coverage import COMPONENTS, DEPENDENCY_PATHS, MAPPING
+    if not isinstance(raw,dict) or raw.get("commit")!=revision:
+        raise ValueError("QA receipt revision mismatch")
+    mapping=raw["mapping"]
+    tests=raw["tests"]
+    totals=raw["totals"]
+    if not isinstance(mapping,list) or not isinstance(tests,dict) or not isinstance(totals,dict):
+        raise ValueError("QA receipt schema mismatch")
+    if validate_inventory(mapping):
+        raise ValueError("QA receipt canonical inventory mismatch")
+    expected={row["id"]:row["test"] for row in inventory_rows(MAPPING,COMPONENTS,DEPENDENCY_PATHS)}
+    if not all(row.get("test")==expected[row["id"]] and row.get("status")=="passed"
+               and tests.get(row["test"],{}).get("status")=="passed" for row in mapping):
+        raise ValueError("QA receipt missing mapped test evidence")
+    if not tests or not all(isinstance(test,dict) and test.get("status")=="passed"
+                            for test in tests.values()):
+        raise ValueError("QA receipt contains nonpassing tests")
+    expected_totals={"passed":len(tests),"failed":0,"skipped":0,"total":len(tests)}
+    if any(type(totals.get(key)) is not int or totals[key]!=value
+           for key,value in expected_totals.items()):
+        raise ValueError("QA receipt totals mismatch")
+    return len(tests),len(mapping)
 
 
 def _snapshot_status(config,cycle,runner):
@@ -195,7 +265,21 @@ def _snapshot_status(config,cycle,runner):
         # Never report the mapping as passed solely from a subprocess code.
         # QA is the only authority for 50/50 test coverage.
         quick["reference_count"]=50
-    qa_due=(cycle==1 or cycle%config["full_qa_every"]==0)
+    from modules.module_500_neuro.evo_cycle import classify_recovery, MAX_REPAIR_ATTEMPTS
+    revision=source_revision()
+    feedback=previous.get("parliament_feedback",{})
+    if not isinstance(feedback,dict):
+        raise ValueError("Invalid Parliament feedback")
+    failures=feedback.get("failures",0)
+    if type(failures) is not int or not 0<=failures<=MAX_REPAIR_ATTEMPTS+1:
+        raise ValueError("Invalid Parliament retry count")
+    changed=feedback.get("head_sha")!=revision
+    if changed:
+        failures=0
+    # One retry per scheduled tick. Regular monitoring survives exhaustion.
+    qa_due=(changed or 0<failures<=MAX_REPAIR_ATTEMPTS or
+            cycle%config["full_qa_every"]==0)
+    base_gate={"status":"skipped","commit":None}
     previous_qa=previous.get("full_ledger_qa",{})
     full={"status":"skipped","last_verified_cycle":previous_qa.get("last_verified_cycle"),
           "tests_passed":previous_qa.get("tests_passed"),
@@ -207,45 +291,77 @@ def _snapshot_status(config,cycle,runner):
             raise ValueError("Hub QA result must not be symlinked")
         if previous_report.exists():
             previous_report.unlink()
-        ran=run_command([sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
-                        timeout=900,runner=runner)
+        # Both lanes use isolated temporary databases and distinct evidence paths.
+        # The mapped integration script runs the real CLI, independent verifier,
+        # storage rehearsal and four-process contention gate in dependency order.
+        with ThreadPoolExecutor(max_workers=2) as lanes:
+            qa_job=lanes.submit(run_command,
+                [sys.executable,str(ROOT/"qa/ledger_coverage.py"),str(report_dir)],
+                timeout=900,runner=runner)
+            base_job=lanes.submit(run_mapped_base,runner)
+            ran=qa_job.result()
+            base_gate={**base_job.result(),"commit":revision}
         full={"status":ran["status"],"exit_code":ran["exit_code"],
               "last_verified_cycle":None,"tests_passed":None,
               "mapping_passed":None}
         try:
-            raw=read_json(report_dir/"results.json",{})
-            totals=raw.get("totals",{})
-            mapping=raw.get("mapping",[])
-            passed=sum(1 for row in mapping if row.get("status")=="passed")
-            if (ran["status"]=="passed" and totals.get("failed")==0 and
-                    totals.get("skipped")==0 and passed==50 and len(mapping)==50 and
-                    type(totals.get("passed")) is int and totals["passed"]>0):
-                full["last_verified_cycle"]=cycle
-                full["tests_passed"]=totals["passed"]
-                full["mapping_passed"]=passed
-            else:
-                full["status"]="failed"
+            # Full receipts contain every test and source URL; keep the small
+            # state-file limit separate from this bounded evidence document.
+            raw=read_json(report_dir/"results.json",{},max_bytes=8*1024*1024)
+            tests_passed,mapping_passed=verify_qa_receipt(raw,revision)
+            if ran["status"]!="passed" or source_revision()!=revision:
+                raise ValueError("QA execution or revision mismatch")
+            full["last_verified_cycle"]=cycle
+            full["tests_passed"]=tests_passed
+            full["mapping_passed"]=mapping_passed
         except (OSError,TypeError,ValueError,KeyError,AttributeError):
             full["status"]="failed"
-    if inventory["status"]!="passed" or (qa_due and full["status"]!="passed"):
+    if inventory["status"]!="passed" or (qa_due and (full["status"]!="passed" or base_gate["status"]!="passed")):
         ledger_state="failed"
     elif qa_due and full["last_verified_cycle"]==cycle:
         ledger_state="passed"
     else:
         ledger_state="unverified" # Quick check is NOT an entire ledger QA rerun.
+    failed_lanes=[]
+    if ledger_state=="failed":
+        for name,check in (("inventory",quick),("qa",full),
+                           ("integration",base_gate.get("integration",{})),
+                           ("autofix_fixture",base_gate.get("autofix_fixture",{}))):
+            if check.get("status")=="failed":
+                failed_lanes.append(name)
+        failures=min(failures+1,MAX_REPAIR_ATTEMPTS+1)
+    elif ledger_state=="passed":
+        failures=0
+    elif failures:
+        # Keep the unresolved failure visible across inventory-only ticks.
+        ledger_state="failed"
+        failed_lanes=feedback["failed_lanes"]
+    if not isinstance(failed_lanes,list) or any(
+            lane not in ("inventory","qa","integration","autofix_fixture")
+            for lane in failed_lanes):
+        raise ValueError("Invalid Parliament failure lanes")
+    category="none"
+    if failures:
+        category=classify_recovery([{"_task_id":"LEDGER-HUB","status":"failed",
+                                     "attempts":failures-1}])[0]["category"]
+    feedback={"head_sha":revision,"failures":failures,"category":category,
+              "failed_lanes":failed_lanes,"runtime_dispatch":False,
+              "retry_next_tick":0<failures<=MAX_REPAIR_ATTEMPTS,
+              "route":["GPT","PARLIAMENT","IT"] if failures else ["GPT"],
+              "production_ready":False,"financial_posting":False}
     moment=datetime.now(timezone.utc).isoformat()
     stack=append_history(state_dir,cycle,ledger_state,moment)
     return {
         "format":1,"source":"cybra-hub-local","generated_at":moment,
         "cycle":cycle,"cadence_seconds":config["interval"],
         "runner":config["runner"],"location":"self-hosted-local",
-        "inventory":quick,"full_ledger_qa":full,
-        "stack_dump":stack,
+        "inventory":quick,"full_ledger_qa":full,"mapped_base_gate":base_gate,
+        "stack_dump":stack,"parliament_feedback":feedback,
         "modules":[
             {"name":"CYBRA Hub","status":"active","detail":"Локальний контролер, без GitHub-hosted циклів"},
             {"name":"Ledger","status":ledger_state,
-             "detail":"Повний QA щогодини за типовими налаштуваннями; 50 сценаріїв мапінгу"},
-            {"name":"Smart Dump","status":"passed" if full["status"]=="passed" and qa_due else "unverified",
+             "detail":"Повний QA та незалежний базовий gate паралельно; 50 сценаріїв мапінгу"},
+            {"name":"Smart Dump","status":"passed" if ledger_state=="passed" and qa_due else "unverified",
              "detail":"Тестові сценарії Smart Dump включені до повного Ledger QA"},
             {"name":"Board HTTPS","status":"unverified",
              "detail":"Справжній підписаний експорт і серверні ключі потребують окремої перевірки"},

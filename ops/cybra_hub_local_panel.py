@@ -7,6 +7,7 @@ listener or browser-to-GitHub requirement. Use a separately secured tunnel
 for remote access; never bind this raw HTTP dashboard to 0.0.0.0.
 """
 import argparse
+from datetime import datetime, timezone
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -18,6 +19,15 @@ sys.path.insert(0,str(ROOT))
 from ops.cybra_hub_supervisor import load_config,private_dir,read_json
 
 ALLOWED_STATES={"passed","failed","unverified","skipped","active"}
+# Render only fixed labels. Even nested strings from a damaged local
+# receipt must never disclose a path, credential or arbitrary data.
+MODULE_DETAILS={
+    "CYBRA Hub":"Локальний контролер",
+    "Ledger":"Канонічні сценарії Ledger QA",
+    "Smart Dump":"Локальна перевірка Smart Dump",
+    "Board HTTPS":"Віддалена інтеграція потребує окремого підтвердження",
+    "PM2 / nohup":"Один локальний спосіб запуску",
+}
 
 
 def sanitized_status(data):
@@ -27,21 +37,32 @@ def sanitized_status(data):
         return None
     if not isinstance(data.get("generated_at"),str) or len(data["generated_at"])>48:
         return None
+    try:
+        stamp=datetime.fromisoformat(data["generated_at"])
+        if stamp.tzinfo is None:
+            return None
+        generated_at=stamp.astimezone(timezone.utc).isoformat()
+    except (ValueError,OverflowError):
+        return None
     raw=data.get("modules")
     if type(raw) is not list or len(raw)>30:
         return None
     modules=[]
+    seen=set()
     for row in raw:
         if (type(row) is not dict or
                 not isinstance(row.get("name"),str) or
                 not isinstance(row.get("detail"),str) or
                 row.get("status") not in ALLOWED_STATES or
-                not 0<len(row["name"])<=80 or len(row["detail"])>240):
+                row["name"] not in MODULE_DETAILS or row["name"] in seen or
+                len(row["detail"])>240):
             return None
+        seen.add(row["name"])
+        detail=MODULE_DETAILS[row["name"]]
         modules.append({"name":row["name"],"status":row["status"],
-                        "detail":row["detail"]})
+                        "detail":detail})
     return {"format":1,"source":"cybra-hub-local",
-            "cycle":data["cycle"],"generated_at":data["generated_at"],
+            "cycle":data["cycle"],"generated_at":generated_at,
             "modules":modules,"live_money":False,
             "server_identity_attestation":False}
 
@@ -91,7 +112,11 @@ def server_for_state(folder,port):
         def do_GET(self):
             allowed={f"127.0.0.1:{self.server.server_port}",
                      f"localhost:{self.server.server_port}"}
-            if self.headers.get("Host") not in allowed:
+            hosts=self.headers.get_all("Host",[])
+            origins=self.headers.get_all("Origin",[])
+            if (len(hosts)!=1 or hosts[0] not in allowed or
+                    len(origins)>1 or (origins and origins[0]!="http://"+hosts[0]) or
+                    self.headers.get("Sec-Fetch-Site")=="cross-site"):
                 self._send(403,b"Forbidden", "text/plain; charset=utf-8")
                 return
             if self.path not in ("/","/api/status"):
