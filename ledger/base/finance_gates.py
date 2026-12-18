@@ -27,6 +27,12 @@ def assert_sandbox_only(env=None):
             "live_gates": {key: "OPEN" for key in GATES}}
 
 def assert_live_allowed(operation=None):
-    # Only the trusted controller may decide readiness; never an env flag.
+    # Readiness prerequisite only; never a transaction permission.
     from finance_live_controller import require_live
     return require_live(operation)
+
+
+def authorize_live_transaction(operation, request_bytes, authorization, risk_approval):
+    """Mandatory future UAH transaction boundary; no network or fallback."""
+    from finance_transaction_guard import authorize
+    return authorize(operation, request_bytes, authorization, risk_approval)
