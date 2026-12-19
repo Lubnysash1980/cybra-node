@@ -5,6 +5,7 @@ Only verifies sandbox contract semantics; does NOT approve a fixture reserve
 with a negative balance or attest to any real bank/wallet settlement.
 """
 import argparse
+import hashlib
 from contextlib import closing
 import json
 import sqlite3
@@ -15,6 +16,7 @@ from pathlib import Path
 def verify(path):
     uri = Path(path).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("BEGIN")
         tables = {r[0] for r in db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"accounts", "entries", "events", "escrow_holds",
@@ -25,12 +27,19 @@ def verify(path):
             errors.append("SQLite integrity")
         if db.execute("PRAGMA foreign_key_check").fetchall():
             errors.append("foreign keys")
+        if db.execute("SELECT 1 FROM accounts a WHERE substr(a.account_id,1,7)='escrow:' "
+                      "AND NOT EXISTS (SELECT 1 FROM escrow_holds h "
+                      "WHERE h.escrow_account=a.account_id) LIMIT 1").fetchone():
+            errors.append("orphan escrow account")
         for event, count, amount in db.execute(
             "SELECT event_id,COUNT(*),SUM(amount_minor) FROM entries GROUP BY event_id"):
             if count != 2 or amount != 0:
                 errors.append("unbalanced ledger event: " + event)
         for (hold_id, payer, beneficiary, escrow, amount, currency, expiry, state) in db.execute(
             "SELECT * FROM escrow_holds"):
+            if (escrow != "escrow:" + hold_id or payer == beneficiary
+                    or payer.startswith("escrow:") or beneficiary.startswith("escrow:")):
+                errors.append("escrow parties: " + hold_id)
             account = db.execute("SELECT currency FROM accounts WHERE account_id=?",
                                  (escrow,)).fetchone()
             if not account or account[0] != currency:
@@ -50,12 +59,20 @@ def verify(path):
                 expected.add(state + ":" + hold_id)
             if found != expected:
                 errors.append("escrow event set: " + hold_id)
+            history = db.execute("SELECT event_id FROM entries WHERE account_id=?",
+                                 (escrow,)).fetchall()
+            if sorted(row[0] for row in history) != sorted(expected):
+                errors.append("unexpected escrow history: " + hold_id)
             for event_id, debit, credit in (
                 ("hold:" + hold_id, payer, escrow),
                 ("released:" + hold_id, escrow, beneficiary),
                 ("refunded:" + hold_id, escrow, payer)):
                 if event_id not in expected:
                     continue
+                payload = json.dumps([event_id, debit, credit, amount], separators=(",", ":"))
+                digest = db.execute("SELECT digest FROM events WHERE event_id=?", (event_id,)).fetchone()
+                if digest != (hashlib.sha256(payload.encode()).hexdigest(),):
+                    errors.append("escrow event digest: " + event_id)
                 legs = db.execute("SELECT account_id,amount_minor FROM entries "
                                   "WHERE event_id=? ORDER BY amount_minor",
                                   (event_id,)).fetchall()

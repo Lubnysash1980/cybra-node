@@ -84,8 +84,10 @@ def _move(db, event, debit, credit, amount):
     """Post two conserved ledger entries inside caller's current transaction."""
     if debit == credit or _account_currency(db, debit) != _account_currency(db, credit):
         raise ValueError("invalid accounts or currency mismatch")
-    if ledger_db.balance(db, debit) < amount:
+    current = ledger_db.balance(db, debit)
+    if type(current) is not int or current < amount:
         raise ValueError("insufficient ledger balance")
+    ledger_db.check_credit(db, credit, amount)
     payload = json.dumps([event, debit, credit, amount], separators=(",", ":"))
     digest = hashlib.sha256(payload.encode()).hexdigest()
     db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)", (event, digest))
@@ -99,6 +101,8 @@ def hold(db, hold_id, payer_id, beneficiary_id, amount_minor, expires_at, *, now
     """Reserve funds in a dedicated Ledger account, atomically with metadata."""
     _id(hold_id)
     _amount(amount_minor)
+    ledger_db.require_external_account(payer_id)
+    ledger_db.require_external_account(beneficiary_id)
     if type(expires_at) is not int:
         raise ValueError("integer expiry required")
     now = int(time.time()) if now is None else now
@@ -149,6 +153,23 @@ def _settle(db, hold_id, caller_id, *, destination, now=None):
         if destination == "beneficiary" and now >= expiry:
             raise ValueError("expired hold cannot be released")
         recipient = beneficiary if destination == "beneficiary" else payer
+        ledger_db.require_external_account(payer)
+        ledger_db.require_external_account(beneficiary)
+        _amount(amount)
+        if escrow_account != "escrow:" + hold_id or payer == beneficiary:
+            raise ValueError("invalid escrow parties")
+        funding = "hold:" + hold_id
+        payload = json.dumps([funding, payer, escrow_account, amount], separators=(",", ":"))
+        event = db.execute("SELECT digest FROM events WHERE event_id=?", (funding,)).fetchone()
+        if event != (hashlib.sha256(payload.encode()).hexdigest(),):
+            raise ValueError("missing or inconsistent escrow funding event")
+        legs = db.execute(
+            "SELECT entry_id,account_id,amount_minor,event_id FROM entries "
+            "WHERE event_id=? OR account_id=? ORDER BY amount_minor",
+            (funding, escrow_account)).fetchall()
+        if legs != [(funding + ":debit", payer, -amount, funding),
+                    (funding + ":credit", escrow_account, amount, funding)]:
+            raise ValueError("unexpected escrow history")
         _move(db, target_status + ":" + hold_id, escrow_account, recipient, amount)
         db.execute("UPDATE escrow_holds SET status=? WHERE hold_id=?", (target_status, hold_id))
         return target_status
@@ -175,6 +196,7 @@ def timeout_hold(db, hold_id, *, now=None):
 
 
 def mock_payment(db, payment_id, direction, account_id, amount_minor, currency):
+    ledger_db.require_external_account(account_id)
     _id(payment_id)
     _amount(amount_minor)
     _currency(currency)
@@ -227,6 +249,7 @@ def bank_webhook(db, payment_id, webhook_id, outcome):
 
 
 def qr_create(db, intent_id, account_id, amount_minor, currency):
+    ledger_db.require_external_account(account_id)
     _id(intent_id)
     _amount(amount_minor)
     _currency(currency)

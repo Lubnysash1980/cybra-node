@@ -894,3 +894,16 @@ source edits, financial posting or production promotion. GPT reads supplied
 evidence in an active session and sends a scoped plan back through Parliament.
 The local retry counter is per revision, separate from IT repair attempts.
 No canonical scenario IDs changed.
+
+## Offline escrow integrity and credit limits
+
+Task LEDGER-ESCROW-INTEGRITY extends ledger.core.01-.03, ledger.escrow.01-.08,
+ledger.bank.01-.02 and ledger.qr.01 without renumbering the 50 scenarios.
+The base API reserves escrow: accounts and hold:, released:, refunded: and
+bank: event IDs. Inspect pre-existing uses of these prefixes before rollout.
+No automatic migration. Contract settlement checks the original funding
+event, legs and escrow history under the writer lock. Transfers and contract
+moves reject credits beyond signed 64-bit range before posting either leg.
+The read-only contract verifier checks event digests and escrow history in
+one snapshot. Digests alone do not authenticate the database.
+Regression coverage lives in test_ledger_contracts.py. Offline SQLite only.

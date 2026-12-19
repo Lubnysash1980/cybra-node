@@ -47,6 +47,73 @@ class LedgerContractTests(unittest.TestCase):
         return service.hold(self.db, label, "payer", "beneficiary",
                             amount, 200, now=100)
 
+    def test_reserved_accounts_and_event_ids(self):
+        self.reserve()
+        before = list(self.db.iterdump())
+        actions = [
+            lambda: ledger_db.create_account(self.db, "escrow:next", "UAH"),
+            lambda: ledger_db.transfer(self.db, "out", "escrow:h1", "other", 1),
+            lambda: ledger_db.transfer(self.db, "in", "payer", "escrow:h1", 1),
+            lambda: service.hold(self.db, "h2", "escrow:h1", "other", 1, 200, now=100),
+            lambda: service.hold(self.db, "h3", "payer", "escrow:h1", 1, 200, now=100),
+            lambda: service.mock_payment(self.db, "m1", "inbound", "escrow:h1", 1, "UAH"),
+            lambda: service.qr_create(self.db, "q1", "escrow:h1", 1, "UAH"),
+        ]
+        for prefix in ("hold:", "released:", "refunded:", "bank:"):
+            actions.append(lambda p=prefix: ledger_db.transfer(
+                self.db, p+"next", "payer", "other", 1))
+        for n, action in enumerate(actions):
+            with self.subTest(case=n):
+                with self.assertRaises(ValueError):
+                    action()
+                self.assertFalse(self.db.in_transaction)
+                self.assertEqual(list(self.db.iterdump()), before)
+        self.assertEqual(service.release(self.db, "h1", "payer", now=150), "released")
+        self.check()
+
+    def test_unexpected_escrow_history_is_rejected_even_when_net_zero(self):
+        self.reserve()
+        with self.db:
+            for event, amount in (("extra1", 1), ("extra2", -1)):
+                self.db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)", (event, "fixture"))
+                self.db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id)"
+                                    " VALUES (?,?,?,?)", [(event+"a","escrow:h1",amount,event),
+                                                          (event+"b","payer",-amount,event)])
+        self.assertEqual(independent.verify(self.path)["status"], "failed")
+        with self.assertRaises(ValueError):
+            service.release(self.db, "h1", "payer", now=150)
+        self.assertEqual(ledger_db.balance(self.db, "escrow:h1"), 200)
+
+    def test_damaged_funding_blocks_settlement(self):
+        self.reserve()
+        with self.db:
+            self.db.execute("UPDATE events SET digest='damaged' WHERE event_id='hold:h1'")
+        self.assertEqual(independent.verify(self.path)["status"], "failed")
+        before = list(self.db.iterdump())
+        for settle in (service.release, service.refund):
+            with self.assertRaisesRegex(ValueError, "funding"):
+                settle(self.db, "h1", "payer", now=150)
+        self.assertEqual(list(self.db.iterdump()), before)
+
+    def test_credit_limit_atomic_for_transfer_and_release(self):
+        limit = 2**63 - 1
+        ledger_db.create_account(self.db, "reserve2", "UAH")
+        with self.db:
+            self.db.execute("INSERT INTO events(event_id,digest) VALUES ('big','fixture')")
+            self.db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id)"
+                                " VALUES (?,?,?,'big')", [("big-d","reserve2",1-limit),
+                                                           ("big-c","beneficiary",limit-1)])
+        self.reserve()
+        self.assertEqual(ledger_db.transfer(self.db,"last","payer","beneficiary",1),"applied")
+        self.assertEqual(ledger_db.transfer(self.db,"last","payer","beneficiary",1),"already_applied")
+        before = list(self.db.iterdump())
+        with self.assertRaises(ValueError):
+            ledger_db.transfer(self.db,"overflow","payer","beneficiary",1)
+        with self.assertRaises(ValueError):
+            service.release(self.db,"h1","payer",now=150)
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.assertEqual(service.refund(self.db,"h1","payer"),"refunded")
+
     # Canonical escrow.01
     def test_hold(self):
         self.assertEqual(self.reserve(), "held")
