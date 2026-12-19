@@ -189,17 +189,28 @@ class MonobankProvider:
             if not isinstance(data.get("list"),list):
                 raise ProviderError("invalid statement")
             for item in data["list"]:
-                key=identifier(item["invoiceId"])
-                if item["ccy"]!=980 or item["status"] not in STATES:
-                    raise ProviderError("unexpected statement currency/status")
-                # Do not collapse partial refunds, fees or conflicting snapshots.
-                date=datetime.fromisoformat(item["date"].replace("Z","+00:00"))
-                if date.tzinfo is None:
-                    raise ProviderError("statement timestamp missing timezone")
-                row={"provider_id":key,"reference":item.get("reference"),"amount_minor":amount(item["amount"]),
-                     "status":item["status"],"currency":"UAH","timestamp":int(date.timestamp()),
-                     "profit_amount_minor":item.get("profitAmount"),
-                     "requires_manual_reconciliation":bool(item.get("cancelList")) or item.get("profitAmount")!=item["amount"]}
+                try:
+                    if not isinstance(item,dict):
+                        raise ValueError()
+                    key=identifier(item["invoiceId"])
+                    if type(item["ccy"]) is not int or item["ccy"]!=980 or item["status"] not in STATES:
+                        raise ValueError()
+                    date=datetime.fromisoformat(item["date"].replace("Z","+00:00"))
+                    if date.tzinfo is None:
+                        raise ValueError()
+                    reference=item.get("reference")
+                    if reference is not None:
+                        identifier(reference)
+                    gross=amount(item["amount"])
+                    profit=item.get("profitAmount")
+                    if profit is not None and (type(profit) is not int or not 0<=profit<=9223372036854775807):
+                        raise ValueError()
+                    row={"provider_id":key,"reference":reference,"amount_minor":gross,
+                         "status":item["status"],"currency":"UAH","timestamp":int(date.timestamp()),
+                         "profit_amount_minor":profit,
+                         "requires_manual_reconciliation":bool(item.get("cancelList")) or profit!=gross}
+                except (ValueError,KeyError,TypeError,AttributeError,OverflowError,OSError):
+                    raise ProviderError("invalid statement row") from None
                 if key in rows and rows[key]!=row:
                     raise ProviderError("conflicting duplicate invoice")
                 rows[key]=row
