@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SUITES = {
+    "Incoming holds": ("qa", "test_incoming_hold_fixture.py"),
     "SQLite base": ("ledger/base", "test_ledger_db.py"),
     "Ledger contracts": ("ledger/base", "test_ledger_contracts.py"),
     "Ledger contracts CLI": ("ledger/base", "test_ledger_contracts_cli.py"),
