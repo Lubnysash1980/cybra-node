@@ -933,3 +933,6 @@ First startup now checks the empty schema separately from repeated startup
 with saved data. Require 50 distinct canonical test bindings. Missing,
 duplicate or skipped evidence fails QA. See qa/verify_ledger_inventory.py,
 qa/ledger_coverage.py and qa/test_ledger_mapping_contract.py.
+The HUB requires the explicit QA verdict, empty inventory errors, distinct
+binding count and coverage summary to match the per-scenario evidence.
+Regenerate legacy receipts with this revision before using its supervisor.
