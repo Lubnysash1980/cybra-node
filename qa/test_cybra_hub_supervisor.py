@@ -65,12 +65,22 @@ class HubLocalRuntimeTests(unittest.TestCase):
             if self.wrong_binding:
                 mapping[0]["test"]="fixture.extra.0"
             receipt={"totals":totals,"mapping":mapping,"tests":tests,
+                     "qa_passed":not self.fail_qa, "inventory_errors":[],
+                     "distinct_mapped_tests":len(mapping), "mapping_coverage":{"passed":len(mapping)},
                      "commit":"0"*40 if self.wrong_commit else hub.source_revision()}
             if self.large_receipt:
                 receipt["fixture_padding"]="x"*200000
             (folder/"results.json").write_text(json.dumps(receipt))
             return SimpleNamespace(returncode=1 if self.fail_qa else 0)
         raise AssertionError("Unapproved local test command")
+
+    def test_contradictory_inventory_verdict_is_blocked(self):
+        hub.one_cycle(self.config, self.fake_run)
+        receipt = json.loads((self.state/"qa-results"/"results.json").read_text())
+        for change in ({"qa_passed":False}, {"qa_passed":1}, {"inventory_errors":["duplicate"]},
+                       {"distinct_mapped_tests":49}, {"mapping_coverage":{"passed":49}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                hub.verify_qa_receipt(dict(receipt, **change), receipt["commit"])
 
     def test_feedback_rechecks_full_gate_after_fixture_failure(self):
         self.fail_autofix=True

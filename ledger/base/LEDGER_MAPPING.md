@@ -894,3 +894,45 @@ source edits, financial posting or production promotion. GPT reads supplied
 evidence in an active session and sends a scoped plan back through Parliament.
 The local retry counter is per revision, separate from IT repair attempts.
 No canonical scenario IDs changed.
+
+## Offline escrow integrity and credit limits
+
+Task LEDGER-ESCROW-INTEGRITY extends ledger.core.01-.03, ledger.escrow.01-.08,
+ledger.bank.01-.02 and ledger.qr.01 without renumbering the 50 scenarios.
+The base API reserves escrow: accounts and hold:, released:, refunded: and
+bank: event IDs. Inspect pre-existing uses of these prefixes before rollout.
+No automatic migration. Contract settlement checks the original funding
+event, legs and escrow history under the writer lock. Transfers and contract
+moves reject credits beyond signed 64-bit range before posting either leg.
+The read-only contract verifier checks event digests and escrow history in
+one snapshot. Digests alone do not authenticate the database.
+Regression coverage lives in test_ledger_contracts.py. Offline SQLite only.
+
+## LEDGER-QR-RECONCILIATION — offline regression coverage
+
+- ledger.qr.01-.05: ledger_contracts.py validates the canonical v1 payload
+  against the stored intent and account on scan, link, retry and webhook.
+  Noncanonical JSON (including duplicate keys or boolean amounts) is rejected.
+- ledger.bank.03-.06: verify payment status, webhook presence and exact inbound
+  linkage within one snapshot. No settlement, financial dispatch or schema change.
+- ledger.dump.02-.03: verify_ledger_contracts.py rejects inconsistent QR data
+  before publication, even when a new backup hash matches. Test evidence:
+  test_ledger_contracts.py and test_ledger_recovery.py. All original IDs retained.
+
+## LEDGER-JOURNAL — ledger.core.04-.08
+
+modules/cybra_ledger/journal.py validates the locked file before append.
+JSONL must end with a newline. Invalid tails, duplicate fields, nonfinite
+amounts and reserved credential keys at any depth are rejected. Preserve
+damaged files for review rather than truncating them. Regression evidence:
+modules/cybra_ledger/test_journal_regressions.py.
+
+## LEDGER-INVENTORY — ledger.mapping.04-.06 and ledger.init.01-.02
+
+First startup now checks the empty schema separately from repeated startup
+with saved data. Require 50 distinct canonical test bindings. Missing,
+duplicate or skipped evidence fails QA. See qa/verify_ledger_inventory.py,
+qa/ledger_coverage.py and qa/test_ledger_mapping_contract.py.
+The HUB requires the explicit QA verdict, empty inventory errors, distinct
+binding count and coverage summary to match the per-scenario evidence.
+Regenerate legacy receipts with this revision before using its supervisor.

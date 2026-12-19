@@ -52,3 +52,32 @@ class JournalRegressionTests(unittest.TestCase):
         record = self.ledger.append("synthetic", {"amount": 50})
         self.assertEqual(record["id"], 1)
         self.assertEqual(self.ledger.verify(), [record])
+
+    def test_unterminated_tail_blocks_append_without_mutation(self):
+        self.ledger.append("fixture", {"value": 1})
+        original = self.path.read_bytes().rstrip(b"\r\n")
+        self.path.write_bytes(original)
+        with self.assertRaises(ValueError):
+            self.ledger.append("fixture", {"value": 2})
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_duplicate_json_field_rejected(self):
+        self.ledger.append("fixture", {"value": 1})
+        original = self.path.read_bytes().replace(b'"value":1', b'"value":2,"value":1')
+        self.path.write_bytes(original)
+        with self.assertRaises(ValueError):
+            self.ledger.verify()
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_nested_sensitive_fields_and_nonfinite_numbers(self):
+        for data in ({"nested": [{"PassWord": "fixture"}]}, {"x": float("nan")},
+                     {"x": float("inf")}, {1: "ambiguous"}):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                self.ledger.append("fixture", data)
+        self.assertFalse(self.path.exists())
+
+    def test_append_detaches_mutable_input(self):
+        data = {"nested": [{"value": 1}]}
+        record = self.ledger.append("fixture", data)
+        data["nested"][0]["value"] = 2
+        self.assertEqual(self.ledger.verify(), [record])

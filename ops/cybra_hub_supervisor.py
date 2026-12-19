@@ -236,6 +236,11 @@ def verify_qa_receipt(raw,revision):
         raise ValueError("QA receipt schema mismatch")
     if validate_inventory(mapping):
         raise ValueError("QA receipt canonical inventory mismatch")
+    if (raw.get("qa_passed") is not True or raw.get("inventory_errors") != []
+            or type(raw.get("distinct_mapped_tests")) is not int
+            or raw["distinct_mapped_tests"] != len(mapping)
+            or raw.get("mapping_coverage") != {"passed": len(mapping)}):
+        raise ValueError("QA receipt inventory verdict mismatch")
     expected={row["id"]:row["test"] for row in inventory_rows(MAPPING,COMPONENTS,DEPENDENCY_PATHS)}
     if not all(row.get("test")==expected[row["id"]] and row.get("status")=="passed"
                and tests.get(row["test"],{}).get("status")=="passed" for row in mapping):

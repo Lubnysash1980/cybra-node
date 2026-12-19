@@ -69,6 +69,27 @@ class MappingContractTests(unittest.TestCase):
             (root / "verify.py").write_text("ok")
             self.assertEqual(validate_references(dict(row, dependencies=["verify.py"]), root), [])
 
+    def test_no_shared_or_missing_test_bindings(self):
+        from qa.ledger_coverage import MAPPING, COMPONENTS, DEPENDENCY_PATHS
+        from qa.verify_ledger_inventory import inventory_rows, validate_inventory
+        rows = inventory_rows(MAPPING, COMPONENTS, DEPENDENCY_PATHS)
+        self.assertEqual(len({row["test"] for row in rows}), 50)
+        for value in (rows[0]["test"], "", None, []):
+            with self.subTest(value=value):
+                self.assertTrue(validate_inventory([*rows[:-1], dict(rows[-1], test=value)]))
+
+    def test_skip_and_duplicate_result_cannot_pass(self):
+        from qa.ledger_coverage import suite_complete
+        result = unittest.TestResult()
+        result.testsRun = 1
+        result.records = {"example": {"status":"passed"}}
+        self.assertTrue(suite_complete(result))
+        result.addSkip(self, "offline")
+        self.assertFalse(suite_complete(result))
+        result.skipped.clear()
+        result.testsRun = 2
+        self.assertFalse(suite_complete(result))
+
     def test_canonical_inventory_completeness(self):
         from qa.ledger_coverage import MAPPING, COMPONENTS, DEPENDENCY_PATHS
         from qa.verify_ledger_inventory import inventory_rows, validate_inventory
