@@ -56,3 +56,39 @@ class IncomingTest(unittest.TestCase):
         self.receive()
         with self.assertRaises(ValueError):
             self.book.assign(*self.key, self.key[0])
+
+    def test_parallel_delivery(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: self.receive(), range(12)))
+        self.assertEqual(sum(results), 1)
+        self.assertEqual(self.book.read(*self.key)['amount_minor'], 1234)
+
+    def test_conflicting_origin_or_currency(self):
+        self.receive()
+        for bank, currency in [('TEST-bank2', 'EUR'), ('TEST-bank1', 'USD')]:
+            with self.assertRaises(ValueError):
+                self.book.receive(*self.key, bank, 1234, currency, confirmed=True)
+        self.assertEqual(self.book.read(*self.key)['currency'], 'EUR')
+
+    def test_scope_and_no_cross_assignment(self):
+        self.receive()
+        self.book.receive('TEST-in2', 'TEST-1', 'TEST-bank1', 1234, 'EUR', confirmed=True)
+        self.book.assign(*self.key, 'TEST-out')
+        self.assertIsNone(self.book.read('TEST-in2', 'TEST-1')['destination'])
+
+    def test_race_to_assign(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.receive()
+
+        def assign(dest):
+            try:
+                self.book.assign(*self.key, dest)
+                return dest
+            except ValueError:
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            winners = list(filter(None, pool.map(assign, ['TEST-out1', 'TEST-out2'])))
+        self.assertEqual(len(winners), 1)
+        row = self.book.read(*self.key)
+        self.assertEqual((row['destination'], row['state']), (winners[0], 'HELD'))
