@@ -126,6 +126,18 @@ class MonoTests(unittest.TestCase):
         with self.assertRaises(ProviderError):
             self.p.statement(0,1)
 
+    def test_statement_rejects_malformed_rows(self):
+        valid={"invoiceId":"invoice1","amount":100,"profitAmount":100,"ccy":980,
+               "status":"success","date":"2026-12-17T12:00:00Z"}
+        cases=[None, {}, dict(valid,ccy=980.0), dict(valid,date="bad"),
+               dict(valid,amount=True), dict(valid,profitAmount=True),
+               dict(valid,reference=[])]
+        for row in cases:
+            with self.subTest(row=row):
+                with patch.object(self.p,"_req",return_value={"list":[row]}):
+                    with self.assertRaises(ProviderError):
+                        self.p.statement(0,1)
+
     def test_webhook_signature(self):
         body=b'{"invoiceId":"invoice1","status":"success"}'
         sig=base64.b64encode(self.key.sign(body,ec.ECDSA(hashes.SHA256()))).decode()
