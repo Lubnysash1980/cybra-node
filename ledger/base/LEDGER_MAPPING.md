@@ -926,3 +926,10 @@ JSONL must end with a newline. Invalid tails, duplicate fields, nonfinite
 amounts and reserved credential keys at any depth are rejected. Preserve
 damaged files for review rather than truncating them. Regression evidence:
 modules/cybra_ledger/test_journal_regressions.py.
+
+## LEDGER-INVENTORY — ledger.mapping.04-.06 and ledger.init.01-.02
+
+First startup now checks the empty schema separately from repeated startup
+with saved data. Require 50 distinct canonical test bindings. Missing,
+duplicate or skipped evidence fails QA. See qa/verify_ledger_inventory.py,
+qa/ledger_coverage.py and qa/test_ledger_mapping_contract.py.

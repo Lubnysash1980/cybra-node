@@ -46,7 +46,7 @@ MAPPING = {
         "INIT reference required": "test_ledger_mapping_contract.MappingContractTests.test_missing_init",
     },
     "INIT / Auto INIT": {
-        "First startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
+        "First startup": "test_ledger_db.LedgerInitTests.test_first_start_creates_verified_empty_schema",
         "Repeat startup": "test_ledger_db.LedgerInitTests.test_first_and_repeat_start_preserves_data",
         "Partial state": "test_ledger_db.LedgerInitTests.test_partial_schema_rejected_without_modification",
         "Dependency order": "test_ledger_db.LedgerInitTests.test_dependency_order", "Missing config": "test_ledger_db.LedgerInitTests.test_missing_config", "Rollback": "test_ledger_db.LedgerInitTests.test_init_rollback",
@@ -170,6 +170,12 @@ class Results(unittest.TextTestResult):
             }
 
 
+def suite_complete(result):
+    return (result.testsRun > 0 and result.wasSuccessful()
+            and not result.skipped and not result.expectedFailures
+            and len(result.records) == result.testsRun)
+
+
 def main(output):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     run_id = os.getenv("GITHUB_RUN_ID")
@@ -192,7 +198,9 @@ def main(output):
             result = unittest.TextTestRunner(resultclass=Results, verbosity=2).run(tests)
         finally:
             sys.path.remove(path)
-        successful &= result.wasSuccessful() and result.testsRun > 0
+        successful &= suite_complete(result)
+        if report["tests"].keys() & result.records.keys():
+            successful = False
         for test_id, record in result.records.items():
             module = test_id.split(".", 1)[0]
             test_path = f"{directory}/{module}.py"
@@ -323,6 +331,13 @@ def main(output):
         row["cold_encrypted_snapshot_status"] = report["ledger_encrypted_cold_storage"]["status"]
     coverage = Counter(row["status"] for row in report["mapping"])
     report["mapping_coverage"] = dict(coverage)
+    from qa.verify_ledger_inventory import validate_inventory
+    inventory_errors = validate_inventory(report["mapping"])
+    unique_tests = len({row["test"] for row in report["mapping"] if row["test"]})
+    report["inventory_errors"] = inventory_errors
+    report["distinct_mapped_tests"] = unique_tests
+    accepted = successful and not inventory_errors and coverage["passed"] == len(report["mapping"])
+    report["qa_passed"] = accepted
     output.mkdir(parents=True, exist_ok=True)
     (output / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
@@ -331,6 +346,8 @@ def main(output):
         f"Time: {report['time']}", f"Run: {run_url or 'local'}", "",
         f"Tests: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped.",
         f"Mapping: {coverage['passed']}/{len(report['mapping'])} passed, {coverage['missing']} missing.",
+        f"Distinct mapped tests: {unique_tests}. QA: {'PASS' if accepted else 'FAIL'}.",
+        *[f"Inventory error: {error}" for error in inventory_errors],
         "", "| ID | Component | Scenario | Component code | Dependencies | Test | Run | Status | Blocker |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -352,7 +369,7 @@ def main(output):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(summary)
     print(summary)
-    return 0 if successful and coverage["passed"] == len(report["mapping"]) else 1
+    return 0 if accepted else 1
 
 
 if __name__ == "__main__":

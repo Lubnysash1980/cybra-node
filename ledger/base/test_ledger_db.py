@@ -103,6 +103,16 @@ class LedgerInitTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.path = Path(self.tmp.name) / "init.sqlite3"
 
+    def test_first_start_creates_verified_empty_schema(self):
+        self.assertFalse(self.path.exists())
+        with closing(ledger.connect(self.path)) as db:
+            ledger.initialize(db)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+            for table in ("accounts", "events", "entries"):
+                self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
+        self.assertEqual(verifier.verify(self.path)["status"], "verified")
+
     def test_first_and_repeat_start_preserves_data(self):
         with closing(ledger.connect(self.path)) as db:
             ledger.initialize(db)
