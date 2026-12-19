@@ -92,3 +92,35 @@ class IncomingTest(unittest.TestCase):
         self.assertEqual(len(winners), 1)
         row = self.book.read(*self.key)
         self.assertEqual((row['destination'], row['state']), (winners[0], 'HELD'))
+
+    def preview(self, *providers):
+        from ledger.base.incoming_hold_fixture import compare_quotes
+        return compare_quotes(self.book, *self.key, "USD", providers, now=100)
+
+    def test_compare_after_fees_without_release(self):
+        self.receive()
+        before = self.book.read(*self.key)
+        offers = self.preview(Offer("TEST-A", fee=20), Offer("TEST-B", fee=2))
+        self.assertEqual([x["net"] for x in offers], [1355, 1337])
+        self.assertEqual(offers[0]["provider"], "TEST-B")
+        self.assertEqual(before, self.book.read(*self.key))
+
+    def test_invalid_quotes(self):
+        self.receive()
+        for bad in [dict(expiry=100), dict(den=0), dict(fee=-1), dict(num=True),
+                    dict(target="EUR"), dict(amount=1000), dict(fee=2000)]:
+            with self.assertRaises(ValueError):
+                self.preview(Offer("TEST-A", **bad))
+        with self.assertRaises(ValueError):
+            self.preview(Offer("TEST-A"), Offer("TEST-A"))
+
+
+class Offer:
+    def __init__(self, name, **changes):
+        self.name, self.changes = name, changes
+
+    def preview(self, source, target, amount):
+        quote = dict(source=source, target=target, amount=amount,
+                     num=11, den=10, fee=0, expiry=101)
+        quote.update(self.changes)
+        return quote
