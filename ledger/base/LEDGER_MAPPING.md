@@ -880,3 +880,13 @@ it explicitly skips only when Python lacks os.link. The strict HUB QA receipt
 still rejects any skipped test. No change to the 50 canonical IDs, no live
 funds, no production Golden promotion. Board PR #50 authorization and actual
 record reconciliation remain open. Verify exact-head suites before merge.
+
+
+### AF-FINANCE-G5-STATEMENT-VALIDATION — 2026-12-20
+
+Existing scope: ledger.bank.01-.06 (sandbox) and G5 normalized statement/reconciliation; no change to the 50 canonical IDs. Source PR #72 base candidate `0b6f95138fc1d7e01ebd607a5fd0f33958b65b6b`; independent PM2 report for PR #71 head `29caed5fb261cd43f08ba7475d843b9cb7bd63e7` is a separate revision, not evidence for this change.
+
+- Defect: malformed mock statement rows could leak parsing exceptions or accept float currency, boolean profit and non-string reference. New regression reproduced 3 failed and 4 error subcases against unchanged source.
+- Repair: `ledger/base/finance_monobank.py` validates row shape, exact integer currency/minor units, reference, timestamp and optional profit, returning sanitized ProviderError; adjacent regression in `qa/test_finance_monobank.py`. No production transport or posting, no retries enabled.
+- Local isolated run on fetched PR72 source plus patch: `FINANCE_UAH_LIVE=false FINANCE_BSC_LIVE=false python -B -m unittest discover -s qa -p 'test_finance*.py' -v` — 27 passed, 0 failed/errors. Python dependencies httpx 0.28.1 and cryptography 50.0.0 (not pinned CI environment). Prior baseline 26 passed. This manual source repair is not an autonomous NEURO or Binary Fix invocation.
+- PM2-only follow-up: existing authorized Path B runner, exact revision, full canonical 50 and independent gate/repair fixture checks; return private authenticated receipt. No GitHub Actions dispatch (quota exhausted), no new runner, no changes to active HUB. Hosted CI and independent IT/QA/Safety/OPS review remain mandatory before promotion; production G1–G8 open, financial_posting=false, production_ready=false.
