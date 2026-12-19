@@ -918,3 +918,11 @@ Regression coverage lives in test_ledger_contracts.py. Offline SQLite only.
 - ledger.dump.02-.03: verify_ledger_contracts.py rejects inconsistent QR data
   before publication, even when a new backup hash matches. Test evidence:
   test_ledger_contracts.py and test_ledger_recovery.py. All original IDs retained.
+
+## LEDGER-JOURNAL — ledger.core.04-.08
+
+modules/cybra_ledger/journal.py validates the locked file before append.
+JSONL must end with a newline. Invalid tails, duplicate fields, nonfinite
+amounts and reserved credential keys at any depth are rejected. Preserve
+damaged files for review rather than truncating them. Regression evidence:
+modules/cybra_ledger/test_journal_regressions.py.
