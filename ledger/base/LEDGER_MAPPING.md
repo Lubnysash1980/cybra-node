@@ -758,3 +758,25 @@ a real authenticated account with provisioned owner-controlled key/token
 must still be run and reviewed. Likewise this is not bank settlement,
 Golden production Smart Dump recovery, custody, NFC or a grant to
 autonomous code modification.
+
+
+## Proposed security and real-payment acceptance extension (2026-12-19)
+
+Status: PROPOSED / NOT_RUN. Preserve all 50 canonical scenario IDs and existing gates G1–G8. These adjacent checks do not count as canonical passes or replace the finance gate. Owner request: finish Ledger, assess vulnerabilities, integrate real payment mechanism and Board. Parliament P09/P01/P12 scope; P02 implementation, P10 finance, P04 safety, P11 independent QA, P03 OPS, P07 hash. Runner: existing isolated HUB offline profile only; no remote dispatch.
+
+| Proposed check | Acceptance evidence |
+|---|---|
+| SEC-01 authorization | Bind authenticated principal and explicit transaction authorization to debit account, amount, currency, recipient and expiry; reject cross-account and stale requests. Local CLI is not a public payment API. |
+| SEC-02 journal integrity | Recompute event digest from canonical debit/credit entries; reject missing events, orphan entries, mismatched currencies, unexpected entry IDs and tampering. Independent verifier must agree. |
+| SEC-03 concurrency | Concurrent duplicate and conflicting event IDs, insufficient funds, integer overflow and crash rollback; no double debit. |
+| PAY-01 provider boundary | Select licensed provider and documented API with owner approval; sandbox adapter first; isolate credentials; no mock fallback in live mode. |
+| PAY-02 payment lifecycle | Durable intent, provider reference, pending/confirmed/failed/unknown/reversed states; timeout is unknown, not success; retries use stable idempotency keys. |
+| PAY-03 callback integrity | Verify provider-specific signature, timestamp/replay controls, merchant/account, currency, amount and reference; independently query provider before settlement; duplicate/out-of-order events tested. |
+| PAY-04 reconciliation | Match provider settlement statements to immutable double-entry journal; fees, refunds and chargebacks use separate compensating entries; mismatch blocks release. |
+| PAY-05 escrow | Use legally supported provider hold/capture/refund flow; local ledger hold alone is not custody. Require explicit authorization and verified release conditions. |
+| PAY-06 Board | Bind order/listing ID to payment intent; UI shows pending until verified settlement; preserve account isolation and cross-channel reconciliation. |
+| SEC-04 recovery | Restore isolated Smart Dump; verify hashes, journal, provider reconciliation and replay protection before any resumption; never overwrite live state. |
+
+Static review of ledger/base/ledger_db.py (blob c606f21c12b6bd322e112067b3efe667bb8ed4bd): audit checks balanced pairs and events without entries, but does not explicitly reject entries without events, recompute event digests or compare account currencies per event. transfer accepts account IDs without an authenticated principal at this local boundary. These are code-review findings, not demonstrated exploits or claims about deployed API authorization.
+
+Acceptance: implement and independently test exact head; run all 50 original scenarios plus adjacent checks, preserve mapping and report PASS/FAIL/SKIP/BLOCKED separately. NEURO diagnoses failures; Fix Binary proposes isolated repair; repeat QA and HASH; Builder records candidate only. Require IT/QA/Safety/OPS receipts and finance gates. Provider selection, jurisdiction, merchant account, credentials provisioning, independent production evidence and separate transaction authorization remain prerequisites. production_ready=false; financial_posting=false. No live payment, deployment or promotion authorized by this proposal.
