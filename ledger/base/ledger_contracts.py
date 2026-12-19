@@ -221,6 +221,7 @@ def mock_payment(db, payment_id, direction, account_id, amount_minor, currency):
 
 def bank_webhook(db, payment_id, webhook_id, outcome):
     """Sandbox-only idempotent confirmation; never moves actual ledger money."""
+    _id(payment_id)
     _id(webhook_id)
     if outcome not in ("confirmed", "rejected"):
         raise ValueError("invalid webhook outcome")
@@ -231,6 +232,10 @@ def bank_webhook(db, payment_id, webhook_id, outcome):
         if row is None:
             raise ValueError("unknown mock payment")
         status, old_webhook = row
+        linked = db.execute("SELECT intent_id FROM qr_intents WHERE payment_id=?",
+                            (payment_id,)).fetchone()
+        if linked:
+            qr_scan(db, linked[0])
         if status != "pending":
             if (status, old_webhook) == (outcome, webhook_id):
                 return "already_" + status
@@ -248,14 +253,18 @@ def bank_webhook(db, payment_id, webhook_id, outcome):
     return _run(db, action)
 
 
-def qr_create(db, intent_id, account_id, amount_minor, currency):
+def _qr_payload(intent_id, account_id, amount_minor, currency):
     ledger_db.require_external_account(account_id)
     _id(intent_id)
     _amount(amount_minor)
     _currency(currency)
-    payload = json.dumps({"version": 1, "intent_id": intent_id,
-                          "account_id": account_id, "amount_minor": amount_minor,
-                          "currency": currency}, sort_keys=True, separators=(",", ":"))
+    return json.dumps({"version": 1, "intent_id": intent_id, "account_id": account_id,
+                       "amount_minor": amount_minor, "currency": currency},
+                      sort_keys=True, separators=(",", ":"))
+
+
+def qr_create(db, intent_id, account_id, amount_minor, currency):
+    payload = _qr_payload(intent_id, account_id, amount_minor, currency)
 
     def action():
         if _account_currency(db, account_id) != currency:
@@ -265,7 +274,7 @@ def qr_create(db, intent_id, account_id, amount_minor, currency):
         if existing:
             if existing[0] != payload:
                 raise ValueError("conflicting QR intent")
-            return json.loads(existing[0])
+            return qr_scan(db, intent_id)["payload"]
         db.execute("INSERT INTO qr_intents(intent_id,account_id,amount_minor,currency,payload,status)"
                    " VALUES (?,?,?,?,?,'pending')",
                    (intent_id, account_id, amount_minor, currency, payload))
@@ -273,28 +282,55 @@ def qr_create(db, intent_id, account_id, amount_minor, currency):
     return _run(db, action)
 
 
+_QR_ROWS = """
+    SELECT q.intent_id,q.account_id,q.amount_minor,q.currency,q.payload,q.status,
+           q.payment_id,a.currency,p.direction,p.account_id,p.amount_minor,
+           p.currency,p.status,p.webhook_id
+    FROM qr_intents q LEFT JOIN accounts a ON q.account_id=a.account_id
+    LEFT JOIN bank_mock_payments p ON q.payment_id=p.payment_id
+"""
+
+
+def _checked_qr(row):
+    intent, account, amount, currency, payload, status, payment, actual = row[:8]
+    if actual != currency or payload != _qr_payload(intent, account, amount, currency):
+        raise ValueError("QR payload or account mismatch")
+    if payment is None:
+        if status != "pending":
+            raise ValueError("QR confirmation without payment")
+    else:
+        _id(payment)
+        if (status not in ("pending", "confirmed") or
+                row[8:13] != ("inbound", account, amount, currency, status) or
+                (row[13] is None) != (status == "pending")):
+            raise ValueError("QR payment mismatch")
+        if status == "confirmed":
+            _id(row[13])
+    return {"payload": json.loads(payload), "status": status}
+
+
 def qr_scan(db, intent_id):
     """Repeated scans are read-only and return identical canonical payload."""
-    row = db.execute("SELECT payload,status FROM qr_intents WHERE intent_id=?",
-                     (intent_id,)).fetchone()
+    row = db.execute(_QR_ROWS + " WHERE q.intent_id=?", (_id(intent_id),)).fetchone()
     if not row:
         raise ValueError("unknown QR intent")
-    return {"payload": json.loads(row[0]), "status": row[1]}
+    return _checked_qr(row)
 
 
 def qr_link_payment(db, intent_id, payment_id):
+    _id(payment_id)
     def action():
-        qr = db.execute("SELECT account_id,amount_minor,currency,status,payment_id "
-                        "FROM qr_intents WHERE intent_id=?", (intent_id,)).fetchone()
-        payment = db.execute("SELECT direction,account_id,amount_minor,currency,status "
+        qr = db.execute(_QR_ROWS + " WHERE q.intent_id=?", (_id(intent_id),)).fetchone()
+        payment = db.execute("SELECT direction,account_id,amount_minor,currency,status,webhook_id "
                              "FROM bank_mock_payments WHERE payment_id=?", (payment_id,)).fetchone()
         if qr is None or payment is None:
             raise ValueError("QR and mock payment must exist")
-        if qr[4] == payment_id:
+        _checked_qr(qr)
+        if qr[6] == payment_id:
             return "already_linked"
-        if qr[3] != "pending" or qr[4] is not None:
+        if qr[5] != "pending" or qr[6] is not None:
             raise ValueError("QR intent already used")
-        if payment != ("inbound", qr[0], qr[1], qr[2], "pending"):
+        if payment != ("inbound", qr[1], qr[2], qr[3], "pending", None):
             raise ValueError("QR mock payment mismatch")
         db.execute("UPDATE qr_intents SET payment_id=? WHERE intent_id=?",
                    (payment_id, intent_id))
@@ -303,17 +339,22 @@ def qr_link_payment(db, intent_id, payment_id):
 
 
 def reconcile_bank(db):
-    mismatches = db.execute(
-        """SELECT p.payment_id FROM bank_mock_payments p
-           LEFT JOIN accounts a ON a.account_id=p.account_id
-           WHERE a.currency!=p.currency OR a.account_id IS NULL
-           UNION
-           SELECT q.intent_id FROM qr_intents q
-           JOIN bank_mock_payments p ON q.payment_id=p.payment_id
-           WHERE p.direction!='inbound' OR p.account_id!=q.account_id
-           OR p.amount_minor!=q.amount_minor OR p.currency!=q.currency
-           OR (q.status='confirmed')!=(p.status='confirmed')"""
-    ).fetchall()
-    return {"status": "matched" if not mismatches else "mismatch",
-            "payment_count": db.execute("SELECT COUNT(*) FROM bank_mock_payments").fetchone()[0],
-            "mismatches": len(mismatches)}
+    # Keep payment and QR checks on the same snapshot, even inside a caller transaction.
+    db.execute("SAVEPOINT bank_reconciliation")
+    try:
+        count, mismatches = db.execute("""
+            SELECT COUNT(*), COUNT(CASE WHEN a.currency IS NOT p.currency
+                OR (p.status='pending') != (p.webhook_id IS NULL)
+                OR typeof(p.amount_minor)!='integer' OR substr(p.account_id,1,7)='escrow:'
+                THEN 1 END)
+            FROM bank_mock_payments p LEFT JOIN accounts a ON a.account_id=p.account_id
+        """).fetchone()
+        for row in db.execute(_QR_ROWS):
+            try:
+                _checked_qr(row)
+            except ValueError:
+                mismatches += 1
+        return {"status": "matched" if not mismatches else "mismatch",
+                "payment_count": count, "mismatches": mismatches}
+    finally:
+        db.execute("RELEASE bank_reconciliation")

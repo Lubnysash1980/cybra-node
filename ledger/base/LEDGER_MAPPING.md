@@ -907,3 +907,14 @@ moves reject credits beyond signed 64-bit range before posting either leg.
 The read-only contract verifier checks event digests and escrow history in
 one snapshot. Digests alone do not authenticate the database.
 Regression coverage lives in test_ledger_contracts.py. Offline SQLite only.
+
+## LEDGER-QR-RECONCILIATION — offline regression coverage
+
+- ledger.qr.01-.05: ledger_contracts.py validates the canonical v1 payload
+  against the stored intent and account on scan, link, retry and webhook.
+  Noncanonical JSON (including duplicate keys or boolean amounts) is rejected.
+- ledger.bank.03-.06: verify payment status, webhook presence and exact inbound
+  linkage within one snapshot. No settlement, financial dispatch or schema change.
+- ledger.dump.02-.03: verify_ledger_contracts.py rejects inconsistent QR data
+  before publication, even when a new backup hash matches. Test evidence:
+  test_ledger_contracts.py and test_ledger_recovery.py. All original IDs retained.

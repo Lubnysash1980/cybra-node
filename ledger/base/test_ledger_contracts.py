@@ -300,6 +300,55 @@ class LedgerContractTests(unittest.TestCase):
         self.assertEqual(ledger_db.balance(self.db, "payer"), 1000)
         self.check()
 
+    def test_qr_tamper_blocks_scan_link_and_webhook(self):
+        service.qr_create(self.db, "qr1", "payer", 1, "UAH")
+        service.mock_payment(self.db, "p1", "inbound", "payer", 1, "UAH")
+        service.qr_link_payment(self.db, "qr1", "p1")
+        original = self.db.execute("SELECT payload FROM qr_intents").fetchone()[0]
+        for value in ("true", "1.0", "2", '2,"amount_minor":1'):
+            with self.subTest(value=value):
+                with self.db:
+                    self.db.execute("UPDATE qr_intents SET payload=?",
+                                    (original.replace('"amount_minor":1', '"amount_minor":'+value),))
+                before = list(self.db.iterdump())
+                with self.assertRaises(ValueError):
+                    service.qr_scan(self.db, "qr1")
+                with self.assertRaises(ValueError):
+                    service.qr_link_payment(self.db, "qr1", "p1")
+                with self.assertRaises(ValueError):
+                    service.bank_webhook(self.db, "p1", "hook1", "confirmed")
+                self.assertEqual(service.reconcile_bank(self.db)["status"], "mismatch")
+                self.assertEqual(independent.verify(self.path)["status"], "failed")
+                self.assertEqual(list(self.db.iterdump()), before)
+
+    def test_linked_payment_changed_before_confirmation(self):
+        service.qr_create(self.db, "qr1", "payer", 12, "UAH")
+        service.mock_payment(self.db, "p1", "inbound", "payer", 12, "UAH")
+        service.qr_link_payment(self.db, "qr1", "p1")
+        with self.db:
+            self.db.execute("UPDATE bank_mock_payments SET amount_minor=13")
+        with self.assertRaises(ValueError):
+            service.bank_webhook(self.db, "p1", "hook", "confirmed")
+        self.assertEqual(self.db.execute("SELECT status, webhook_id FROM bank_mock_payments").fetchone(),
+                         ("pending", None))
+        with self.db:
+            self.db.execute("UPDATE bank_mock_payments SET amount_minor=12")
+        self.assertEqual(service.bank_webhook(self.db, "p1", "hook", "confirmed"), "confirmed")
+        self.assertEqual(service.qr_link_payment(self.db, "qr1", "p1"), "already_linked")
+        self.check()
+
+    def test_reconcile_orphan_confirmation_and_rejected_link(self):
+        service.qr_create(self.db, "qr1", "payer", 1, "UAH")
+        service.mock_payment(self.db, "p1", "inbound", "payer", 1, "UAH")
+        service.bank_webhook(self.db, "p1", "hook", "rejected")
+        for status, payment in (("confirmed", None), ("pending", "p1")):
+            with self.subTest(status=status), self.db:
+                self.db.execute("UPDATE qr_intents SET status=?,payment_id=?", (status, payment))
+            self.assertEqual(service.reconcile_bank(self.db)["status"], "mismatch")
+            self.assertEqual(independent.verify(self.path)["status"], "failed")
+            with self.assertRaises(ValueError):
+                service.qr_scan(self.db, "qr1")
+
     def test_independent_verifier_rejects_injected_escrow_corruption(self):
         self.reserve()
         self.db.execute("UPDATE escrow_holds SET status='released' WHERE hold_id='h1'")

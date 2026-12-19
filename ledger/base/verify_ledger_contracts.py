@@ -8,6 +8,7 @@ import argparse
 import hashlib
 from contextlib import closing
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -85,7 +86,11 @@ def verify(path):
                               (account_id,)).fetchone()
             if not acct or acct[0] != currency:
                 errors.append("bank account currency: " + payment_id)
-            if (state == "pending") != (webhook is None):
+            if (type(amount) is not int or amount <= 0 or account_id.startswith("escrow:")
+                    or currency not in {"CYBRA", "UAH", "USD", "EUR"}):
+                errors.append("bank payment fields: " + payment_id)
+            if ((state == "pending") != (webhook is None) or
+                    (webhook is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", webhook))):
                 errors.append("bank webhook state: " + payment_id)
             if db.execute("SELECT 1 FROM events WHERE event_id=?",
                           ("bank:" + payment_id,)).fetchone():
@@ -95,25 +100,24 @@ def verify(path):
             expected_payload = {"version": 1, "intent_id": intent_id,
                                 "account_id": account_id, "amount_minor": amount,
                                 "currency": currency}
-            try:
-                if json.loads(payload) != expected_payload:
-                    errors.append("QR payload: " + intent_id)
-            except (TypeError, json.JSONDecodeError):
-                errors.append("QR malformed JSON: " + intent_id)
+            canonical = json.dumps(expected_payload, sort_keys=True, separators=(",", ":"))
+            if (payload != canonical or type(amount) is not int or amount <= 0
+                    or account_id.startswith("escrow:") or currency not in {"CYBRA", "UAH", "USD", "EUR"}):
+                errors.append("QR payload: " + intent_id)
             acct = db.execute("SELECT currency FROM accounts WHERE account_id=?",
                               (account_id,)).fetchone()
             if not acct or acct[0] != currency:
                 errors.append("QR currency: " + intent_id)
             if status == "confirmed" and payment_id is None:
                 errors.append("QR confirmation without payment: " + intent_id)
-            if payment_id:
+            if payment_id is not None:
                 payment = db.execute(
                     "SELECT direction,account_id,amount_minor,currency,status "
                     "FROM bank_mock_payments WHERE payment_id=?",
                     (payment_id,)).fetchone()
                 if payment is None or payment[:4] != ("inbound", account_id, amount, currency):
                     errors.append("QR payment link: " + intent_id)
-                elif (status == "confirmed") != (payment[4] == "confirmed"):
+                elif status != payment[4]:
                     errors.append("QR confirmation mismatch: " + intent_id)
         return {
             "status": "verified" if not errors else "failed",
