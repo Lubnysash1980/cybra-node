@@ -46,10 +46,19 @@ def validate_references(row, root=ROOT):
 
 
 def validate_inventory(rows):
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return ["invalid inventory rows"]
     ids = [row.get("id") for row in rows]
+    if any(not isinstance(key, str) for key in ids):
+        return ["invalid canonical ID"]
+    bindings = [row.get("test") for row in rows]
     expected = expected_ids()
     actual = set(ids)
     errors = []
+    if any(not isinstance(test, str) or not test.strip() for test in bindings):
+        errors.append("missing canonical test binding")
+    elif len(set(bindings)) != len(bindings):
+        errors.append("duplicate canonical test binding")
     if len(ids) != len(actual):
         errors.append("duplicate canonical ID")
     if expected != actual:

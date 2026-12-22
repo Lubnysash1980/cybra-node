@@ -880,3 +880,103 @@ it explicitly skips only when Python lacks os.link. The strict HUB QA receipt
 still rejects any skipped test. No change to the 50 canonical IDs, no live
 funds, no production Golden promotion. Board PR #50 authorization and actual
 record reconciliation remain open. Verify exact-head suites before merge.
+
+## Parliament feedback from the local HUB (PR #71)
+
+Read status.json → parliament_feedback alongside the hash-linked local history.
+A failed lane (inventory, qa, integration or autofix_fixture) goes through
+the existing NEURO classifier. The next three scheduled ticks retry full QA
+and mapped base including the isolated Binary Fix / Smart Dump verifier.
+After exhaustion, quick ticks retain the failed verdict until a scheduled
+full pass. A new source revision forces fresh full verification.
+The route lists intended reviewers only. No network dispatch, automatic
+source edits, financial posting or production promotion. GPT reads supplied
+evidence in an active session and sends a scoped plan back through Parliament.
+The local retry counter is per revision, separate from IT repair attempts.
+No canonical scenario IDs changed.
+
+## Offline escrow integrity and credit limits
+
+Task LEDGER-ESCROW-INTEGRITY extends ledger.core.01-.03, ledger.escrow.01-.08,
+ledger.bank.01-.02 and ledger.qr.01 without renumbering the 50 scenarios.
+The base API reserves escrow: accounts and hold:, released:, refunded: and
+bank: event IDs. Inspect pre-existing uses of these prefixes before rollout.
+No automatic migration. Contract settlement checks the original funding
+event, legs and escrow history under the writer lock. Transfers and contract
+moves reject credits beyond signed 64-bit range before posting either leg.
+The read-only contract verifier checks event digests and escrow history in
+one snapshot. Digests alone do not authenticate the database.
+Regression coverage lives in test_ledger_contracts.py. Offline SQLite only.
+
+## LEDGER-QR-RECONCILIATION — offline regression coverage
+
+- ledger.qr.01-.05: ledger_contracts.py validates the canonical v1 payload
+  against the stored intent and account on scan, link, retry and webhook.
+  Noncanonical JSON (including duplicate keys or boolean amounts) is rejected.
+- ledger.bank.03-.06: verify payment status, webhook presence and exact inbound
+  linkage within one snapshot. No settlement, financial dispatch or schema change.
+- ledger.dump.02-.03: verify_ledger_contracts.py rejects inconsistent QR data
+  before publication, even when a new backup hash matches. Test evidence:
+  test_ledger_contracts.py and test_ledger_recovery.py. All original IDs retained.
+
+## LEDGER-JOURNAL — ledger.core.04-.08
+
+modules/cybra_ledger/journal.py validates the locked file before append.
+JSONL must end with a newline. Invalid tails, duplicate fields, nonfinite
+amounts and reserved credential keys at any depth are rejected. Preserve
+damaged files for review rather than truncating them. Regression evidence:
+modules/cybra_ledger/test_journal_regressions.py.
+
+## LEDGER-INVENTORY — ledger.mapping.04-.06 and ledger.init.01-.02
+
+First startup now checks the empty schema separately from repeated startup
+with saved data. Require 50 distinct canonical test bindings. Missing,
+duplicate or skipped evidence fails QA. See qa/verify_ledger_inventory.py,
+qa/ledger_coverage.py and qa/test_ledger_mapping_contract.py.
+The HUB requires the explicit QA verdict, empty inventory errors, distinct
+binding count and coverage summary to match the per-scenario evidence.
+Regenerate legacy receipts with this revision before using its supervisor.
+
+## Вхідне утримання без кінцевого отримувача · 19.12.2026
+
+Обов'язковий додатковий набір Incoming holds у qa/ledger_coverage.py.
+50 канонічних ID залишаються без змін. Джерела — ledger/base/incoming_hold_fixture.py та qa/test_incoming_hold_fixture.py.
+Лише синтетична БД. Запис HELD не доводить наявності грошей у банку.
+
+| Умова | Критерій приймання | Стан |
+|---|---|---|
+| Вхід | Надсилач із різних банків, окремий рахунок прийому, валюта й ціла додатна сума у мінімальних одиницях. Немає кінцевих реквізитів. | Два тестові банки |
+| Захист від повтору | Один запис на рахунок і ID виписки, включно з 12 конкурентними доставками. Зміна суми, валюти чи банку з тим самим ключем відхиляється. | Локально перевірено |
+| Тривале утримання | HELD після перезапуску без автоматичного строку виплати. Рахунки ізольовано. | Локально перевірено |
+| Друга адреса | Одна прив’язка навіть за гонки. Не збігається з рахунком приймання. Сума і HELD незмінні. Немає виплати, переказу в Pool чи обміну. | Локально перевірено |
+| Реальне надходження | Перевірити договір банку, дозволені строки, походження, підпис виписки, доступ власника, подвійний запис і незалежну звірку. Відкликання, санкційна перевірка й спір блокують розпорядження. | BLOCKED |
+| Відновлення | Після Smart Dump звірити суми за валютами, ID, журнал адрес і захист від повторів. Протестувати тривале зберігання та збій під час запису. | OPEN |
+| SWIFT | Окремі реквізити вхідного рахунку та майбутнього отримувача. Без підтвердження банку не зараховувати. Окреме рішення про виплату, авторизація кожної операції та звірка результату. | OPEN |
+
+Валютні котирування належать тільки CYBRA Pool. Заборонено використовувати HELD як доступний баланс Pool. Перевірка набору — python -B -m unittest discover -s qa -p test_incoming_hold_fixture.py
+
+
+## Proposed security and real-payment acceptance extension (2026-12-19)
+
+Status: PROPOSED / NOT_RUN. Preserve all 50 canonical scenario IDs and existing gates G1–G8. These adjacent checks do not count as canonical passes or replace the finance gate. Owner request: finish Ledger, assess vulnerabilities, integrate real payment mechanism and Board. Parliament P09/P01/P12 scope; P02 implementation, P10 finance, P04 safety, P11 independent QA, P03 OPS, P07 hash. Runner: existing isolated HUB offline profile only; no remote dispatch.
+
+| Proposed check | Acceptance evidence |
+|---|---|
+| SEC-01 authorization | Bind authenticated principal and explicit transaction authorization to debit account, amount, currency, recipient and expiry; reject cross-account and stale requests. Local CLI is not a public payment API. |
+| SEC-02 journal integrity | Recompute event digest from canonical debit/credit entries; reject missing events, orphan entries, mismatched currencies, unexpected entry IDs and tampering. Independent verifier must agree. |
+| SEC-03 concurrency | Concurrent duplicate and conflicting event IDs, insufficient funds, integer overflow and crash rollback; no double debit. |
+| PAY-01 provider boundary | Select licensed provider and documented API with owner approval; sandbox adapter first; isolate credentials; no mock fallback in live mode. |
+| PAY-02 payment lifecycle | Durable intent, provider reference, pending/confirmed/failed/unknown/reversed states; timeout is unknown, not success; retries use stable idempotency keys. |
+| PAY-03 callback integrity | Verify provider-specific signature, timestamp/replay controls, merchant/account, currency, amount and reference; independently query provider before settlement; duplicate/out-of-order events tested. |
+| PAY-04 reconciliation | Match provider settlement statements to immutable double-entry journal; fees, refunds and chargebacks use separate compensating entries; mismatch blocks release. |
+| PAY-05 escrow | Use legally supported provider hold/capture/refund flow; local ledger hold alone is not custody. Require explicit authorization and verified release conditions. |
+| PAY-06 Board | Bind order/listing ID to payment intent; UI shows pending until verified settlement; preserve account isolation and cross-channel reconciliation. |
+| SEC-04 recovery | Restore isolated Smart Dump; verify hashes, journal, provider reconciliation and replay protection before any resumption; never overwrite live state. |
+
+Static review of ledger/base/ledger_db.py (blob c606f21c12b6bd322e112067b3efe667bb8ed4bd): audit checks balanced pairs and events without entries, but does not explicitly reject entries without events, recompute event digests or compare account currencies per event. transfer accepts account IDs without an authenticated principal at this local boundary. These are code-review findings, not demonstrated exploits or claims about deployed API authorization.
+
+Acceptance: implement and independently test exact head; run all 50 original scenarios plus adjacent checks, preserve mapping and report PASS/FAIL/SKIP/BLOCKED separately. NEURO diagnoses failures; Fix Binary proposes isolated repair; repeat QA and HASH; Builder records candidate only. Require IT/QA/Safety/OPS receipts and finance gates. Provider selection, jurisdiction, merchant account, credentials provisioning, independent production evidence and separate transaction authorization remain prerequisites. production_ready=false; financial_posting=false. No live payment, deployment or promotion authorized by this proposal.
+
+## Integrated Ledger live-rail review candidate
+
+See [ledger-live-release-review.md](../../docs/finance/ledger-live-release-review.md). PR81 distinct mappings, PR82 incoming fixture, PR83 quote fixture and PR85 finance guard are combined for offline review. The 12 additional live gates are unverified; the synthetic AI-advisory comparison is not a financial authorization.

@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ops import cybra_hub_supervisor as hub
 from qa.ledger_coverage import COMPONENTS, DEPENDENCY_PATHS, MAPPING
@@ -64,12 +65,53 @@ class HubLocalRuntimeTests(unittest.TestCase):
             if self.wrong_binding:
                 mapping[0]["test"]="fixture.extra.0"
             receipt={"totals":totals,"mapping":mapping,"tests":tests,
+                     "qa_passed":not self.fail_qa, "inventory_errors":[],
+                     "distinct_mapped_tests":len(mapping), "mapping_coverage":{"passed":len(mapping)},
                      "commit":"0"*40 if self.wrong_commit else hub.source_revision()}
             if self.large_receipt:
                 receipt["fixture_padding"]="x"*200000
             (folder/"results.json").write_text(json.dumps(receipt))
             return SimpleNamespace(returncode=1 if self.fail_qa else 0)
         raise AssertionError("Unapproved local test command")
+
+    def test_contradictory_inventory_verdict_is_blocked(self):
+        hub.one_cycle(self.config, self.fake_run)
+        receipt = json.loads((self.state/"qa-results"/"results.json").read_text())
+        for change in ({"qa_passed":False}, {"qa_passed":1}, {"inventory_errors":["duplicate"]},
+                       {"distinct_mapped_tests":49}, {"mapping_coverage":{"passed":49}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                hub.verify_qa_receipt(dict(receipt, **change), receipt["commit"])
+
+    def test_feedback_rechecks_full_gate_after_fixture_failure(self):
+        self.fail_autofix=True
+        first=hub.one_cycle(self.config,self.fake_run)["parliament_feedback"]
+        self.assertEqual(first["failed_lanes"],["autofix_fixture"])
+        self.assertEqual(first["category"],"neuro_repair_candidate")
+        self.assertFalse(first["runtime_dispatch"])
+        self.fail_autofix=False
+        recovered=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(recovered["full_ledger_qa"]["last_verified_cycle"],2)
+        self.assertEqual(recovered["parliament_feedback"]["failures"],0)
+
+    def test_feedback_exhaustion_preserves_failure_until_scheduled_full_pass(self):
+        self.fail_base=True
+        for step in range(1,5):
+            feedback=hub.one_cycle(self.config,self.fake_run)["parliament_feedback"]
+            self.assertEqual(feedback["retry_next_tick"],step<4)
+        self.assertEqual(feedback["category"],"blocked_assistance")
+        self.fail_base=False
+        quick=hub.one_cycle(self.config,self.fake_run)
+        self.assertEqual(quick["full_ledger_qa"]["status"],"skipped")
+        self.assertEqual(quick["modules"][1]["status"],"failed")
+        self.assertEqual(quick["parliament_feedback"]["failed_lanes"],["integration"])
+        self.assertEqual(hub.one_cycle(self.config,self.fake_run)["modules"][1]["status"],"passed")
+
+    def test_feedback_rejects_invalid_budget(self):
+        result=hub.one_cycle(self.config,self.fake_run)
+        result["parliament_feedback"]["failures"]=-1
+        hub.write_atomic(self.state/"status.json",result)
+        with self.assertRaises(ValueError):
+            hub.one_cycle(self.config,self.fake_run)
 
     def test_first_10_minute_cycle_executes_real_inventory_and_full_qa_and_status(self):
         output=hub.one_cycle(self.config,self.fake_run)
@@ -234,6 +276,36 @@ class HubLocalRuntimeTests(unittest.TestCase):
         file.chmod(0o644)
         with self.assertRaisesRegex(ValueError,"0600"):
             hub.load_config(file)
+
+    def test_termux_child_environment(self):
+        prefix="/data/data/com.termux/files/usr"
+        lib=prefix+"/lib/libtermux-exec.so"
+        with patch.dict(os.environ,{"PREFIX":prefix,"TEMP":"/tmp/isolated",
+                "LD_PRELOAD":lib,"GH_TOKEN":"hidden","PYTHONPATH":"untrusted",
+                "LD_LIBRARY_PATH":"/tmp/foreign"},clear=True), patch.object(
+                sys,"executable",prefix+"/bin/python"):
+            env=hub.child_environment()
+            self.assertEqual(env["LD_PRELOAD"],lib)
+            self.assertEqual(env["LD_LIBRARY_PATH"],prefix+"/lib")
+            self.assertEqual(env["TMPDIR"],"/tmp/isolated")
+            self.assertNotIn("GH_TOKEN",env)
+            self.assertNotIn("PYTHONPATH",env)
+            os.environ["LD_PRELOAD"]=lib+":/tmp/foreign.so"
+            self.assertNotIn("LD_PRELOAD",hub.child_environment())
+
+    def test_non_termux_loader_environment_is_excluded(self):
+        with patch.dict(os.environ,{"PREFIX":"/usr","LD_PRELOAD":"foreign",
+                                   "LD_LIBRARY_PATH":"foreign"},clear=True):
+            env=hub.child_environment()
+            self.assertNotIn("LD_PRELOAD",env)
+            self.assertNotIn("LD_LIBRARY_PATH",env)
+
+    def test_child_python_resolves_git_revision(self):
+        code=("import subprocess,sys; "
+              "sys.exit(subprocess.check_output(['git','rev-parse','HEAD'],"
+              " text=True).strip()!=sys.argv[1])")
+        result=hub.run_command([sys.executable,"-c",code,hub.source_revision()])
+        self.assertEqual(result["exit_code"],0)
 
     def test_status_does_not_expose_inherited_secrets(self):
         os.environ["PRIVATE_LEDGER_SECRET"]="NEVER_EMIT_THIS_SECRET"
