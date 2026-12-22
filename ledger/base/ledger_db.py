@@ -130,13 +130,30 @@ def initialize(db):
         db.rollback()
         raise
 
+def require_external_account(account_id):
+    if type(account_id) is not str or not account_id or account_id.startswith("escrow:"):
+        raise ValueError("Invalid or reserved account")
+
+
+def check_credit(db, account_id, amount_minor):
+    # Must run under the writer's BEGIN IMMEDIATE, after idempotency checks.
+    current = balance(db, account_id)
+    if type(current) is not int or current > 9223372036854775807 - amount_minor:
+        raise ValueError("Invalid or overflowing credit balance")
+
+
 def create_account(db, account_id, currency):
+    require_external_account(account_id)
     if not account_id or not currency:
         raise ValueError("Account and currency are required")
     with db:
         db.execute("INSERT INTO accounts(account_id,currency) VALUES (?,?)", (account_id,currency))
 
 def transfer(db, event_id, debit_id, credit_id, amount_minor):
+    require_external_account(debit_id)
+    require_external_account(credit_id)
+    if type(event_id) is not str or event_id.startswith(("hold:", "released:", "refunded:", "bank:")):
+        raise ValueError("Invalid or reserved event id")
     if not event_id or not debit_id or not credit_id or debit_id == credit_id:
         raise ValueError("Distinct accounts and event id required")
     if type(amount_minor) is not int or amount_minor <= 0 or amount_minor > 9223372036854775807:
@@ -155,8 +172,9 @@ def transfer(db, event_id, debit_id, credit_id, amount_minor):
         if len(accounts)!=2 or accounts[0][1]!=accounts[1][1]:
             raise ValueError("Accounts missing or currencies differ")
         current = db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE account_id=?",(debit_id,)).fetchone()[0]
-        if current < amount_minor:
+        if type(current) is not int or current < amount_minor:
             raise ValueError("Insufficient balance")
+        check_credit(db, credit_id, amount_minor)
         db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)",(event_id,digest))
         db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id) VALUES (?,?,?,?)",[
             (event_id+':debit',debit_id,-amount_minor,event_id),

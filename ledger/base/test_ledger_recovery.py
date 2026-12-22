@@ -190,6 +190,19 @@ class RecoveryRuntimeTests(unittest.TestCase):
         self.assertFalse(self.candidate.exists())
         self.assertFalse(self.checkpoints.exists())
 
+    def test_rehashed_snapshot_rejects_boolean_qr_amount(self):
+        with closing(ledger_db.connect(self.original)) as db:
+            ledger_contracts.initialize_contracts(db)
+            ledger_contracts.qr_create(db, "qr1", "alice", 1, "UAH")
+            db.execute("UPDATE qr_intents SET payload=replace(payload,?,?)",
+                       ('"amount_minor":1', '"amount_minor":true'))
+            db.commit()
+        self.rebuild_snapshot()
+        with self.assertRaisesRegex(ValueError, "Escrow/Bank Sandbox/QR integrity"):
+            self.rehearse()
+        self.assertFalse(self.candidate.exists())
+        self.assertFalse(self.checkpoints.exists())
+
     def test_pinned_snapshot_with_partial_extension_is_blocked(self):
         with closing(ledger_db.connect(self.original)) as db:
             db.execute("CREATE TABLE qr_intents (intent_id TEXT PRIMARY KEY)")
