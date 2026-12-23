@@ -980,3 +980,9 @@ Acceptance: implement and independently test exact head; run all 50 original sce
 ## Integrated Ledger live-rail review candidate
 
 See [ledger-live-release-review.md](../../docs/finance/ledger-live-release-review.md). PR81 distinct mappings, PR82 incoming fixture, PR83 quote fixture and PR85 finance guard are combined for offline review. The 12 additional live gates are unverified; the synthetic AI-advisory comparison is not a financial authorization.
+
+
+## 2026-12-24 — owner token sale / commission-pool offline verifier (QA extension)
+- Candidate baseline PR #87 `71b443e365172bfccc8a96e1a5f0ef3671d7c130`; canonical 50 scenario IDs unchanged. Central `ledger.connector` remains BLOCKED, `ledger.restore` PARTIAL.
+- Adjacent implementation `modules/cybra_pool/owner_token_sale_verifier.py`, tests `qa/test_owner_token_sale_verifier.py`. TEST-only one-offer read-only verification: exact integer token allocation floor/consideration ceil, unspent remainder, stock conservation, owner proceeds by asset, reject duplicate proof/order, stale/expired offer, double fee or customer-principal delta. Does not authenticate receipt, post, withdraw, or connect PSP/chain. No durable journal or full hot/cold reconciliation claimed.
+- Independent local exact-blob PR87 targeted regressions 26/26 (incoming hold 10, portable media 8, portable transfer 5, Pool FX 3); additional verifier 5/5. Full 50-scenario gate, physical media, external PSP/token settlement, production eligibility and QA/Safety/OPS/IT approvals remain unverified. No CI dispatched, no merge, real balances or PM2 touched. Test candidate only.
