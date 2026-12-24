@@ -35,6 +35,9 @@ SUITES = {
     "Release advisory synthetic reconciliation": ("ops/ledger-release-review", "test_review.py"),
     "Ledger journal": ("modules/cybra_ledger", "test_*.py"),
     "Smart Dump fixtures": ("modules/smart_dump", "test_golden_fixture_dump.py"),
+    "Portable Ledger media": ("qa", "test_ledger_portable_media.py"),
+    "Portable Ledger transfer": ("qa", "test_ledger_portable_transfer.py"),
+    "Node legacy bot pinned review": ("qa", "test_node_bot_fix_bridge.py"),
 }
 # Each row is one acceptance scenario. A test ID is listed only when the
 # check exercises the named behavior. Unbound scenarios fail coverage.

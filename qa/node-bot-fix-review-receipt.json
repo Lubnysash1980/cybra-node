@@ -1,0 +1,240 @@
+{
+  "format": "CYBRA_LEGACY_FIX_V1",
+  "baseline": "1c3c75d9ef6a6d9b79cf6633b7796400c5c8c3e5",
+  "indexes": [
+    {
+      "path": ".cybra_index",
+      "blob": "0311dee6bbc7464966f2c57790ee4e4373d9eccf",
+      "records": 2909,
+      "unique_records": 2909,
+      "dependency_records": 2876,
+      "other_records": 33
+    },
+    {
+      "path": ".cybra_module_index",
+      "blob": "ad912738c0a9bdc68fe78ac663f74d14266b6a68",
+      "records": 2909,
+      "unique_records": 2909,
+      "dependency_records": 2876,
+      "other_records": 33
+    }
+  ],
+  "source": [
+    {
+      "path": "bottb/bot.js",
+      "blob": "1eedeb4319e456cbe076370e42063efbdc7e4f00",
+      "before_sha256": "2d8ffa0091348f08f3ad99ee711a9bdac20b5ae38c97ae1a282e69ef651abc70",
+      "candidate_sha256": "77ff1fe98da14b3f258ab4563d36d54d7d25294199ae528961c1b1b7a334155d",
+      "before": {
+        "status": "FAIL",
+        "line": 5764
+      },
+      "after": {
+        "status": "PASS"
+      },
+      "findings": {
+        "lines": 6104,
+        "numbered_sections": 52,
+        "section_headers": 58,
+        "named_function_declarations": 196,
+        "duplicate_function_name_candidates": [
+          {
+            "name": "analyzeBinanceError",
+            "count": 2
+          },
+          {
+            "name": "autoFix",
+            "count": 2
+          },
+          {
+            "name": "checkAccountHealth",
+            "count": 2
+          },
+          {
+            "name": "fetchRealPrice",
+            "count": 3
+          },
+          {
+            "name": "fixInsufficientMargin",
+            "count": 2
+          },
+          {
+            "name": "fixLiquidation",
+            "count": 2
+          },
+          {
+            "name": "fixLotSize",
+            "count": 2
+          },
+          {
+            "name": "fixOtherError",
+            "count": 2
+          },
+          {
+            "name": "fixPriceFilter",
+            "count": 2
+          },
+          {
+            "name": "fixRateLimit",
+            "count": 2
+          },
+          {
+            "name": "handleBinanceError",
+            "count": 2
+          },
+          {
+            "name": "initModule60",
+            "count": 2
+          },
+          {
+            "name": "internalLog",
+            "count": 2
+          },
+          {
+            "name": "logError",
+            "count": 2
+          },
+          {
+            "name": "normalizePrice",
+            "count": 2
+          }
+        ],
+        "heuristic": {
+          "force_entry_markers": 6,
+          "cooldown_disable_assignments": 12,
+          "timer_calls": 36,
+          "order_calls": 20,
+          "empty_catch": 10,
+          "stub_mentions": 1
+        },
+        "runtime_verified": false,
+        "financial_posting": false
+      },
+      "recovery": {
+        "sha256": "77ff1fe98da14b3f258ab4563d36d54d7d25294199ae528961c1b1b7a334155d",
+        "bytes": 239232,
+        "corruptRejected": true,
+        "fix_status": "yellow",
+        "exact_readback": true,
+        "golden_roundtrip": true,
+        "overwriteRejected": true,
+        "original_changed": false,
+        "financial_posting": false
+      }
+    },
+    {
+      "path": "+07.04.26 bot.js",
+      "blob": "e00632cd1ef57a0b8787cad15001af1d84769408",
+      "before_sha256": "1db7c6114298a7350c0d1f2ab7b82dae277f2beab5adb8656a4e2c53e168d05e",
+      "candidate_sha256": "146ab2a738b4d1ec0e38f576fe16887e62cfea5735dfce60ef9db5aabaaebdff",
+      "before": {
+        "status": "FAIL",
+        "line": 5764
+      },
+      "after": {
+        "status": "PASS"
+      },
+      "findings": {
+        "lines": 6107,
+        "numbered_sections": 52,
+        "section_headers": 58,
+        "named_function_declarations": 196,
+        "duplicate_function_name_candidates": [
+          {
+            "name": "analyzeBinanceError",
+            "count": 2
+          },
+          {
+            "name": "autoFix",
+            "count": 2
+          },
+          {
+            "name": "checkAccountHealth",
+            "count": 2
+          },
+          {
+            "name": "fetchRealPrice",
+            "count": 3
+          },
+          {
+            "name": "fixInsufficientMargin",
+            "count": 2
+          },
+          {
+            "name": "fixLiquidation",
+            "count": 2
+          },
+          {
+            "name": "fixLotSize",
+            "count": 2
+          },
+          {
+            "name": "fixOtherError",
+            "count": 2
+          },
+          {
+            "name": "fixPriceFilter",
+            "count": 2
+          },
+          {
+            "name": "fixRateLimit",
+            "count": 2
+          },
+          {
+            "name": "handleBinanceError",
+            "count": 2
+          },
+          {
+            "name": "initModule60",
+            "count": 2
+          },
+          {
+            "name": "internalLog",
+            "count": 2
+          },
+          {
+            "name": "logError",
+            "count": 2
+          },
+          {
+            "name": "normalizePrice",
+            "count": 2
+          }
+        ],
+        "heuristic": {
+          "force_entry_markers": 7,
+          "cooldown_disable_assignments": 13,
+          "timer_calls": 36,
+          "order_calls": 20,
+          "empty_catch": 10,
+          "stub_mentions": 1
+        },
+        "runtime_verified": false,
+        "financial_posting": false
+      },
+      "recovery": {
+        "sha256": "146ab2a738b4d1ec0e38f576fe16887e62cfea5735dfce60ef9db5aabaaebdff",
+        "bytes": 240214,
+        "corruptRejected": true,
+        "fix_status": "yellow",
+        "exact_readback": true,
+        "golden_roundtrip": true,
+        "overwriteRejected": true,
+        "original_changed": false,
+        "financial_posting": false
+      }
+    }
+  ],
+  "engine_syntax": {
+    "status": "PASS"
+  },
+  "connector_syntax": {
+    "status": "PASS"
+  },
+  "status": "LOCAL_SYNTAX_AND_RECOVERY_PASS",
+  "candidate_execution": false,
+  "source_original_changed": false,
+  "runtime_dispatch": false,
+  "financial_posting": false,
+  "production_ready": false
+}
