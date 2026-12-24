@@ -78,6 +78,21 @@ class HubPanelLocalTests(unittest.TestCase):
         self.assertNotIn(b"DO_NOT_LEAK_KEY",body)
         self.assertNotIn(b"PRIVATE_TITLE",body)
 
+    def test_markup_is_escaped_not_inserted_as_live_html(self):
+        # Preserve the MAIN regression ID and strengthen the contract:
+        # unrecognized markup must be suppressed, not merely escaped.
+        self.status["modules"][0]["name"]="<script>alert(1)</script>"
+        self.status["modules"][0]["detail"]="<img src=x onerror=alert(2)>"
+        hub.write_atomic(self.folder/"status.json",self.status)
+        for path in ("/","/api/status"):
+            code,body,_=self.client(path)
+            self.assertEqual(code,200)
+            self.assertNotIn(b"<script>alert(1)</script>",body)
+            self.assertNotIn(b"<img src=x",body)
+            self.assertNotIn(b"alert(1)",body)
+            self.assertNotIn(b"alert(2)",body)
+        self.assertEqual(json.loads(self.client("/api/status")[1]),{"status":"unverified_local"})
+
     def test_unknown_module_label_fails_closed_without_markup(self):
         self.status["modules"][0]["name"]="<script>alert(1)</script>"
         hub.write_atomic(self.folder/"status.json",self.status)
