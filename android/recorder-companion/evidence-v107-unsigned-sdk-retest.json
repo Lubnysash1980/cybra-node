@@ -1,0 +1,20 @@
+{
+  "format": "CYBRA_RECORDER_V107_CANDIDATE",
+  "builds": 2,
+  "unsigned_entry_parity": true,
+  "entries": {
+    "AndroidManifest.xml": "f85b68f764cec13a588d8991ddd383c578b5fd8d8c4bf7ba0ebdf758e6a68698",
+    "classes.dex": "92804ce700c6be9c26afca89b2a41d1e377738b0b7283d6cbe16a0f04843883d",
+    "res/drawable/ic_recorder.xml": "08a972f21b265894e67270f30733be68b3bd609e11fc69f436f95301fd2cc538",
+    "resources.arsc": "22dfb136d5f603a142837c39465ecdcf68268386aa6929c650de48688523f07b"
+  },
+  "checks": {
+    "core": 24,
+    "old_static": 14,
+    "handoff": 7,
+    "new_source_wiring": 10
+  },
+  "physical_sensor_test": false,
+  "signed": false,
+  "live": false
+}

@@ -51,9 +51,9 @@ public final class RecorderActivity extends Activity {
         duration=new Spinner(this);ArrayAdapter<String> durations=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,Arrays.asList("15","30"));durations.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);duration.setAdapter(durations);box.addView(duration);
         text(box,"Ліміт файла, десяткові МБ (1–2000; 2000 = 2 000 000 000 байтів)",16);
         byteCapMb=new EditText(this);byteCapMb.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);byteCapMb.setText("128");byteCapMb.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});box.addView(byteCapMb);
-        chooseAutosave=button(box,"Вибрати файл для encrypted autosave до запуску…");
+        chooseAutosave=button(box,"Вибрати зашифровану копію .cyb перед ON…");
         clearAutosave=button(box,"Скасувати autosave");
-        autosaveState=text(box,"Autosave не обрано · зберігається лише app-private encrypted оригінал.",15);
+        autosaveState=text(box,"Автокопію не обрано · зберігається зашифрований локальний оригінал.",15);
         video=button(box,"ON · фронтальна камера + мікрофон");
         audio=button(box,"ON · тільки мікрофон");
         stop=button(box,"OFF · STOP");
@@ -64,24 +64,28 @@ public final class RecorderActivity extends Activity {
         save=button(box,"Експорт вибраного через системний вибір файла");
         share=button(box,"Поділитися останнім експортованим файлом…");
         delete=button(box,"Видалити вибраний зашифрований запис…");
-        text(box,"Експорт: потрібно власноруч вибрати локальне місце збереження. Якщо вибрати хмарне сховище або інший застосунок для Share, його правила й передавання даних контролюються ним. CYBRA не завантажує файли автоматично. Внутрішні записи можуть бути недоступні після видалення застосунку або втрати ключа.",14);
+        text(box,"Експорт: потрібно власноруч вибрати локальне місце збереження. Якщо вибрати хмарне сховище або інший застосунок для Share, його правила й передавання даних контролюються ним. CYBRA не завантажує файли автоматично. Внутрішні записи та автокопії .cyb можуть бути недоступні після видалення застосунку або втрати ключа. Перед оновленням/видаленням експортуйте потрібні записи явно.",14);
         try{store=new RecordingStore(this);if(!RecordingStore.exportBusy())store.cleanupAbandoned();}catch(Exception e){notice.setText("Локальне сховище недоступне.");}
         audio.setOnClickListener(v->startSelected(RecorderPolicy.Mode.AUDIO));
         video.setOnClickListener(v->startSelected(RecorderPolicy.Mode.FRONT_VIDEO));
-        stop.setOnClickListener(v->{consent.setChecked(false);RecorderService.GATE.revokePending();
-            if(RecorderService.GATE.phase()!=RecorderPolicy.Phase.IDLE){
-                try{startService(new Intent(this,RecorderService.class).setAction(RecorderService.ACTION_STOP));}catch(RuntimeException e){notice.setText("Не вдалося надіслати STOP. Використайте STOP у сповіщенні або системну зупинку застосунка.");}
-            }});
+        stop.setOnClickListener(v->{if(consent.isChecked())consent.setChecked(false);else requestStop();});
         refresh.setOnClickListener(v->loadList());
-        chooseAutosave.setOnClickListener(v->chooseAutosave());clearAutosave.setOnClickListener(v->{autoSaveUri=null;autosaveState.setText("Autosave не обрано · локальний encrypted оригінал.");setButtons();});
+        chooseAutosave.setOnClickListener(v->chooseAutosave());clearAutosave.setOnClickListener(v->{autoSaveUri=null;autosaveState.setText("Автокопію не обрано · локальний зашифрований оригінал.");setButtons();});
         save.setOnClickListener(v->export());
         share.setOnClickListener(v->shareLast());
         delete.setOnClickListener(v->deleteSelected());
-        consent.setOnCheckedChangeListener((b,checked)->{if(!checked)RecorderService.GATE.revokePending();setButtons();});
+        consent.setOnCheckedChangeListener((b,checked)->{if(!checked)requestStop();setButtons();});
         loadList();setButtons();
     }
     private TextView text(LinearLayout box,String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,12,0,12);box.addView(t);return t;}
     private Button button(LinearLayout box,String label){Button b=new Button(this);b.setText(label);box.addView(b);return b;}
+    private void requestStop(){
+        RecorderService.GATE.revokePending();
+        if(RecorderService.GATE.phase()!=RecorderPolicy.Phase.IDLE){
+            try{startService(new Intent(this,RecorderService.class).setAction(RecorderService.ACTION_STOP));}
+            catch(RuntimeException e){notice.setText("Не вдалося надіслати STOP. Використайте STOP у сповіщенні або системну зупинку застосунка.");}
+        }
+    }
     private boolean has(String p){return checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
     private void startSelected(RecorderPolicy.Mode mode){
         if(!resumed||!hasWindowFocus()||!consent.isChecked()||exporting||RecordingStore.exportBusy()||store==null||RecorderService.GATE.phase()!=RecorderPolicy.Phase.IDLE){notice.setText("BLOCKED: відкрий CYBRA та підтвердь згоду.");return;}
@@ -104,7 +108,7 @@ public final class RecorderActivity extends Activity {
         if(token==null){notice.setText("BLOCKED: необхідна нова явна команда ON.");return;}
         try{startForegroundService(new Intent(this,RecorderService.class).setAction(RecorderService.ACTION_START)
                 .putExtra("mode",mode.name()).putExtra("token",token).putExtra("duration",ms).putExtra("byteCap",cap).putExtra("autoSave",dest));
-            autoSaveUri=null;autosaveState.setText("Autosave призначено лише цій сесії; для наступної виберіть новий файл.");
+            autoSaveUri=null;autosaveState.setText("Автокопія лише для цього запису. Для наступного виберіть новий документ.");
             notice.setText("Підготовка. Дочекайтеся підтвердження ON і видимого сповіщення.");}
         catch(SecurityException|IllegalStateException e){RecorderService.GATE.revokePending();notice.setText("Android заборонив запуск. Залишайте CYBRA відкритим і перевірте дозволи.");}
     }
@@ -134,8 +138,8 @@ public final class RecorderActivity extends Activity {
     private RecordingStore.Info selected(){int i=records.getSelectedItemPosition();return i>=0&&i<list.size()?list.get(i):null;}
     private void chooseAutosave(){
         if(!resumed||!hasWindowFocus()||choosingAutosave||RecorderService.GATE.phase()!=RecorderPolicy.Phase.IDLE)return;
-        new AlertDialog.Builder(this).setTitle("Encrypted autosave")
-            .setMessage("Виберіть новий файл у локальному сховищі. Після STOP CYBRA самостійно скопіює лише зашифрований фінальний файл у цей документ; локальний оригінал лишиться. Хмарний провайдер може синхронізувати файл лише якщо ви його оберете.")
+        new AlertDialog.Builder(this).setTitle("Зашифрована автокопія .cyb")
+            .setMessage("Виберіть новий файл у локальному сховищі. Після STOP CYBRA самостійно скопіює лише зашифрований фінальний файл у цей документ; локальний оригінал лишиться. Копія .cyb прив’язана до ключа цього пристрою; в цій версії немає імпорту або відновлення з .cyb. Це НЕ резервна копія відновлення. Для відтворення зробіть явний експорт MP4/M4A з локального оригіналу. Хмарний провайдер може синхронізувати файл лише якщо ви його оберете.")
             .setNegativeButton("Скасувати",null).setPositiveButton("Вибрати",(d,w)->{
               choosingAutosave=true;setButtons();
               Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"CYBRA-recording-"+System.currentTimeMillis()+".cyb");
@@ -159,7 +163,7 @@ public final class RecorderActivity extends Activity {
             choosingAutosave=false;
             Uri uri=data!=null?data.getData():null;
             if(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())){
-                autoSaveUri=uri;autosaveState.setText("Обрано encrypted autosave для наступного ON. Дані ще не записуються.");
+                autoSaveUri=uri;autosaveState.setText("Обрано .cyb для наступного ON · копія лише для цього пристрою, не резервна копія відновлення. Дані ще не записуються.");
             }else {autoSaveUri=null;autosaveState.setText("Autosave скасовано.");}
             setButtons();return;
         }

@@ -136,7 +136,7 @@ public final class RecorderService extends Service {
         recorder.prepare();
     }
     private void beginRecorder(){
-        if(GATE.phase()!=RecorderPolicy.Phase.STARTING||recorder==null)return;
+        if(destroyed||GATE.phase()!=RecorderPolicy.Phase.STARTING||recorder==null)return;
         if(!notificationsAllowed(this)||!has(Manifest.permission.RECORD_AUDIO)||
            (mode==RecorderPolicy.Mode.FRONT_VIDEO&&!has(Manifest.permission.CAMERA))){stopCapture("дозвіл відкликано",false);return;}
         try{recorder.start();started=true;
@@ -166,14 +166,14 @@ public final class RecorderService extends Service {
         configure(size);
         manager.openCamera(chosen,new CameraDevice.StateCallback(){
             @Override public void onOpened(CameraDevice d){
-                if(GATE.phase()!=RecorderPolicy.Phase.STARTING||recorder==null){d.close();return;}
+                if(destroyed||GATE.phase()!=RecorderPolicy.Phase.STARTING||recorder==null){d.close();return;}
                 camera=d;
                 try{
                     Surface surface=recorder.getSurface();
                     CaptureRequest.Builder request=d.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);request.addTarget(surface);
                     d.createCaptureSession(Collections.singletonList(surface),new CameraCaptureSession.StateCallback(){
                         @Override public void onConfigured(CameraCaptureSession s){
-                            if(GATE.phase()!=RecorderPolicy.Phase.STARTING||camera!=d||recorder==null){s.close();return;}
+                            if(destroyed||GATE.phase()!=RecorderPolicy.Phase.STARTING||camera!=d||recorder==null){s.close();return;}
                             session=s;try{s.setRepeatingRequest(request.build(),null,main);beginRecorder();}
                             catch(Exception e){stopCapture("не вдалося налаштувати фронтальну камеру",false);}
                         }
@@ -198,7 +198,7 @@ public final class RecorderService extends Service {
         return valid;
     }
     private void stopCapture(String reason,boolean finish){
-        if(!GATE.requestStop())return;
+        if(destroyed||!GATE.requestStop())return;
         boolean valid=releaseCapture(finish);
         File input=raw;raw=null;
         if(!valid||input==null||store==null||input.length()==0||input.length()>byteLimit){
@@ -208,7 +208,7 @@ public final class RecorderService extends Service {
         if(notificationsAllowed(this))getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,notification("Сенсори вимкнено · локальне шифрування"));
         final RecordingStore target=store;final RecorderPolicy.Mode capturedMode=mode;final Uri targetUri=autoSave;
         io.execute(()->{String result;
-            try{RecordingStore.Info info=target.seal(input,capturedMode);result=STOPPED+" · зашифровано та перечитано";if(targetUri!=null){try{String copied=target.copyEncryptedTo(info,targetUri);result+=copied.equals("COPY_VERIFIED")?" · autosave SHA PASS":copied.equals("COPY_UNVERIFIED")?" · autosave без підтвердження читання":" · autosave SHA ERROR; локальний оригінал збережено";}catch(Exception copyError){result+=" · autosave не завершено; локальний оригінал збережено";}}}
+            try{RecordingStore.Info info=target.seal(input,capturedMode);result=STOPPED+" · зашифровано та перечитано";if(targetUri!=null){try{String copied=target.copyEncryptedTo(info,targetUri);result+=copied.equals("COPY_VERIFIED")?" · autosave SHA PASS (копія для цього пристрою, не резервне відновлення)":copied.equals("COPY_UNVERIFIED")?" · autosave без підтвердження читання":" · autosave SHA ERROR; локальний оригінал збережено";}catch(Exception copyError){result+=" · autosave не завершено; локальний оригінал збережено";}}}
             catch(Exception e){result=STOPPED+" · шифрування не вдалося, файл не збережено";}
             finally{input.delete();}
             final String message=result;main.post(()->{if(!destroyed)finishStop(message);});
@@ -224,7 +224,7 @@ public final class RecorderService extends Service {
         destroyed=true;main.removeCallbacks(watchdog);releaseCapture(false);io.shutdownNow();
         if(raw!=null){raw.delete();raw=null;}
         if(wake!=null){try{if(wake.isHeld())wake.release();}catch(RuntimeException ignored){}wake=null;}
-        GATE.finish();if(!status.startsWith("OFF"))status=STOPPED+" · служба завершена ОС";
+        GATE.finish();if(!status.startsWith("OFF")&&!status.startsWith("BLOCKED"))status=STOPPED+" · служба завершена ОС";
         super.onDestroy();
     }
 }
