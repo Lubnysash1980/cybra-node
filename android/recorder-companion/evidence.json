@@ -1,0 +1,85 @@
+{
+  "format": "CYBRA_ANDROID_RECORDER_LOCAL_EVIDENCE_V1",
+  "scope": "PURE_JAVA_TEST_AND_ANDROID_SOURCE_STATIC_ONLY",
+  "state": "TESTED_LOCAL",
+  "repository": "Lubnysash1980/cybra-node",
+  "base_sha": "b977aa3c76db67aef070116425e17c06f028a6b0",
+  "source_sha256": {
+    "app/build.gradle": "d204ac2f4091a3d590c010de624123f3a06fb85f3a71fc56caff86c6a15d0851",
+    "app/src/main/AndroidManifest.xml": "b2fb4599d19f592e4ff5b87726cb0922884ff5c7db84588cfdc53b4b8e8561e4",
+    "app/src/main/java/com/cybra/recorder/RecorderActivity.java": "9ca91b6564c43fecb10e31a19a53d9200fdbbbcb92963007aa96ba3324cee705",
+    "app/src/main/java/com/cybra/recorder/RecorderPolicy.java": "f7bc64a977426c44cf720827550e6083f3768807600d61eaa274a96202c17923",
+    "app/src/main/java/com/cybra/recorder/RecorderService.java": "c891b0c0bd5c7366a48a842ca14648bd672f934af9030fdd20372c26a24ae406",
+    "app/src/main/java/com/cybra/recorder/RecordingCrypto.java": "3ff118801639a86a071023ccda188821644db294a080876f884840fa999bd080",
+    "app/src/main/java/com/cybra/recorder/RecordingStore.java": "f94cd462d07787b787b4a5f05996f7d3d947239eff170cf6ed7042971a322160",
+    "app/src/main/res/drawable/ic_recorder.xml": "a696adde703ec92c92fc27d5fc3fe0cd6f4b141dc4b49b69261babfb04186108",
+    "qa/RecorderCoreChecks.java": "6cc9fc80d150e34b877918246bca09deda2c6be96f4160f4fa4c687d25a47c45",
+    "qa/RunCoreChecks.java": "cfe4926dad98bddd9457899c97c3017cdda47c5d24a868918497c1d98a879322",
+    "qa/static_checks.py": "f4d2825e54c949faaf73dba7305ad8aa9dee664b1cf5fa6c6bb4c26a3405bc2d",
+    "settings.gradle": "da1fdab84baaa6ba5a52d3969cfd8b54c745024efdb47ea97202c5a69a7d70fe",
+    "build.gradle": "8ebf0602839be8fd4c06f07a93e45da6b4a04444fa1b38df8b9def9c1b5c8032",
+    "README.md": "005efb560ac739db51244c62149bfac5aeaf981a171a68a6857efdf7200962de",
+    "mapping.json": "1cdaf9e0d8a64da3ff6a7917bdc737d6b1a3e7f9ab42a30f757b63263365692e"
+  },
+  "source_git_blobs": {
+    "app/build.gradle": "4aa7f43456fee934e3c4ec8edaca96f5b6610394",
+    "app/src/main/AndroidManifest.xml": "18cef2ee9450fb4962c0df8fe75e1a2e644ac177",
+    "app/src/main/java/com/cybra/recorder/RecorderActivity.java": "60919c42e028fbc381a0d97c4777cb291cb7aadd",
+    "app/src/main/java/com/cybra/recorder/RecorderPolicy.java": "c26759897fb55e9c9c93e44422c603735f2c4fcd",
+    "app/src/main/java/com/cybra/recorder/RecorderService.java": "c2ddfffd13cf892cb13587ccd755ef8b430c653d",
+    "app/src/main/java/com/cybra/recorder/RecordingCrypto.java": "823fabefd9141808f7dccd54f2cb65980c628be0",
+    "app/src/main/java/com/cybra/recorder/RecordingStore.java": "343ae09873dec6dbbd03b05acb7c4f45e35b58c8",
+    "app/src/main/res/drawable/ic_recorder.xml": "8516e5de2736fb7af14afc113e875a7625dc7bde",
+    "qa/RecorderCoreChecks.java": "5146d29564405a8c290d6d2b4c9cf55b246c0118",
+    "qa/RunCoreChecks.java": "28dd9456477b1aa52d156381bbb6d40c34ba7d03",
+    "qa/static_checks.py": "f63015f84681d91a111328e037dbcc8d3622a4ea",
+    "settings.gradle": "93c6bfb168caeda9ae3b1009b2dd41223ad973ac",
+    "build.gradle": "e5ce0d95c7f5f20385cd3f1bbfe77db777662d94",
+    "README.md": "d2bf3e9f0b615cfd3dc42578d5d890b09571b531",
+    "mapping.json": "a114c373d89b84a6d7d2d6a32485dbf7b5f78bec"
+  },
+  "tests": {
+    "pure_java": {
+      "passed": 24,
+      "failed": 0,
+      "compiler": "OpenJDK21 ToolProvider -source 17 -target 17",
+      "scope": "compiled RecorderPolicy and RecordingCrypto against JDK, synthetic AES and lifecycle only"
+    },
+    "manifest_source": {
+      "passed": 14,
+      "failed": 0,
+      "scope": "static Android permission/FGS/no-network/autosave source checks"
+    },
+    "android_build": {
+      "status": "UNVERIFIED",
+      "reason": "SDK/android.jar/Gradle/adb/emulator unavailable"
+    },
+    "physical": {
+      "status": "UNVERIFIED",
+      "scope": "camera/mic/lockscreen/notification/Keystore/SAF/2GB/30min"
+    }
+  },
+  "configuration": {
+    "default_duration_min": 15,
+    "selectable_duration_min": [
+      15,
+      30
+    ],
+    "default_cap_bytes": 128000000,
+    "maximum_cap_bytes": 2000000000,
+    "native_modes": [
+      "audio only",
+      "front camera + microphone"
+    ],
+    "autosave": "encrypted-only user-selected SAF URI; SHA readback when possible; local original on failure",
+    "hard_storage_preflight": "2-3x cap +64MiB margin; no actual reservation guarantee"
+  },
+  "no_apk": true,
+  "no_boot_autostart": true,
+  "no_internet_permission": true,
+  "no_hidden_recording": true,
+  "financial_posting": false,
+  "live_order": false,
+  "production_ready": false,
+  "independent_reviews": "PENDING"
+}

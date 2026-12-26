@@ -1,0 +1,38 @@
+{
+  "format": "CYBRA_ANDROID_RECORDER_MAPPING_V1",
+  "scope": "NATIVE_ANDROID_SOURCE_QA_CANDIDATE",
+  "base_repo": "Lubnysash1980/cybra-node",
+  "base_sha": "b977aa3c76db67aef070116425e17c06f028a6b0",
+  "related_criteria": [
+    "clips.cloud",
+    "ledger.restore"
+  ],
+  "canonical_claim": "additive source candidate only; no canonical completion promotion",
+  "roles": {
+    "ui": "app/src/main/java/com/cybra/recorder/RecorderActivity.java",
+    "native_service": "app/src/main/java/com/cybra/recorder/RecorderService.java",
+    "policy": "app/src/main/java/com/cybra/recorder/RecorderPolicy.java",
+    "encrypted_storage": "app/src/main/java/com/cybra/recorder/RecordingStore.java",
+    "crypto": "app/src/main/java/com/cybra/recorder/RecordingCrypto.java",
+    "manifest": "app/src/main/AndroidManifest.xml",
+    "core_test": "qa/RecorderCoreChecks.java",
+    "test_runner": "qa/RunCoreChecks.java",
+    "static_source": "qa/static_checks.py"
+  },
+  "duration_min_default": 15,
+  "duration_min_optional": 30,
+  "caps": {
+    "default_bytes": 128000000,
+    "max_bytes": 2000000000,
+    "max_active_records": 20
+  },
+  "autoSave": "USER_PRESELECTED_SAF_URI_ENCRYPTED_COPY_ONLY",
+  "permissions": "visible explicit user start, notification mandatory, no boot autostart",
+  "verified_scope": "pure Java core and static manifest/source; not Android runtime",
+  "build": "SDK35 target35 min33; no APK in cloud",
+  "production_ready": false,
+  "hardware_verified": false,
+  "financial_posting": false,
+  "live_order": false,
+  "network_upload": false
+}
