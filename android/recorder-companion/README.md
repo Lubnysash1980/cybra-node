@@ -50,3 +50,6 @@
 
 No money, no orders, no live posting, no network. 
 
+
+## V106 Chrome handoff
+Visible link cybra-recorder://recorder/open opens RecorderActivity only. It cannot start recording, pass settings, or bypass consent. Use visible ON and STOP notification. Android can interrupt camera/microphone access. Physical retest required.

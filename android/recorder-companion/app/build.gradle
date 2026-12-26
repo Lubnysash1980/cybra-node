@@ -6,8 +6,8 @@ android {
         applicationId 'com.cybra.recorder'
         minSdk 33
         targetSdk 35
-        versionCode 1
-        versionName '0.1-qa'
+        versionCode 2
+        versionName '0.2-qa'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

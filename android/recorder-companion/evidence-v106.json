@@ -1,0 +1,19 @@
+{
+  "format": "CYBRA_ANDROID_RECORDER_V106_EVIDENCE",
+  "parent": "ad969b89f36df593b3b0a509d0fa84a7ae409dd4",
+  "scope": "source candidate only",
+  "core_tests": 24,
+  "previous_static_checks": 14,
+  "handoff_static_checks": 7,
+  "apk_compiled": false,
+  "build_blocker": "SDK_LICENSE_NOT_ACCEPTED",
+  "physical_device_test": false,
+  "handoff": "cybra-recorder://recorder/open only opens visible activity; explicit ON required",
+  "source_sha256": {
+    "README.md": "e1e92e40fb910188f9ee05db5566364fe39010d1e14f67bdd28695b47d422aca",
+    "app/build.gradle": "d392b41f4e1884ebdbcc17032ea3addf7e984c150fe27bef7c1f9ec8a19ca63c",
+    "app/src/main/AndroidManifest.xml": "b0362e0600ba6e0afcbd9c55e7b2a297057c48ba6e8b5fefc75c8a47fd6a53e7",
+    "app/src/main/java/com/cybra/recorder/RecorderActivity.java": "b14d8bfecae67d18c1f04faaf3cd5c73d1a616b772c95527d53838e5387314fe",
+    "qa/check_browser_handoff.py": "7a0437457a2eb6a043c99782b819dd2a92a76d63ea3d89b4507704e1205ceb0a"
+  }
+}

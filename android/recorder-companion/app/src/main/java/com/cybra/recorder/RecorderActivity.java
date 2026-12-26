@@ -42,7 +42,8 @@ public final class RecorderActivity extends Activity {
         RecorderService.ensureChannel(this);
         ScrollView sc=new ScrollView(this);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(24,24,24,24);sc.addView(box);setContentView(sc);
         text(box,"CYBRA Recorder · приватний Android TEST",24);
-        text(box,"Телефон має залишатися увімкненим. Екран можна вимкнути після підтвердженого ON. ОС може зупинити запис; при повному вимкненні телефона запис неможливий.",16);
+        text(box,"Відкриття з Chrome не запускає запис. Оберіть ліміти, згоду й ON. Для повернення до запису відкрийте сповіщення CYBRA.",16);
+        text(box,"Телефон має залишатися увімкненим. Після підтвердженого ON можна перемикатися між застосунками, якщо Android дозволяє. ОС або інший застосунок може забрати камеру чи мікрофон; при повному вимкненні телефона запис неможливий.",16);
         text(box,"Під час запису є системні індикатори та постійне сповіщення CYBRA зі STOP. Не записуйте інших людей без належної згоди. Немає прихованого або автоматичного запуску.",16);
         state=text(box,RecorderService.status,18);
         consent=new CheckBox(this);consent.setText("Дозволяю цей запис і підтверджую, що він законний та учасники повідомлені");box.addView(consent);
@@ -53,8 +54,8 @@ public final class RecorderActivity extends Activity {
         chooseAutosave=button(box,"Вибрати файл для encrypted autosave до запуску…");
         clearAutosave=button(box,"Скасувати autosave");
         autosaveState=text(box,"Autosave не обрано · зберігається лише app-private encrypted оригінал.",15);
-        audio=button(box,"ON · тільки мікрофон");
         video=button(box,"ON · фронтальна камера + мікрофон");
+        audio=button(box,"ON · тільки мікрофон");
         stop=button(box,"OFF · STOP");
         notice=text(box,"Ліміти: обрані 15/30 хв або кап файла до 2 GB, 20 зашифрованих записів. Потрібен запас місця; Android Keystore локальний.",15);
         text(box,"Зашифровані записи на цьому пристрої",20);

@@ -17,6 +17,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Browser handoff opens this visible Activity only; never the Service. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="cybra-recorder" android:host="recorder" android:path="/open"/>
+            </intent-filter>
         </activity>
         <service android:name=".RecorderService" android:exported="false"
             android:foregroundServiceType="microphone|camera" android:stopWithTask="false"/>
