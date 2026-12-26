@@ -1,0 +1,83 @@
+{
+  "format": "CYBRA_POOL_LOCAL_EVIDENCE_V95",
+  "state": "TESTED",
+  "base_sha": "bd1101c2e3ddfc503ad2026e3ac82371267e1824",
+  "runner": "isolated Linux x64 Node 24.24.0 Python 3.12.16; clean env, no network, no credentials",
+  "source_sha256": {
+    "environment.mjs": "47d612945f18ad9bdfb89d664c81487d2508fde83a830ff721881bb04bf7eb20",
+    "fixture.mjs": "b7bfdb9476000f4c3af0889439fefdb665bc2982fd0841bda68be4f45c863db3",
+    "io.mjs": "d7e4bc279f4daa13b45a504c63f5b464c65bce3b3e8b4557e84ee699ca1bef4b",
+    "main.mjs": "7224443b8e6b1383cc6c2b7ab78fc76307af4b50daa8db8fb788174a67de0ad5",
+    "menu.mjs": "0875461862285594c5b624e45f30443abe2d9fd5db7f036d2b00830d6ad7f73c",
+    "pool-core.mjs": "6f75301a48789adfd9027952ea123714fbf5b751eee57e44f830f86eaa0b3095",
+    "real-readonly.mjs": "f97642f677fb8a478f547e4f40655028eef967f4f9dc89cf1b8955031e20399f",
+    "sync.mjs": "27d1525b7ec4861f649fa81fb43eff18a77955da6c0926dab2ede8816884129f",
+    "tests.mjs": "62306fe6ff856deb9863864964f8f3cb985d8c25d00027b433bcc55ac4cc3db4",
+    "verify-main.mjs": "596967142edc56eb3a488dcb1b82c0309ee6092d3ddbf1e9cd2866f7d5625ebd",
+    "verify.mjs": "00b640820f2bae427ad87b1ec13f8bcb6a906e3b497e9b03fa516ce13ce7cbde",
+    "fix-fixture.py": "fd5ed9fc1dabb976937d7ead1bc1c1d07cd2f2a92dadeb1e63ac174edbea428e",
+    "README.md": "8295ce248ec22e4076c013fb609103d22159dc4e667d4a70cf87ee1335a68883",
+    "mapping.json": "f344c5a40abcaf97951a1411383159697c69124020b6029d8f610e756fae4f6f"
+  },
+  "source_git_blobs": {
+    "environment.mjs": "6bd17c4b00f5ac8f8512c0ab5926720459aa4de2",
+    "fixture.mjs": "07a62c3b4f2e9e389ce3dceea0983cb7a8f3244f",
+    "io.mjs": "faf17f4e607aff0a73015cbda9d09aeeecc027b2",
+    "main.mjs": "25c5364a7cc425fbdc7799566e0ca2371abd30e8",
+    "menu.mjs": "f3f6e1d7bd013ed7c2a82a4a9c8f188333a5d279",
+    "pool-core.mjs": "f693a66425439ff2fc2f77c7e776e18b450c633c",
+    "real-readonly.mjs": "a82e2331dee2296d707889dc305c1a8c79777f35",
+    "sync.mjs": "fc65c9b8ad1fcd5ae5d40a6ce171a7955804c6d0",
+    "tests.mjs": "29d0a6a7ba116690be365199f13bfa0bf216ca98",
+    "verify-main.mjs": "145ec69993d237acab3afe7db8d4b60473e06043",
+    "verify.mjs": "bb5be492aa8d536c35f60cdc4ed6851046e35bd0",
+    "fix-fixture.py": "a8be03101646b28c3131d25c85bb3db7a18f83fa",
+    "README.md": "7b334846c337f3d90749576790694de9a95e8d3a",
+    "mapping.json": "095275d41cf97a4793f8832918bf371814b17612"
+  },
+  "checks": {
+    "pool_tests": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0
+    },
+    "original_ledger_autofix": {
+      "passed": 4,
+      "failed": 0,
+      "scope": "fixture_only"
+    },
+    "actual_original_fix_pool": {
+      "status": "verified_sandbox_only",
+      "independent_checks": 6,
+      "checkpoint_events": 4,
+      "candidate_sha256": "e218d6704e51fa0e07f20c6d4d4a12eb007aa5b9c3016dd2ab5dace22ae36b35",
+      "neuro": "neuro_repair_candidate"
+    },
+    "fixture": {
+      "realized_net_minor": 10161,
+      "trader_net_minor": 5020,
+      "bot_pool_minor": 1000,
+      "ledger_pool_minor": 4141,
+      "exchange_hold_minor": 0
+    },
+    "main": {
+      "status": "BLOCKED",
+      "safety_check": "PASS"
+    },
+    "original_license": "MIT (modules/smart_dump/LICENSE), unchanged"
+  },
+  "unverified": [
+    "full canonical 50 scenario suite",
+    "owner Termux/CodeSpaces",
+    "live exchange",
+    "physical Ledger",
+    "real funds",
+    "independent QA/IT/OPS/Safety",
+    "CI exact head",
+    "actual main merged SHA",
+    "production Golden Dump"
+  ],
+  "production_ready": false,
+  "financial_posting": false,
+  "live_order": false
+}
