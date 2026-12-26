@@ -1,6 +1,6 @@
 # CYBRA Recorder · native Android QA source
 
-**Source candidate, APK/device not verified.** Android 13+ (API 33+), compiles against SDK 35 / target 35. Native modes: **microphone audio-only** or **front camera + microphone**. Independent video-only native mode is not implemented. The phone must remain powered on; recording cannot continue while the phone is switched off.
+**QA APK built and signed locally (SDK 35); physical device not verified.** Android 13+ (API 33+), compiles against SDK 35 / target 35. Native modes: **microphone audio-only** or **front camera + microphone**. Independent video-only native mode is not implemented. The phone must remain powered on; recording cannot continue while the phone is switched off.
 
 ## What the source does
 
@@ -21,7 +21,7 @@
        gradle --version
        gradle :app:assembleDebug
 
-   Expected build output if successful: app/build/outputs/apk/debug/app-debug.apk. This is an expected path, **not a supplied APK**. Review/sign/install through your own Android Studio device workflow; production signing, release APK, Android build and installation remain unverified here. Do not install unknown APKs from unofficial links.
+   Expected build output if successful: app/build/outputs/apk/debug/app-debug.apk. This Gradle path was blocked by resolution of AGP 8.7.3 in the cloud. The separate official SDK build below completed; production signing and physical installation remain unverified. Do not install unknown APKs from unofficial links.
 4. Source-only checks (JDK with compiler available, Python 3):
 
        python qa/static_checks.py
@@ -53,3 +53,7 @@ No money, no orders, no live posting, no network.
 
 ## V106 Chrome handoff
 Visible link cybra-recorder://recorder/open opens RecorderActivity only. It cannot start recording, pass settings, or bypass consent. Use visible ON and STOP notification. Android can interrupt camera/microphone access. Physical retest required.
+
+## V106 native build evidence (2026-12-26)
+
+Owner approved the Android SDK terms. The cloud Gradle plugin repository did not resolve AGP; the framework-only app was compiled using official SDK 35 aapt2, Java compiler, d8, zipalign and apksigner instead. A compile-time local variable shadowing bug in RecorderActivity.onCreate was corrected. Reproduce the unsigned build via `bash qa/build_sdk_unsigned.sh` with SDK 35 and build-tools 35.0.0 installed, JDK with compiler, and zip. Sign with your own securely managed QA key; never publish the key. The QA APK is not a Play Store release or evidence of physical background capture. The exact tested artifact has SHA-256 66833c229c4f456a4523a232cc5cce9ccfe9e6c4f611c3b63e9332127e8cb1a9; signing certificate SHA-256 180620e2f9659c72ce53c0b20e4e4cab30a9c9e51586855074be2eda1c8c0cbe. Physical TEST/RETEST remains pending.

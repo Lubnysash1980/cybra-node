@@ -37,8 +37,8 @@ public final class RecorderActivity extends Activity {
         if(!s.equals(lastStatus)&&RecorderService.GATE.phase()==RecorderPolicy.Phase.IDLE){lastStatus=s;loadList();}
         setButtons();main.postDelayed(this,500);
     }};
-    @Override public void onCreate(Bundle state){
-        super.onCreate(state);
+    @Override public void onCreate(Bundle savedState){
+        super.onCreate(savedState);
         RecorderService.ensureChannel(this);
         ScrollView sc=new ScrollView(this);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(24,24,24,24);sc.addView(box);setContentView(sc);
         text(box,"CYBRA Recorder · приватний Android TEST",24);
