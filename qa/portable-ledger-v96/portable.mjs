@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 export const PIN=Object.freeze({build:'4fd96fad9e0c5430',capsule_sha256:'20da3623ca026536774dfde1c75639e7a745dbc67b51711cb1dd1940555e9caf',worker_sha256:'d2935cff24b9d809baed0c0087af3e8ef0e8966e608ed185ea37ac98c322ee96',launcher_prefix_sha256:'3ffb003cb6a35b5cc2b4914bf8832eb5e8a652415009f8437f16bcb52ba8c5ee',launcher_tail_sha256:'cf29ae8520e88a65896ae9ecc96471a6d6bd9f4b4b184030fd1b47130d914394'});
+export const PIN_V96=Object.freeze({build:'8500fcdba089ae28',capsule_sha256:'cc04ec401b8cc7be15bfe9f4e1c04eba66e1b9d066505c8084ae39e9592cfb21',worker_sha256:'542dd139b52c247107e8656481b37a935e9fd6dc4912a903f4f2a3e9e50abe24',launcher_prefix_sha256:'2349a5b9534ccec1a01de947d2112634417185c1cfe45b08817280757cbef245',launcher_tail_sha256:'cf29ae8520e88a65896ae9ecc96471a6d6bd9f4b4b184030fd1b47130d914394'});
+export const PINS=Object.freeze({[PIN.build]:PIN,[PIN_V96.build]:PIN_V96});
+const getPin=build=>typeof build==='string'&&Object.hasOwn(PINS,build)?PINS[build]:null;
 const MAX=52*1024*1024,MAX_STATE=16*1024*1024,MAX_CONTENT=36*1024*1024;
 const MARKER='qaOfflineLedgerClient(qaBrowserLedgerCodec,qaBrowserRuntimeFactory,qaOfflineFrameShim,makeOfflineLauncher,';
 const TAIL=');</script></body></html>';
@@ -22,7 +25,7 @@ const base64=(s,max)=>{
 const equal=(a,b)=>a.length===b.length&&timingSafeEqual(a,b);
 const scope={financial_posting:false,live_order:false,production_ready:false};
 function verifyEnvelope(v){
- fail(exact(v,['format','build','salt','iv','ciphertext','sha256'])&&v.format==='CYBRA_BROWSER_LEDGER_ENVELOPE_V1'&&v.build===PIN.build&&h(v.salt,32)&&h(v.iv,24)&&h(v.sha256,64),'INNER_SCHEMA_OR_BUILD');
+ fail(exact(v,['format','build','salt','iv','ciphertext','sha256'])&&v.format==='CYBRA_BROWSER_LEDGER_ENVELOPE_V1'&&!!getPin(v.build)&&h(v.salt,32)&&h(v.iv,24)&&h(v.sha256,64),'INNER_SCHEMA_OR_BUILD');
  const head={format:v.format,build:v.build,salt:v.salt,iv:v.iv},core={...head,ciphertext:v.ciphertext};
  fail(sha256(JSON.stringify(core))===v.sha256,'INNER_CIPHERTEXT_SHA');
  const ciphertext=base64(v.ciphertext,MAX_CONTENT+16);fail(ciphertext.length>=17,'INNER_CIPHERTEXT');
@@ -34,22 +37,22 @@ export function checkTrustedHtml(bytes) {
  const html=dec.decode(bytes),i=html.lastIndexOf(MARKER);
  fail(i>=0&&html.endsWith(TAIL),'HTML_WRAPPER');
  const off=i+MARKER.length;
- fail(sha256(html.slice(0,off))===PIN.launcher_prefix_sha256&&sha256(TAIL)===PIN.launcher_tail_sha256,'UNPINNED_HTML_WRAPPER');
- const v=JSON.parse(html.slice(off,-TAIL.length));
+ const v=JSON.parse(html.slice(off,-TAIL.length)),pin=getPin(v?.build);
+ fail(!!pin&&sha256(html.slice(0,off))===pin.launcher_prefix_sha256&&sha256(TAIL)===pin.launcher_tail_sha256,'UNPINNED_HTML_WRAPPER');
  // Exact canonical object text produced by the pinned launcher. Prevent
  // alternative representations or injection outside the inert encrypted object.
  fail(JSON.stringify(v)===html.slice(off,-TAIL.length),'HTML_NONCANONICAL');
  return verifyEnvelope(v);
 }
 function assertKey(k){fail(Buffer.isBuffer(k)&&k.length===32,'KEY_LENGTH');}
-function validateRuntime(c){
- fail(c&&c.format==='CYBRA_BROWSER_CAPSULE_V1'&&c.build===PIN.build&&c.sha256===PIN.capsule_sha256&&c.worker_sha256===PIN.worker_sha256,'UNPINNED_CAPSULE');
+function validateRuntime(c,pin){
+ fail(c&&c.format==='CYBRA_BROWSER_CAPSULE_V1'&&c.build===pin.build&&c.sha256===pin.capsule_sha256&&c.worker_sha256===pin.worker_sha256,'UNPINNED_CAPSULE');
  const gz=base64(c.data,4*1024*1024);
- fail(sha256(gz)===PIN.capsule_sha256,'CAPSULE_SHA');
+ fail(sha256(gz)===pin.capsule_sha256,'CAPSULE_SHA');
  const unpacked=gunzipSync(gz,{maxOutputLength:MAX_STATE});
  try{
   const rt=json(unpacked);
-  fail(rt.format==='CYBRA_BROWSER_RUNTIME_V1'&&rt.build===PIN.build&&rt.worker_sha256===PIN.worker_sha256&&typeof rt.worker==='string'&&sha256(rt.worker)===PIN.worker_sha256&&rt.financial_posting===false&&rt.production_ready===false,'RUNTIME_HASH_OR_SCOPE');
+  fail(rt.format==='CYBRA_BROWSER_RUNTIME_V1'&&rt.build===pin.build&&rt.worker_sha256===pin.worker_sha256&&typeof rt.worker==='string'&&sha256(rt.worker)===pin.worker_sha256&&rt.financial_posting===false&&rt.production_ready===false,'RUNTIME_HASH_OR_SCOPE');
   fail(typeof rt.sql_js==='string'&&h(rt.sql_js_sha256,64)&&sha256(rt.sql_js)===rt.sql_js_sha256,'SQL_JS_SHA');
   const wasm=base64(rt.wasm_b64,2*1024*1024);
   fail(h(rt.wasm_sha256,64)&&sha256(wasm)===rt.wasm_sha256,'WASM_SHA');
@@ -58,9 +61,9 @@ function validateRuntime(c){
   return {migrations:rt.migrations.length,wasm_sha256:rt.wasm_sha256,sql_js_sha256:rt.sql_js_sha256};
  }finally{unpacked.fill(0);}
 }
-function validateState(s) {
+function validateState(s,pin) {
  if(s===null)return {checkpoint_present:false,database_sha256:null,media_count:0};
- fail(exact(s,['format','build','database','database_sha256','media','financial_posting'])&&s.format==='CYBRA_BROWSER_DB_V1'&&s.build===PIN.build&&s.financial_posting===false&&Array.isArray(s.media)&&s.media.length<=200,'STATE_SCHEMA');
+ fail(exact(s,['format','build','database','database_sha256','media','financial_posting'])&&s.format==='CYBRA_BROWSER_DB_V1'&&s.build===pin.build&&s.financial_posting===false&&Array.isArray(s.media)&&s.media.length<=200,'STATE_SCHEMA');
  const db=base64(s.database,MAX_STATE);
  try{fail(db.length>=100&&db.subarray(0,16).toString('ascii')==='SQLite format 3\0'&&h(s.database_sha256,64)&&sha256(db)===s.database_sha256,'DB_SHA_OR_HEADER');}finally{db.fill(0);}
  let mediaBytes=0;const keys=new Set();
@@ -74,7 +77,7 @@ function validateState(s) {
 }
 export function verifyInnerHtml(bytes,tokenA,tokenB){
  assertKey(tokenA);assertKey(tokenB);fail(!equal(tokenA,tokenB),'TWO_DISTINCT_OWNER_TOKENS');
- const e=checkTrustedHtml(bytes);
+ const e=checkTrustedHtml(bytes),pin=getPin(e.build);
  const pair=Buffer.concat([tokenA,tokenB]),key=Buffer.from(hkdfSync('sha256',pair,Buffer.from(e.salt,'hex'),Buffer.from('CYBRA_BROWSER_LEDGER_DUAL_V1'),32));
  const ct=base64(e.ciphertext,MAX_CONTENT+16);
  let clear,partial;
@@ -84,8 +87,8 @@ export function verifyInnerHtml(bytes,tokenA,tokenB){
   d.setAuthTag(ct.subarray(-16));partial=d.update(ct.subarray(0,-16));clear=Buffer.concat([partial,d.final()]);
   const body=json(clear);
   fail(exact(body,['capsule','state','financial_posting','production_ready'])&&body.financial_posting===false&&body.production_ready===false,'INNER_SCOPE');
-  const runtime=validateRuntime(body.capsule),state=validateState(body.state);
-  return {format:'CYBRA_INNER_PORTABLE_VERIFIER_V1',status:'LOCAL_INTEGRITY_PASS',build:PIN.build,launcher_sha256:sha256(bytes),envelope_sha256:e.sha256,capsule_sha256:PIN.capsule_sha256,worker_sha256:PIN.worker_sha256,...runtime,...state,
+  const runtime=validateRuntime(body.capsule,pin),state=validateState(body.state,pin);
+  return {format:'CYBRA_INNER_PORTABLE_VERIFIER_V1',status:'LOCAL_INTEGRITY_PASS',build:pin.build,launcher_sha256:sha256(bytes),envelope_sha256:e.sha256,capsule_sha256:pin.capsule_sha256,worker_sha256:pin.worker_sha256,...runtime,...state,
   worker_executed:false,actual_sqlite_integrity_checked:false,physical_device_verified:false,passkey_verified:false,owner_account_authenticated:false,...scope};
  }finally{pair.fill(0);key.fill(0);ct.fill(0);clear?.fill(0);partial?.fill(0);}
 }

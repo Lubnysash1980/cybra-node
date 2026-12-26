@@ -11,20 +11,22 @@
   "sources_sha256": {
     "mixer-runtime.mjs": "7106c1d7a666dd944d9b62b5ff2bf5a7afb47a360a2a075553a044ee57d2a803",
     "mixer-runtime.test.mjs": "10fc4003c9dd22f1ab66b8275123bc1b21e47ef9c6b4ef52945edccf0f134f0b",
-    "portable.mjs": "540dc2d9032911b7a02f740b3db7fcf8a4b27e9e6ec38c66a71f9c68dee3eff1",
+    "portable.mjs": "3e9243a211def38fb7f7765b722fede82ce5e455365d88dacf00c7cb11f46499",
     "portable.test.mjs": "002d40fcaf290ed9cc29a4efd3b07ace6d4e3c9123237e999f64494f0e8d293a",
     "private-v95-integration.test.mjs": "1bf7ebe3f37c78514f0c65e95f79ce48cae88a70437b343930d35160bada9378",
-    "README.md": "6fe1018fb43132b12009b056c28d5d05f5ae85ae1219466f7f72c8cdeaf611db",
-    "mapping.json": "abdec78bbaa359145a7a04e202b95e251de2482124617acd5c325902cbb482d6"
+    "private-v96-integration.test.mjs": "992034040781004275950016693e6239bdab2feae01ad988ca506ef3b09319d9",
+    "README.md": "4a8433af69eb64535c3711d875bc0d2f8c42e34843a9e5ef0cc14b1ec325487e",
+    "mapping.json": "6988d45b2f74131e30596e55390992660ff35501dff032d32de7822862212956"
   },
   "sources_git_blobs": {
     "mixer-runtime.mjs": "f3eb16582658f844bc166395bfaf4701e5686a75",
     "mixer-runtime.test.mjs": "198af7ab37e07dbe1af1288c536a96097ffdefed",
-    "portable.mjs": "b76cf714fe0b22c6a1c80c446cb00dbf177d6f1e",
+    "portable.mjs": "efb06add3fcad0f3e21347e07f9d44ed1fe79026",
     "portable.test.mjs": "bad97ffcbd0837ec69386ec7d83775bf472e75e0",
     "private-v95-integration.test.mjs": "26190ba80ff8049f9e0b338c0a9b2b46ed11b4fa",
-    "README.md": "a934632f02431a98f38741922a6906ebf1418cf6",
-    "mapping.json": "7e5ead25f8cbb52a61f0be640a62b68348ea0907"
+    "private-v96-integration.test.mjs": "4102e1d2fdea45b5be66e2c62c9a78065b220e65",
+    "README.md": "a9ea6f1d37618e90454818ac61466e6f841bbeb7",
+    "mapping.json": "4de906112141fe9b0b98d3f7768338e275718861"
   },
   "tests": {
     "portable": {
@@ -54,7 +56,20 @@
       "pass": 6,
       "fail": 0,
       "scope": "synthetic platform authenticator and actual cryptography; physical biometric not assessed"
-    }
+    },
+    "actual_v96_private_portable": {
+      "pass": 1,
+      "fail": 0,
+      "scope": "synthetic exact independently rebuilt V96 Worker and SQLite WASM fixture",
+      "sqlite_checkpoint_sha256": "a5d5925c340a93828021f833e0114a100dba04eb9fef1377a1d37172e1ab01c4",
+      "exact_wrapped_restore": true,
+      "wrong_key_rejected": true,
+      "altered_html_rejected": true,
+      "cross_build_wrapper_rejected": true,
+      "unknown_build_rejected": true,
+      "no_overwrite": true
+    },
+    "v95_actual_integration_retested": true
   },
   "environment": {
     "node": "24.24.0",
@@ -80,5 +95,15 @@
   "financial_posting": false,
   "live_order": false,
   "production_ready": false,
-  "runtime_dispatch": false
+  "runtime_dispatch": false,
+  "previous_evidence_git_blob": "36ff2e34d77493b92cfe17da6e3c284e8e0a1618",
+  "additional_release": {
+    "source_site_native_sha": "74e6c4f2e6dbd4a4f1cd395bc87dc8147ad5351b",
+    "site_build": "8500fcdba089ae28",
+    "capsule_sha256": "cc04ec401b8cc7be15bfe9f4e1c04eba66e1b9d066505c8084ae39e9592cfb21",
+    "worker_sha256": "542dd139b52c247107e8656481b37a935e9fd6dc4912a903f4f2a3e9e50abe24",
+    "launcher_prefix_sha256": "2349a5b9534ccec1a01de947d2112634417185c1cfe45b08817280757cbef245",
+    "exact_compiled_page_prefix_verified": true,
+    "retained_v95_pin": true
+  }
 }

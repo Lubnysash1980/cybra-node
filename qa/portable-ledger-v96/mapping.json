@@ -11,7 +11,8 @@
     "mixer_selftest": "qa/portable-ledger-v96/mixer-runtime.mjs",
     "mixer_tests": "qa/portable-ledger-v96/mixer-runtime.test.mjs",
     "browser_dual_tokens": "/qa-browser-ledger",
-    "browser_sis": "/qa-ledger-entry?local=1"
+    "browser_sis": "/qa-ledger-entry?local=1",
+    "actual_private_fixture_test_v96": "qa/portable-ledger-v96/private-v96-integration.test.mjs"
   },
   "boundaries": {
     "server_account_authenticated": false,
@@ -34,5 +35,17 @@
     "ledger.connector"
   ],
   "canonical_claim": "local extension only, no canonical promotion",
-  "independent_reviews": "PENDING"
+  "independent_reviews": "PENDING",
+  "source_site_releases": [
+    {
+      "version": 95,
+      "native_sha": "7917d7e918ad8de7bcb775f925b3f24f8819e6cb",
+      "build": "4fd96fad9e0c5430"
+    },
+    {
+      "version": 96,
+      "native_sha": "74e6c4f2e6dbd4a4f1cd395bc87dc8147ad5351b",
+      "build": "8500fcdba089ae28"
+    }
+  ]
 }
