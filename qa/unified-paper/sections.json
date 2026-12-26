@@ -1,0 +1,336 @@
+{
+  "format": "CYBRA_ORIGINAL_SECTION_INVENTORY_V91",
+  "original_repository": "Lubnysash1980/c",
+  "original_commit": "44a5d5b6d1eeb9999977adb6e952b1ce7cf7e023",
+  "original_blob": "a60839f4f0f0c1d943dd64402ea6e148b9c2dfd6",
+  "source_sha256": "69257a1f5dc61c65352bef315ec9ea1db09208af596580658d862fc5322fcea9",
+  "section_sha256_verified": 54,
+  "rows": [
+    {
+      "section": "10: SELF-HEALING CORE",
+      "line": 1003,
+      "source_sha256": "2fd47b193e15adac69e8e1c1f9369e39e7ae1f289ae2d58bf27fbf5168b1aacf",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "11 SELF-HEAL V2",
+      "line": 1049,
+      "source_sha256": "b302b51fedf802434bcf732b9a2c8ee7d22cfb8ee2722d3b9665d46cd3f39033",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "12: SMART TRADING",
+      "line": 1088,
+      "source_sha256": "8f57cae83cb7dc80c934e1d81bbff2e10bb4cb7be0a3ae6e714f2d6d1e5ac7fe",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "13: BALANCE FILTER",
+      "line": 1144,
+      "source_sha256": "a887a0a79da0740cffc2c87c16300d2115ed958df856738c5f4cdf0b880b760b",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "15: VOLATILITY FILTER (REALISTIC PRICE CHECK)",
+      "line": 1163,
+      "source_sha256": "8aec6a7221a30cab553d6a63738966906826147cb4ca312679301c4a8bb40a04",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "14: ADAPTIVE TP",
+      "line": 1211,
+      "source_sha256": "8bb0b0130d8f103b066e47af9a4731d384947469d5120dc40e20907e20a1a6a9",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "16: AUTO ADAPT (FIXED)",
+      "line": 1240,
+      "source_sha256": "5656ca44e765d4f2039c4c44dcf755fee659e3d229df1ea2c3f85ee36b644232",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "17: ANTI-REVERSAL",
+      "line": 1267,
+      "source_sha256": "3d3030cad40a348b20c097b97b6be61b85e2c3861cfacac564fa2b2bba4b196d",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "18: LOSS CONTROL",
+      "line": 1289,
+      "source_sha256": "8b1b5f4e7415b0e92c2048239f89a8338103227a7f6b20682041cd2b8d3a5813",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "19: REAL PNL",
+      "line": 1309,
+      "source_sha256": "0661060921dced8b691ffbe1ca9fcad929180c8577ebc9575bde4277e2937f33",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "20: BINANCE ORDER",
+      "line": 1333,
+      "source_sha256": "c4e5b09ba6477718155c8750d0ef5c93265aa1225ee708c1c8ca5afca0f0c713",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "21: MULTI SYMBOL",
+      "line": 1349,
+      "source_sha256": "e2b8cf0995e279ce982a5ae7e932748c696c68d4551769f83b4c4d6bc13fb4b5",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "22: WEBSOCKET MULTI (FIXED)",
+      "line": 1386,
+      "source_sha256": "f1e49d9467c8db39dd01812cda4405ec4182fc73e3317ad712f52b79afc48c47",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "23: ANALYTICS",
+      "line": 1412,
+      "source_sha256": "d86cd950b35e06cac681e642beac4e3227bf96305c6c7a13dd77ea8303ea2881",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "24: POSITION SIZE",
+      "line": 1430,
+      "source_sha256": "520d4643426bd3ad6f8f28415cdf01c4ebb1131be73e39d287fcc15c1ebd93cb",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "25: CONTROL PLANE",
+      "line": 1448,
+      "source_sha256": "57945ca3e54b89a46b6a2bde5a9ce69a6d5a2edb7543156017b98dad626694a2",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "26 + 27",
+      "line": 1571,
+      "source_sha256": "8f8626ff1bd255c173e7c293850da7ee1d1d5f7b4b3d438c5584c7767399a4a9",
+      "state": "ADAPTED_PAPER"
+    },
+    {
+      "section": "28: CRITICAL FIXES",
+      "line": 1670,
+      "source_sha256": "dc2189c99eb6b43cd4316c73175e9d23f0bb65c02bac43ce22b1d1eb2dfdf38d",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "29: TRADING START ENGINE V2",
+      "line": 1693,
+      "source_sha256": "30efc30ec3f71093d82996a75549c37b4986a0329fa5cb64b2d3e49d7f663ccd",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "30: STABLE CORE ENGINE",
+      "line": 1776,
+      "source_sha256": "41885b37e2ee7392444bbff1f70cefb44821ac914e31cd609b5fabe4282ca5bf",
+      "state": "REVIEW_FILTER_CONFLICT"
+    },
+    {
+      "section": "30: DECISION ENGINE (КОНСЕНСУС)",
+      "line": 1895,
+      "source_sha256": "3fcac749fbad09b466d012dc8d123e33ec4c5380deb59348f93afd5cdc1a12f0",
+      "state": "ADAPTED_PAPER"
+    },
+    {
+      "section": "31: WORKER POOL MANAGER",
+      "line": 2033,
+      "source_sha256": "ae44763d86b32eb8c21d453daa2a99c7d84002a923ec11a7fb08eeac7b39db5d",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "32: EVOLUTIONARY LEARNER",
+      "line": 2222,
+      "source_sha256": "d4ed431de3909ac94face8fc28f6849205483381c95d0ba71fc21633108c8793",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "33: META-OPTIMIZER & AI WORKER POOL",
+      "line": 2347,
+      "source_sha256": "5b8da6a59ed89bcb412d77fbcf991aa62c246488108c459d6a583ba14d7bac1b",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "33: SHA-7 HIERARCHICAL AI ARCHITECT",
+      "line": 2664,
+      "source_sha256": "243e1c9b8961d5efc8feaadc851f2605d079043bf6354099622ba16e816f351e",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "34: AI GUARD (LOCAL FIX ENGINE)",
+      "line": 2998,
+      "source_sha256": "9a626aedb544cb47854ef922b6190953a00650397e2adaa25c0890329573cc1a",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "35: AI GUARD - BINANCE ERROR CORRECTOR",
+      "line": 3170,
+      "source_sha256": "1afb5a80b7ed4dd8f8ed103e4edba00d1d08c02fefe7b6da64e4ffaace8e7721",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "36,37,38: AI GUARD - CANDLE ANALYZER + SHORT/LONG VOLUME TRACKERS",
+      "line": 3439,
+      "source_sha256": "64d53b2678351fe9993fa739b793ff17b0e550c08b6c6b115e750267225a842e",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "39+40: AI HEALTH SUPERVISOR + COORDINATION LAYER",
+      "line": 3606,
+      "source_sha256": "a87e290c250633518aa0047402eb5cb53cd8fe050255be9c80ccf668d25dc785",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "41: SIMULATION ENGINE (SANDBOX)",
+      "line": 3909,
+      "source_sha256": "c44913b5a4a5e62a4a582f079da98b0ca4e7f65a6995225ee0bc383f8f92ed06",
+      "state": "EXECUTED_PAPER"
+    },
+    {
+      "section": "42: AUTO SIMULATION LAUNCHER (FIXED)",
+      "line": 4167,
+      "source_sha256": "7047dc12a163e250272fe24c2731f6eb85c0974bad584689d31c14b97085db1c",
+      "state": "REVIEW_DEPENDENCIES"
+    },
+    {
+      "section": "43: TASK QUEUE, RATE LIMITER & AI HEARTBEAT FIX",
+      "line": 4233,
+      "source_sha256": "387110477e47419f81ebf6e26385a0fcee7c5258d7ca5ca133a1e90ed42c07aa",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "45: UNIFIED MODE CONTROLLER",
+      "line": 4375,
+      "source_sha256": "7ea227bd977c6232e6e600b522270a75d6683b52c5ef57a919cecde9f7d6a487",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "46: FORCE ENTRY MODE (DISABLE FAKE BREAKOUT)",
+      "line": 4472,
+      "source_sha256": "8b241764189a896b7615a8443e07f9925cebf14277e7940f201d6b278766fc5d",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "47: EMERGENCY ENTRY UNLOCK",
+      "line": 4509,
+      "source_sha256": "1a4320474b17a9c49ee4d3e17b634b080c15517ae3075c4ce89638699cd1db82",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "48: AI GUARD AUTO-CORRECTION LOGIC",
+      "line": 4556,
+      "source_sha256": "8985c6e1afe80517f96dbc7ae40126f742f023622882902937ca9ff5461003dc",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "49: BINANCE PRICE VALIDATOR & CORRECTOR",
+      "line": 4668,
+      "source_sha256": "06c3e6575009aeb01da3e94f481cb547017c74511ea583ed1194a47f0dc938dd",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "53: AI GUARD ORCHESTRATOR",
+      "line": 4773,
+      "source_sha256": "074b9eab0c3b75efd7b1d73c0609bdcaacb81d46facbb6066f416a571a92463d",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "54: EMERGENCY ENTRY & FIX NORMALIZATION",
+      "line": 5079,
+      "source_sha256": "8f40581a3698fab91a454814d7a0539054421ebd09243d0169188f7969fc5e7c",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "55: HARD ENTRY ENFORCER",
+      "line": 5163,
+      "source_sha256": "56aff33f53a7ef157b46e1166966b75fc2e586e242d8d5705597ed94f49e1d01",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "56: FIX NORMALIZATION & WORKERS",
+      "line": 5221,
+      "source_sha256": "2d1e0aebef8535c35241bcd719747617f4eb61e90e016daffa313c88f14b1c58",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "57: COMPLETE FIX",
+      "line": 5231,
+      "source_sha256": "9ca9870bac2a1a5b44a475ad1e87f766de147ed9248eab7d5c2dc93ad3cce7d9",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "58: BINANCE ERROR CORRECTOR (COPY OF 35)",
+      "line": 5253,
+      "source_sha256": "ab9c6cab0100091ba2a3708d3f2ae9b5781318ae4eb27bc1a113ba260e9071b5",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "59: TIMESTAMP-BASED REAL DATA VALIDATOR",
+      "line": 5495,
+      "source_sha256": "133fd3ac69bef9b4dc296c1993c0662d4155e953bb491a0460d22ef3eee7cef1",
+      "state": "ADAPTED_PAPER_V80"
+    },
+    {
+      "section": "60: FINAL FIX - REST ONLY, NO BLOCKS",
+      "line": 5594,
+      "source_sha256": "eb403add7aba1babee0fbb2725f444a47f28d202e30abe636b9a45a68896dbd0",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "60: REAL TRADING FINAL FIX",
+      "line": 5658,
+      "source_sha256": "21e963760da04e0d96f64d79b9e9fb2d9f1d58145779818546e941cfd739feb3",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "61: ULTIMATE FIX - REAL TRADING",
+      "line": 5732,
+      "source_sha256": "7412f7a4f78007bda59d3ba4a1660421aabde69752fb40cbd1080f8bf9578224",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "62: FORCE TRADE ENGINE",
+      "line": 5774,
+      "source_sha256": "5d59a474035876f6e8b1101a9e07fef99b77b718d092ca6261b00a8af4bc4356",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "63: FORCE TRADE FIX (NO WINDOW)",
+      "line": 5806,
+      "source_sha256": "8ab417880f805198e1a30edb83b9ee51dd03b2647bb0c19fc4fc400ba7a90c8a",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "64: ULTIMATE FORCE TRADE (NO WINDOW)",
+      "line": 5850,
+      "source_sha256": "a6f038cedea8cfb3f69098f36e0ab3053cea987b5f9dfb69d4239bb5a0da883b",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "65: AUTOFIX & AUTOBLOCK",
+      "line": 5925,
+      "source_sha256": "be6dcf7f002a965c7d369ee5c5c12f5245a77184eb0c55cfae951f2881e91657",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "66: AUTOCLEAN & AUTOFIX",
+      "line": 5956,
+      "source_sha256": "28ecccfec405f7b13d17309422a021b5fdc73a39c2e009868addba3c802d3042",
+      "state": "REVIEW_NO_AUTOMATIC_MUTATION"
+    },
+    {
+      "section": "67: FORCE REAL TRADING ACTIVATOR",
+      "line": 5980,
+      "source_sha256": "24105eb962e14a8c54b0adcd590458b24d308792fdf8ebd100ba87a471a6ae13",
+      "state": "CONFLICT_QUARANTINED"
+    },
+    {
+      "section": "68: CLEAN FORCE TRADE (NO WINDOW)",
+      "line": 6027,
+      "source_sha256": "e4021384e1459ec70fb7f95fa9f05e08ed6400ff03211107a4dee943b220b87c",
+      "state": "CONFLICT_QUARANTINED"
+    }
+  ],
+  "financial_posting": false,
+  "full_legacy_bot_executed": false
+}
