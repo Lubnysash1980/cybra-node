@@ -1,0 +1,84 @@
+{
+  "format": "CYBRA_PORTABLE_LEDGER_LOCAL_EVIDENCE_V96",
+  "base_sha": "37122b19d5e32091e67c048f83471e5d3f86650e",
+  "state": "TESTED_LOCAL",
+  "site_native_sha": "7917d7e918ad8de7bcb775f925b3f24f8819e6cb",
+  "site_build": "4fd96fad9e0c5430",
+  "capsule_sha256": "20da3623ca026536774dfde1c75639e7a745dbc67b51711cb1dd1940555e9caf",
+  "worker_sha256": "d2935cff24b9d809baed0c0087af3e8ef0e8966e608ed185ea37ac98c322ee96",
+  "launcher_prefix_sha256": "3ffb003cb6a35b5cc2b4914bf8832eb5e8a652415009f8437f16bcb52ba8c5ee",
+  "launcher_source_and_actual_compiled_page_prefix_match": true,
+  "sources_sha256": {
+    "mixer-runtime.mjs": "7106c1d7a666dd944d9b62b5ff2bf5a7afb47a360a2a075553a044ee57d2a803",
+    "mixer-runtime.test.mjs": "10fc4003c9dd22f1ab66b8275123bc1b21e47ef9c6b4ef52945edccf0f134f0b",
+    "portable.mjs": "540dc2d9032911b7a02f740b3db7fcf8a4b27e9e6ec38c66a71f9c68dee3eff1",
+    "portable.test.mjs": "002d40fcaf290ed9cc29a4efd3b07ace6d4e3c9123237e999f64494f0e8d293a",
+    "private-v95-integration.test.mjs": "1bf7ebe3f37c78514f0c65e95f79ce48cae88a70437b343930d35160bada9378",
+    "README.md": "6fe1018fb43132b12009b056c28d5d05f5ae85ae1219466f7f72c8cdeaf611db",
+    "mapping.json": "abdec78bbaa359145a7a04e202b95e251de2482124617acd5c325902cbb482d6"
+  },
+  "sources_git_blobs": {
+    "mixer-runtime.mjs": "f3eb16582658f844bc166395bfaf4701e5686a75",
+    "mixer-runtime.test.mjs": "198af7ab37e07dbe1af1288c536a96097ffdefed",
+    "portable.mjs": "b76cf714fe0b22c6a1c80c446cb00dbf177d6f1e",
+    "portable.test.mjs": "bad97ffcbd0837ec69386ec7d83775bf472e75e0",
+    "private-v95-integration.test.mjs": "26190ba80ff8049f9e0b338c0a9b2b46ed11b4fa",
+    "README.md": "a934632f02431a98f38741922a6906ebf1418cf6",
+    "mapping.json": "7e5ead25f8cbb52a61f0be640a62b68348ea0907"
+  },
+  "tests": {
+    "portable": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "actual_v95_private_portable": {
+      "pass": 1,
+      "fail": 0,
+      "scope": "synthetic exact V95 compiled Worker and SQLite WASM fixture",
+      "sqlite_checkpoint_sha256": "a5d5925c340a93828021f833e0114a100dba04eb9fef1377a1d37172e1ab01c4",
+      "exact_wrapped_restore": true,
+      "wrong_key_rejected": true,
+      "altered_html_rejected": true,
+      "no_overwrite": true
+    },
+    "data_mixer": {
+      "pass": 6,
+      "fail": 0,
+      "records": 3,
+      "transactions": 6,
+      "actual_original_bot_checks": true,
+      "data_only": true
+    },
+    "existing_v95_sis": {
+      "pass": 6,
+      "fail": 0,
+      "scope": "synthetic platform authenticator and actual cryptography; physical biometric not assessed"
+    }
+  },
+  "environment": {
+    "node": "24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "offline_tests": true,
+    "actual_wallet_access": false
+  },
+  "actual_sqlite_integrity_checked_by_existing_runtime_fixture": true,
+  "portable_verifier_does_not_execute_worker": true,
+  "owner_key_file_no_server_copy": true,
+  "secret_files_in_bundle": false,
+  "private_worker_in_bundle": false,
+  "unverified": [
+    "hardware-backed owner biometrics",
+    "Termux device execution",
+    "SD/USB",
+    "live accounts",
+    "MAIN",
+    "provider approvals",
+    "independent review and CI"
+  ],
+  "financial_posting": false,
+  "live_order": false,
+  "production_ready": false,
+  "runtime_dispatch": false
+}
