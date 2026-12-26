@@ -1,0 +1,53 @@
+{
+  "schema": "CYBRA_POOL_MAPPING_V95",
+  "task_id": "V95-NODE-BOT-LEDGER-POOL",
+  "scope": "SYNTHETIC_TEST_AND_LOCAL_READ_ONLY",
+  "base_sha": "bd1101c2e3ddfc503ad2026e3ac82371267e1824",
+  "repository": "Lubnysash1980/cybra-node",
+  "parliament": {
+    "mapping_commit": "a41e8ae1de4cfaccf62776e59fffe50c5e78a021",
+    "registry_commit": "d75824d9270e682b9f6a5e761b70df07ac8a48c2",
+    "required_reviews": [
+      "IT",
+      "OPS",
+      "SAFETY",
+      "QA"
+    ],
+    "review_status": "PENDING",
+    "runtime_dispatch": false
+  },
+  "paths": {
+    "test": "qa/trading-pool-v95/tests.mjs",
+    "fixture": "qa/trading-pool-v95/fixture.mjs",
+    "local_real_readonly": "qa/trading-pool-v95/real-readonly.mjs",
+    "verifier": "qa/trading-pool-v95/verify.mjs",
+    "main_blocked": "qa/trading-pool-v95/main.mjs",
+    "main_verifier": "qa/trading-pool-v95/verify-main.mjs",
+    "sync_merge": "qa/trading-pool-v95/sync.mjs",
+    "original_fix_fixture": "qa/trading-pool-v95/fix-fixture.py",
+    "original_ledger_autofix": "ledger/base/verify_autofix.py",
+    "menu": "qa/trading-pool-v95/menu.mjs",
+    "model": "qa/trading-pool-v95/pool-core.mjs"
+  },
+  "related_canonical_scenarios": [
+    "ledger.core.01",
+    "ledger.core.02",
+    "ledger.core.04",
+    "ledger.core.05",
+    "ledger.core.07",
+    "ledger.core.08",
+    "ledger.escrow.01",
+    "ledger.escrow.02",
+    "ledger.escrow.05",
+    "ledger.escrow.06",
+    "ledger.escrow.07",
+    "ledger.escrow.08",
+    "ledger.dump.01",
+    "ledger.dump.02",
+    "ledger.dump.03"
+  ],
+  "canonical_claim": "Related fixture-only extension, no canonical coverage promotions; full 50-ID acceptance not rerun.",
+  "production_ready": false,
+  "financial_posting": false,
+  "live_order": false
+}
