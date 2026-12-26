@@ -1,0 +1,51 @@
+{
+  "format": "CYBRA_PORTABLE_LEDGER_NODE_MAPPING_V96",
+  "base_sha": "37122b19d5e32091e67c048f83471e5d3f86650e",
+  "scope": "LOCAL_ENCRYPTED_TEST_AND_DATA_ONLY",
+  "source_site_native_sha": "7917d7e918ad8de7bcb775f925b3f24f8819e6cb",
+  "source_build": "4fd96fad9e0c5430",
+  "paths": {
+    "menu_test_verify_seal_restore": "qa/portable-ledger-v96/portable.mjs",
+    "tests": "qa/portable-ledger-v96/portable.test.mjs",
+    "actual_private_fixture_test": "qa/portable-ledger-v96/private-v95-integration.test.mjs",
+    "mixer_selftest": "qa/portable-ledger-v96/mixer-runtime.mjs",
+    "mixer_tests": "qa/portable-ledger-v96/mixer-runtime.test.mjs",
+    "browser_dual_tokens": "/qa-browser-ledger",
+    "browser_sis": "/qa-ledger-entry?local=1",
+    "actual_private_fixture_test_v96": "qa/portable-ledger-v96/private-v96-integration.test.mjs"
+  },
+  "boundaries": {
+    "server_account_authenticated": false,
+    "passkey_verified": false,
+    "physical_device_verified": false,
+    "main_enabled": false,
+    "financial_posting": false,
+    "live_order": false,
+    "production_ready": false,
+    "remote_dispatch": false,
+    "source_patch": false,
+    "no_hidden_recovery": true,
+    "owner_recovery_file_separate": true
+  },
+  "canonical_criteria": [
+    "ledger.restore",
+    "hub.storage",
+    "bot.paper",
+    "bot.runtime",
+    "ledger.connector"
+  ],
+  "canonical_claim": "local extension only, no canonical promotion",
+  "independent_reviews": "PENDING",
+  "source_site_releases": [
+    {
+      "version": 95,
+      "native_sha": "7917d7e918ad8de7bcb775f925b3f24f8819e6cb",
+      "build": "4fd96fad9e0c5430"
+    },
+    {
+      "version": 96,
+      "native_sha": "74e6c4f2e6dbd4a4f1cd395bc87dc8147ad5351b",
+      "build": "8500fcdba089ae28"
+    }
+  ]
+}

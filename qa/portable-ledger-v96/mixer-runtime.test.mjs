@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {loadPinned,mixerFixture,verifyFixturePair} from './mixer-runtime.mjs';
+const now=1798240004000;
+test('exact pinned original Binary Mixer two-lane sequence passes',async()=>{const v=await verifyFixturePair(mixerFixture(),now);assert.equal(v.status,'PASS');assert.equal(v.records,3);assert.equal(v.transactions,6);assert.equal(v.wallet_access,false);assert.equal(v.financial_posting,false);assert.equal(v.controller_authorized,false);assert.deepEqual(v,await verifyFixturePair(mixerFixture(),now));});
+test('disagreeing order or same-count differing tx holds',async()=>{const a=mixerFixture();a.b[0].tx_hashes.reverse();assert.equal((await verifyFixturePair(a,now)).reason,'BINARY_DISAGREEMENT');const b=mixerFixture();b.b[0].tx_hashes[1]='0x'+'a'.repeat(64);assert.equal((await verifyFixturePair(b,now)).reason,'BINARY_DISAGREEMENT');});
+test('stale/future, duplicate hash, gas overflow and wrong parent rejected',async()=>{for(const mutate of [x=>x.a[0].block.timestamp_ms=now-61000,x=>x.a[0].block.timestamp_ms=now+100,x=>x.a[0].tx_hashes[1]=x.a[0].tx_hashes[0],x=>x.a[0].block.gas_used=x.a[0].block.gas_limit+1,x=>x.a[1].block.parent_hash='0x'+'a'.repeat(64)]){const x=mixerFixture();mutate(x);assert.equal((await verifyFixturePair(x,now)).status,'HOLD');}});
+test('live claims and unsafe or oversized observations rejected',async()=>{const x=mixerFixture();assert.equal((await verifyFixturePair({...x,live_order:true},now)).status,'HOLD');assert.equal((await verifyFixturePair({format:x.format,a:Array(33).fill(x.a[0]),b:Array(33).fill(x.a[0])},now)).status,'HOLD');await assert.rejects(loadPinned('arbitrary.mjs'));});
+test('actual original bounded mixer concurrency preserves order and rejects failing lane',async()=>{const {qaBinaryMixerFactory}=await loadPinned('qa-blockchain-binary-mixer.mjs'),m=qaBinaryMixerFactory();let n=0,max=0;const values=await m.batch([0,1,2,3,4],async(x)=>{n++;max=Math.max(max,n);await new Promise(r=>setTimeout(r,5-x));n--;return x;});assert.deepEqual(values,[0,1,2,3,4]);assert.equal(max,3);await assert.rejects(m.batch([1,2,3],async x=>{if(x===2)throw Error('FIXTURE_FAILURE');return x;}),/FIXTURE_FAILURE/);});
+test('actual original unified bot checkpoint mismatch, stale data and noise HOLD; new checkpoint plus Safe Stop remain PAPER only',async()=>{const mods=await Promise.all(['qa-bot-original.mjs','qa-bot-multisymbol.mjs','qa-bot-unified.mjs','qa-blockchain-binary-mixer.mjs'].map(loadPinned));const u=mods[2].qaUnifiedBotFactory(mods[0].qaOriginalBotFactory,mods[1].qaBotMultiFactory,mods[3].qaBinaryMixerFactory,{mode:'core'}),t=1798240000000;
+ assert.equal((await u.checkpointFixture(100,t+1000,{mismatch:true})).status,'BLOCKED');
+ let x=await u.submit({symbol:'DOGEUSDT',id:1,ts:t+2000,a:.15,b:.15,volume:200000});assert.equal(x.entry_gate_held,1);
+ assert.equal((await u.checkpointFixture(101,t+3000)).status,'PASS');
+ x=await u.submit({symbol:'DOGEUSDT',id:2,ts:t+4000,a:.15,b:.19,volume:200000});assert.equal(x.noise_rejected,1);
+ x=await u.submit({symbol:'DOGEUSDT',id:3,ts:t+64000,a:.15,b:.15,volume:200000});assert.ok(x.entry_gate_held>=2);
+ assert.equal((await u.checkpointFixture(102,t+65000)).status,'PASS');
+ x=await u.submit({symbol:'DOGEUSDT',id:4,ts:t+66000,a:.15,b:.15,volume:200000});assert.equal(x.checkpoint.status,'PASS');
+ x=u.stop();assert.equal(x.stopped,true);assert.ok(x.rows.every(r=>r.paper.open===null));assert.equal(x.live_order,false);assert.equal(x.financial_posting,false);await assert.rejects(u.submit({symbol:'DOGEUSDT',id:5,ts:t+67000,a:.15,b:.15,volume:200000}));});
+

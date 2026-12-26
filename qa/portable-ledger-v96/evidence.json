@@ -1,0 +1,109 @@
+{
+  "format": "CYBRA_PORTABLE_LEDGER_LOCAL_EVIDENCE_V96",
+  "base_sha": "37122b19d5e32091e67c048f83471e5d3f86650e",
+  "state": "TESTED_LOCAL",
+  "site_native_sha": "7917d7e918ad8de7bcb775f925b3f24f8819e6cb",
+  "site_build": "4fd96fad9e0c5430",
+  "capsule_sha256": "20da3623ca026536774dfde1c75639e7a745dbc67b51711cb1dd1940555e9caf",
+  "worker_sha256": "d2935cff24b9d809baed0c0087af3e8ef0e8966e608ed185ea37ac98c322ee96",
+  "launcher_prefix_sha256": "3ffb003cb6a35b5cc2b4914bf8832eb5e8a652415009f8437f16bcb52ba8c5ee",
+  "launcher_source_and_actual_compiled_page_prefix_match": true,
+  "sources_sha256": {
+    "mixer-runtime.mjs": "7106c1d7a666dd944d9b62b5ff2bf5a7afb47a360a2a075553a044ee57d2a803",
+    "mixer-runtime.test.mjs": "10fc4003c9dd22f1ab66b8275123bc1b21e47ef9c6b4ef52945edccf0f134f0b",
+    "portable.mjs": "3e9243a211def38fb7f7765b722fede82ce5e455365d88dacf00c7cb11f46499",
+    "portable.test.mjs": "002d40fcaf290ed9cc29a4efd3b07ace6d4e3c9123237e999f64494f0e8d293a",
+    "private-v95-integration.test.mjs": "1bf7ebe3f37c78514f0c65e95f79ce48cae88a70437b343930d35160bada9378",
+    "private-v96-integration.test.mjs": "992034040781004275950016693e6239bdab2feae01ad988ca506ef3b09319d9",
+    "README.md": "4a8433af69eb64535c3711d875bc0d2f8c42e34843a9e5ef0cc14b1ec325487e",
+    "mapping.json": "6988d45b2f74131e30596e55390992660ff35501dff032d32de7822862212956"
+  },
+  "sources_git_blobs": {
+    "mixer-runtime.mjs": "f3eb16582658f844bc166395bfaf4701e5686a75",
+    "mixer-runtime.test.mjs": "198af7ab37e07dbe1af1288c536a96097ffdefed",
+    "portable.mjs": "efb06add3fcad0f3e21347e07f9d44ed1fe79026",
+    "portable.test.mjs": "bad97ffcbd0837ec69386ec7d83775bf472e75e0",
+    "private-v95-integration.test.mjs": "26190ba80ff8049f9e0b338c0a9b2b46ed11b4fa",
+    "private-v96-integration.test.mjs": "4102e1d2fdea45b5be66e2c62c9a78065b220e65",
+    "README.md": "a9ea6f1d37618e90454818ac61466e6f841bbeb7",
+    "mapping.json": "4de906112141fe9b0b98d3f7768338e275718861"
+  },
+  "tests": {
+    "portable": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "actual_v95_private_portable": {
+      "pass": 1,
+      "fail": 0,
+      "scope": "synthetic exact V95 compiled Worker and SQLite WASM fixture",
+      "sqlite_checkpoint_sha256": "a5d5925c340a93828021f833e0114a100dba04eb9fef1377a1d37172e1ab01c4",
+      "exact_wrapped_restore": true,
+      "wrong_key_rejected": true,
+      "altered_html_rejected": true,
+      "no_overwrite": true
+    },
+    "data_mixer": {
+      "pass": 6,
+      "fail": 0,
+      "records": 3,
+      "transactions": 6,
+      "actual_original_bot_checks": true,
+      "data_only": true
+    },
+    "existing_v95_sis": {
+      "pass": 6,
+      "fail": 0,
+      "scope": "synthetic platform authenticator and actual cryptography; physical biometric not assessed"
+    },
+    "actual_v96_private_portable": {
+      "pass": 1,
+      "fail": 0,
+      "scope": "synthetic exact independently rebuilt V96 Worker and SQLite WASM fixture",
+      "sqlite_checkpoint_sha256": "a5d5925c340a93828021f833e0114a100dba04eb9fef1377a1d37172e1ab01c4",
+      "exact_wrapped_restore": true,
+      "wrong_key_rejected": true,
+      "altered_html_rejected": true,
+      "cross_build_wrapper_rejected": true,
+      "unknown_build_rejected": true,
+      "no_overwrite": true
+    },
+    "v95_actual_integration_retested": true
+  },
+  "environment": {
+    "node": "24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "offline_tests": true,
+    "actual_wallet_access": false
+  },
+  "actual_sqlite_integrity_checked_by_existing_runtime_fixture": true,
+  "portable_verifier_does_not_execute_worker": true,
+  "owner_key_file_no_server_copy": true,
+  "secret_files_in_bundle": false,
+  "private_worker_in_bundle": false,
+  "unverified": [
+    "hardware-backed owner biometrics",
+    "Termux device execution",
+    "SD/USB",
+    "live accounts",
+    "MAIN",
+    "provider approvals",
+    "independent review and CI"
+  ],
+  "financial_posting": false,
+  "live_order": false,
+  "production_ready": false,
+  "runtime_dispatch": false,
+  "previous_evidence_git_blob": "36ff2e34d77493b92cfe17da6e3c284e8e0a1618",
+  "additional_release": {
+    "source_site_native_sha": "74e6c4f2e6dbd4a4f1cd395bc87dc8147ad5351b",
+    "site_build": "8500fcdba089ae28",
+    "capsule_sha256": "cc04ec401b8cc7be15bfe9f4e1c04eba66e1b9d066505c8084ae39e9592cfb21",
+    "worker_sha256": "542dd139b52c247107e8656481b37a935e9fd6dc4912a903f4f2a3e9e50abe24",
+    "launcher_prefix_sha256": "2349a5b9534ccec1a01de947d2112634417185c1cfe45b08817280757cbef245",
+    "exact_compiled_page_prefix_verified": true,
+    "retained_v95_pin": true
+  }
+}
