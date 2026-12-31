@@ -119,6 +119,8 @@ def hold(db, hold_id, payer_id, beneficiary_id, amount_minor, expires_at, *, now
         currency = _account_currency(db, payer_id)
         if _account_currency(db, beneficiary_id) != currency:
             raise ValueError("escrow currency mismatch")
+        if currency == "UAH" and ledger_db.transfer_status(db, payer_id, beneficiary_id, amount_minor)["blocked"]:
+            raise ValueError("RED_EXTERNAL_BLOCKED")
         db.execute("INSERT INTO accounts(account_id,currency) VALUES (?,?)", (escrow_id, currency))
         _move(db, "hold:" + hold_id, payer_id, escrow_id, amount_minor)
         db.execute("INSERT INTO escrow_holds VALUES (?,?,?,?,?,?,?,?)",
@@ -149,6 +151,9 @@ def _settle(db, hold_id, caller_id, *, destination, now=None):
         if destination == "beneficiary" and now >= expiry:
             raise ValueError("expired hold cannot be released")
         recipient = beneficiary if destination == "beneficiary" else payer
+        if destination == "beneficiary" and _account_currency(db, payer) == "UAH":
+            if ledger_db.transfer_status(db, payer, recipient, amount, settling=hold_id)["blocked"]:
+                raise ValueError("RED_EXTERNAL_BLOCKED")
         _move(db, target_status + ":" + hold_id, escrow_account, recipient, amount)
         db.execute("UPDATE escrow_holds SET status=? WHERE hold_id=?", (target_status, hold_id))
         return target_status

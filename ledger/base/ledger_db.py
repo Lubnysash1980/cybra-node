@@ -136,6 +136,65 @@ def create_account(db, account_id, currency):
     with db:
         db.execute("INSERT INTO accounts(account_id,currency) VALUES (?,?)", (account_id,currency))
 
+# Offline accounting policy. No client-supplied point labels or point IDs.
+# Only provisioned account IDs in this deployment's reviewed registry qualify.
+CYBRA_POINTS = frozenset()
+# Trusted account-to-customer bindings. Unlinked accounts form their own scope.
+CUSTOMERS = {}
+
+def transfer_status(db, debit_id, credit_id, amount_minor, *, settling=None):
+    if not all(type(x) is str and x for x in (debit_id, credit_id)) or debit_id == credit_id:
+        raise ValueError("Distinct account identifiers required")
+    if type(amount_minor) is not int or not 0 < amount_minor <= 9223372036854775807:
+        raise ValueError("Positive integer amount in minor units required")
+    accounts = db.execute("SELECT account_id,currency FROM accounts WHERE account_id IN (?,?)",
+                          (debit_id, credit_id)).fetchall()
+    if len(accounts) != 2 or accounts[0][1] != accounts[1][1]:
+        raise ValueError("Accounts missing or currencies differ")
+    currency = accounts[0][1]
+    if currency != "UAH":
+        raise ValueError("No UAH risk policy for this currency")
+    owner = CUSTOMERS.get(debit_id)
+    scope = [debit_id] if owner is None else [k for k,v in CUSTOMERS.items() if v == owner]
+    # Same SQLite snapshot as posting. Count gross outgoing entries only.
+    reservations = {}
+    used = 0
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='escrow_holds'").fetchone():
+        if db.execute("SELECT 1 FROM escrow_holds WHERE escrow_account=?", (debit_id,)).fetchone():
+            raise ValueError("Use escrow settlement")
+        for hid, escrow, target, value, status, stamp, age in db.execute("""
+            SELECT h.hold_id,h.escrow_account,h.beneficiary_id,h.amount_minor,h.status,
+                   e.created_at,julianday('now')-julianday(e.created_at)
+            FROM escrow_holds h LEFT JOIN events e ON e.event_id='released:'||h.hold_id
+            WHERE h.currency='UAH' AND h.payer_id IN (""" + ",".join("?" for _ in scope) + ")", scope):
+            reservations["hold:"+hid] = escrow
+            if status == "released" and (age is None or age < 0):
+                raise ValueError("Invalid settlement history")
+            if (hid != settling and target not in CYBRA_POINTS and
+                    (status == "held" or (status == "released" and age < 1))):
+                used += value
+    rows = db.execute("""
+        SELECT d.event_id,d.amount_minor, c.account_id, c.amount_minor, a.currency,
+               julianday(d.created_at), julianday('now')
+        FROM entries d JOIN accounts s ON s.account_id=d.account_id
+        LEFT JOIN entries c ON c.event_id=d.event_id AND c.amount_minor>0
+        LEFT JOIN accounts a ON a.account_id=c.account_id
+        WHERE d.account_id IN (""" + ",".join("?" for _ in scope) + """)
+        AND s.currency='UAH' AND d.amount_minor<0
+        AND (julianday(d.created_at) IS NULL OR julianday(d.created_at)>julianday('now','-24 hours'))
+        """, scope)
+    for event, debit, target, credit, unit, stamp, now in rows:
+        if (type(debit) is not int or type(credit) is not int or credit != -debit
+                or not target or unit != currency or stamp is None or stamp > now):
+            raise ValueError("Invalid risk history")
+        if reservations.get(event) != target and target not in CYBRA_POINTS:
+            used += credit
+    point = credit_id in CYBRA_POINTS
+    projected = used + (0 if point else amount_minor)
+    color = "red" if projected >= 5_000_000 else "yellow" if projected >= 1_000_000 else "green"
+    return {"risk": color, "external_minor_24h": used, "projected_minor": projected,
+            "point": point, "blocked": color == "red" and not point, "currency": currency}
+
 def transfer(db, event_id, debit_id, credit_id, amount_minor):
     if not event_id or not debit_id or not credit_id or debit_id == credit_id:
         raise ValueError("Distinct accounts and event id required")
@@ -157,6 +216,11 @@ def transfer(db, event_id, debit_id, credit_id, amount_minor):
         current = db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE account_id=?",(debit_id,)).fetchone()[0]
         if current < amount_minor:
             raise ValueError("Insufficient balance")
+        # Only UAH has configured thresholds. Preserve other ledgers.
+        if accounts[0][1] == "UAH":
+            decision = transfer_status(db, debit_id, credit_id, amount_minor)
+            if decision["blocked"]:
+                raise ValueError("RED_EXTERNAL_BLOCKED")
         db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)",(event_id,digest))
         db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id) VALUES (?,?,?,?)",[
             (event_id+':debit',debit_id,-amount_minor,event_id),
@@ -192,6 +256,8 @@ def main():
     sub.add_parser("init")
     account=sub.add_parser("account");account.add_argument("id");account.add_argument("currency")
     txn=sub.add_parser("transfer");txn.add_argument("event");txn.add_argument("from_account");txn.add_argument("to_account");txn.add_argument("amount",type=int)
+    risk=sub.add_parser("risk")
+    risk.add_argument("sender");risk.add_argument("recipient");risk.add_argument("amount",type=int)
     bal=sub.add_parser("balance");bal.add_argument("account")
     sub.add_parser("audit")
     args=parser.parse_args()
@@ -199,6 +265,7 @@ def main():
         if args.command=="init":initialize(db);result={"status":"initialized"}
         elif args.command=="account":create_account(db,args.id,args.currency);result={"status":"created"}
         elif args.command=="transfer":result={"status":transfer(db,args.event,args.from_account,args.to_account,args.amount)}
+        elif args.command=="risk":result=transfer_status(db,args.sender,args.recipient,args.amount)
         elif args.command=="balance":result={"account":args.account,"balance_minor":balance(db,args.account)}
         else:result=audit(db)
     print(json.dumps(result,sort_keys=True))
