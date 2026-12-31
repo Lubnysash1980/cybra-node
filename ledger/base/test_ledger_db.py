@@ -97,6 +97,70 @@ class LedgerBaseTests(unittest.TestCase):
         self.assertEqual(ledger.transfer(self.db,"atomic-1","alice","bob",200),"already_applied")
         self.assertEqual(ledger.audit(self.db)["status"],"verified")
 
+class RiskTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path=Path(self.tmp.name)/'test.db'
+        self.db=ledger.connect(self.path)
+        self.addCleanup(self.db.close)
+        ledger.initialize(self.db)
+        for name in ['source','a','a2','b','CYBRA_POOL','point']:
+            ledger.create_account(self.db,name,'UAH')
+        for name in ('a','a2','b'):
+            with self.db:
+                self.db.execute("INSERT INTO events(event_id,digest) VALUES (?,?)",(name,'fixture'))
+                self.db.executemany("INSERT INTO entries(entry_id,account_id,amount_minor,event_id) VALUES (?,?,?,?)",
+                    [(name+'1','source',-20000000,name),(name+'2',name,20000000,name)])
+        ledger.CYBRA_POINTS=frozenset({'point'})
+        ledger.CUSTOMERS={'a':'one','a2':'one'}
+        self.addCleanup(setattr,ledger,'CYBRA_POINTS',frozenset())
+        self.addCleanup(setattr,ledger,'CUSTOMERS',{})
+
+    def test_exact_boundaries_and_spoof(self):
+        for n,risk in [(999999,'green'),(1000000,'yellow'),(4999999,'yellow'),(5000000,'red')]:
+            self.assertEqual(ledger.transfer_status(self.db,'a','CYBRA_POOL',n)['risk'],risk)
+        with self.assertRaisesRegex(ValueError,'RED_EXTERNAL_BLOCKED'):
+            ledger.transfer(self.db,'bad','a','CYBRA_POOL',5000000)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM events WHERE event_id='bad'").fetchone()[0],0)
+        self.assertEqual(ledger.balance(self.db,'a'),20000000)
+
+    def test_linked_accounts_retry_points_and_window(self):
+        ledger.transfer(self.db,'x','a','b',4999999)
+        self.assertEqual(ledger.transfer(self.db,'x','a','b',4999999),'already_applied')
+        ledger.transfer(self.db,'p','a','point',5000000)
+        ledger.transfer(self.db,'i','b','a',50)
+        with self.assertRaisesRegex(ValueError,'RED_EXTERNAL_BLOCKED'):
+            ledger.transfer(self.db,'y','a2','b',1)
+        with self.db:
+            self.db.execute("UPDATE entries SET created_at=datetime('now','-24 hours') WHERE event_id='x'")
+        self.assertEqual(ledger.transfer(self.db,'y','a2','b',1),'applied')
+
+    def test_existing_red_only_point(self):
+        ledger.transfer(self.db,'x','a','b',4000000)
+        with self.db:
+            self.db.execute("UPDATE entries SET amount_minor=amount_minor*2 WHERE event_id='x'")
+        state=ledger.transfer_status(self.db,'a','point',1)
+        self.assertEqual((state['risk'],state['blocked']),('red',False))
+        ledger.transfer(self.db,'p','a','point',1)
+        with self.assertRaisesRegex(ValueError,'RED_EXTERNAL_BLOCKED'):
+            ledger.transfer(self.db,'outside','a','b',1)
+
+    def test_malformed_history(self):
+        ledger.transfer(self.db,'x','a','b',1)
+        with self.db:
+            self.db.execute("UPDATE entries SET created_at='bad' WHERE event_id='x'")
+        with self.assertRaisesRegex(ValueError,'Invalid risk history'):
+            ledger.transfer(self.db,'y','a','b',2)
+
+    def test_simultaneous_requests(self):
+        def attempt(n):
+            with closing(ledger.connect(self.path)) as db:
+                try:return ledger.transfer(db,str(n),'a','b',3000000)
+                except ValueError as e:return str(e)
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(pool.map(attempt,[10,11]),['applied','RED_EXTERNAL_BLOCKED'])
+
 class LedgerInitTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -37,6 +37,22 @@ class LedgerContractTests(unittest.TestCase):
         service.initialize_contracts(self.db)
         self.assertEqual(independent.verify(self.path)["status"], "verified")
 
+    def test_risk_reservations_and_release(self):
+        with self.db:
+            self.db.execute("UPDATE entries SET amount_minor=amount_minor*10000 WHERE event_id='fixture'")
+        with self.assertRaisesRegex(ValueError,'RED_EXTERNAL_BLOCKED'):
+            service.hold(self.db,'bad','payer','other',5000000,200,now=10)
+        service.hold(self.db,'ok','payer','other',3000000,200,now=10)
+        with self.assertRaisesRegex(ValueError,'RED_EXTERNAL_BLOCKED'):
+            ledger_db.transfer(self.db,'split','payer','other',2000000)
+        with self.assertRaisesRegex(ValueError,'Use escrow'):
+            ledger_db.transfer(self.db,'drain','escrow:ok','other',1)
+        service.release(self.db,'ok','payer',now=20)
+        self.assertEqual(ledger_db.transfer_status(self.db,'payer','other',1)['external_minor_24h'],3000000)
+        service.hold(self.db,'back','payer','other',1000000,200,now=10)
+        service.refund(self.db,'back','payer',now=20)
+        self.assertEqual(ledger_db.transfer_status(self.db,'payer','other',1)['external_minor_24h'],3000000)
+
     def check(self):
         result = independent.verify(self.path)
         self.assertEqual(result["status"], "verified", result["errors"])
